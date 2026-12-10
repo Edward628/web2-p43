@@ -7,7 +7,7 @@ Platformă de întrebări și răspunsuri per curs, cu răspunsuri validate de p
 > Stare: setup inițial. Nu există încă cod, deploy sau CI.
 
 ## Live
-- URL: încă nu există (Q-008)
+- URL: încă nu există (Render, D-003)
 
 ## Scope (fișa P43)
 
@@ -53,10 +53,15 @@ Platformă de întrebări și răspunsuri per curs, cu răspunsuri validate de p
 - PILOT.md: va fi creat la pornirea pilotului.
 
 ## Stack
-Încă nestabilit (Q-002).
+- Backend: Node + Express (D-001)
+- Bază de date: PostgreSQL; în producție Neon Free (D-001, D-003)
+- Interfață: HTML + JS fără framework, servită de același server (D-002)
+- Hosting: Render Free (D-003)
+- Digest: declanșat de un workflow GitHub Actions programat, logica rulează pe server (D-004)
+- Atașamente: în Postgres, cu limită de mărime (D-005)
 
 ## Rulare locală
-Încă nu există (stack-ul e deschis).
+Încă nu există (vine cu scheletul de deploy).
 
 ## Rute acoperite de testul de anonimat
 Lista se completează odată cu rutele.

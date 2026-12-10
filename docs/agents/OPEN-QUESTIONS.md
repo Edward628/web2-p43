@@ -10,13 +10,15 @@
 
 ## Index
 - Q-001 · Which real course and professor run the pilot?
-- Q-002 · Which stack (language, framework) do we build with?
+- Q-002 · Which stack (language, framework) do we build with? · _answered_
 - Q-003 · What is the queue priority rule, agreed with the professor?
 - Q-004 · What is the answer SLA?
 - Q-005 · What is the similarity threshold?
 - Q-006 · Does the professor hold office hours during the pilot, and when?
 - Q-007 · Can staff ever see the author of a post marked anonymous to the professor?
-- Q-008 · Where do we host the app, its job and the attachments?
+- Q-008 · Where do we host the app, its job and the attachments? · _answered_
+- Q-009 · What is the attachment size limit?
+- Q-010 · Does a scheduled GitHub Actions trigger count as "the job runs on the server"?
 
 ---
 
@@ -26,9 +28,11 @@
 - **Who answers:** the professor (interview on 2026-12-10, backup professor on 2026-12-11).
 
 ## Q-002 · Which stack (language, framework) do we build with?
-- **Status:** open
+- **Status:** answered 2026-12-10
 - **Blocks:** AGENTS.md section 2 commands, CI, Docker Compose, the first /plan.
 - **Who answers:** user.
+- **Answer:** Node + Express + PostgreSQL; UI in plain HTML + JS served by the same server.
+- **Recorded as:** D-001, D-002
 
 ## Q-003 · What is the queue priority rule, agreed with the professor?
 - **Status:** open
@@ -57,6 +61,18 @@
 - **Who answers:** the professor.
 
 ## Q-008 · Where do we host the app, its job and the attachments?
-- **Status:** open
+- **Status:** answered 2026-12-10
 - **Blocks:** deploy, the digest job (must run on the server), persistent attachment storage.
 - **Who answers:** user, after checking the provider's current limits.
+- **Answer:** Web on Render Free, database on Neon Free, digest triggered by a scheduled GitHub Actions workflow, attachments in Postgres.
+- **Recorded as:** D-003, D-004, D-005
+
+## Q-009 · What is the attachment size limit?
+- **Status:** open
+- **Blocks:** the upload route and its validation (D-005).
+- **Who answers:** user. Neon Free has 1 GB of storage per project.
+
+## Q-010 · Does a scheduled GitHub Actions trigger count as "the job runs on the server"?
+- **Status:** open
+- **Blocks:** confidence that D-004 meets Lab 2 · A, rule 6.
+- **Who answers:** the lab instructor.

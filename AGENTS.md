@@ -84,11 +84,11 @@ hours queue, for one real course at ULBS. Students, assistants, the professor an
 admin use it. It must run on a public HTTPS URL. No code yet.
 
 ## 2. Stack and commands
-Stack: not chosen yet (Q-002).
+Stack: Node + Express + PostgreSQL, plain HTML + JS UI (D-001, D-002). Hosting: Render Free + Neon Free (D-003).
 
 ```bash
 python3 docs/agents/tools/ledger-lint.py --fix   # then without --fix; must pass
-# install, build, run, test, lint, screenshot: not written yet, stack is open (Q-002)
+# install, run, test, lint, screenshot: not written yet (no app code; added with the deploy skeleton)
 ```
 
 ## 3. Layout
@@ -105,12 +105,12 @@ python3 docs/agents/tools/ledger-lint.py --fix   # then without --fix; must pass
 - Work on branches (`feat/…`, `fix/…`, `chore/…`), never directly on `main`.
 
 ## 5. Release
-Branch `main`. Deploy and CI are not set up yet (Q-008). Push, deploy and tags only on
-the user's go.
+Branch `main`. Deploy (Render, D-003) and CI are not set up yet. Push, deploy and tags
+only on the user's go.
 
 ## 6. Definition of done
-- Tests command passes (not set up yet, Q-002).
-- Build / type-check command passes (not set up yet, Q-002).
+- Tests command passes (not set up yet).
+- Lint command passes (not set up yet).
 - Screenshots of every changed screen, light and dark, compared with DESIGN.md.
 - `python3 docs/agents/tools/ledger-lint.py` passes.
 - New practices recorded as candidate patterns; open points recorded as Q- entries.
