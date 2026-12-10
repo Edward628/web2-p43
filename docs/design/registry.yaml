@@ -5,18 +5,18 @@ designs:
   - id: DS-p43-tokens
     kind: foundation
     name: Design tokens (color, type, spacing, radius, shadow, motion, breakpoints)
-    status: draft
+    status: approved
     source: docs/design/DESIGN.md#tokens
     code: public/css/tokens.css (Part 3, not written yet)
   - id: DS-p43-login
     kind: screen
     name: Intră în cont (login)
-    status: draft
+    status: approved
     mock: docs/design/mocks/DS-p43-login.html
-    states: [default, focus, loading, error-401, rate-limited-429, long-text]
+    states: [default, focus, loading, error-401, rate-limited-429, server-unreachable, long-text]
   - id: DS-p43-home
     kind: screen
     name: Acasă (display name, role, logout)
-    status: draft
+    status: approved
     mock: docs/design/mocks/DS-p43-home.html
     states: [default, long-name, loading, logout-error]
