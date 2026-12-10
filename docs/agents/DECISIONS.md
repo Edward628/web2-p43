@@ -12,6 +12,8 @@
 - D-003 · Web server on Render Free, database on Neon Free
 - D-004 · The digest is triggered by a scheduled GitHub Actions workflow
 - D-005 · Attachments are stored in Postgres, with a size limit
+- D-006 · Until courses exist, the role is stored on the user
+- D-007 · UI copy is in Romanian; login by email and password
 
 ---
 
@@ -23,6 +25,7 @@
 - **Rejected:** Fastify (no experience from P1); another language (no experience from P1).
 - **Evidence:** no code yet; project sheet "Cerințe tehnice specifice" in README.md
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-10
 
 ## D-002 · UI is plain HTML + JS, served by the same server
 - **Status:** approved
@@ -32,6 +35,7 @@
 - **Rejected:** React / Vue / Svelte (a second app to build and deploy); server-side templates (not chosen by the user).
 - **Evidence:** no code yet
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-10
 
 ## D-003 · Web server on Render Free, database on Neon Free
 - **Status:** approved
@@ -41,6 +45,7 @@
 - **Rejected:** Render Free Postgres (expires, then deleted); a VPS (cost).
 - **Evidence:** https://render.com/docs/free (Free Postgres expiry, ephemeral filesystem, spin-down after 15 min, ~1 min cold start); https://neon.com/docs/introduction/plans (Free: 1 GB/project, 100 CU-hours/month, no pause for inactivity, no scheduled backups, 6 h restore window)
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-10
 - **Owner note:** Open the live URL before the defense (cold start). Export the database by hand before delivery (no scheduled backups on Neon Free).
 
 ## D-004 · The digest is triggered by a scheduled GitHub Actions workflow
@@ -51,6 +56,7 @@
 - **Rejected:** Render Cron Job (cost); a scheduler inside the web process (the service sleeps).
 - **Evidence:** https://render.com/docs/free; https://render.com/docs/cronjobs; https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows (schedule: min. every 5 min, may be delayed or dropped under load, default branch only, disabled after 60 days without activity in public repos)
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-10
 - **Owner note:** Ask at the lab whether an external trigger counts as "the job runs on the server" (Lab 2 · A, rule 6).
 
 ## D-005 · Attachments are stored in Postgres, with a size limit
@@ -61,4 +67,23 @@
 - **Rejected:** local disk (ephemeral); S3 (one more service to set up).
 - **Evidence:** https://render.com/docs/free (ephemeral filesystem; free services cannot attach a persistent disk)
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-10
 - **Owner note:** The exact size limit is open (Q-009); Neon Free has 1 GB per project.
+
+## D-006 · Until courses exist, the role is stored on the user
+- **Status:** approved
+- **Date:** 2026-12-10
+- **Rule:** `users.role` ∈ {student, assistant, professor, admin}, set only by the server (seed or admin), never read from a request body. Once courses exist, `course_members.role` replaces it for student, assistant and professor; `users.role` keeps only the admin distinction.
+- **Why:** Login with 4 roles is required for Lab 2 · A; courses are out of scope for the deploy skeleton. CONTEXT.md defines student / assistant / professor as course roles.
+- **Evidence:** migrations/1796916710518_init.js (CHECK on users.role); src/auth/require-role.js; test/auth.test.js (role in the login body ignored); test/roles.test.js
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-10
+
+## D-007 · UI copy is in Romanian; login by email and password
+- **Status:** approved
+- **Date:** 2026-12-10
+- **Rule:** UI copy is in Romanian, using the bracketed terms in CONTEXT.md. Users log in with email and password.
+- **Why:** The user's answer in the deploy skeleton plan (2026-12-10). CONTEXT.md already gives the Romanian term for each concept.
+- **Evidence:** src/routes/auth.js (POST /api/auth/login takes email + password); docs/API.md
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-10
