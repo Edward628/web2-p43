@@ -79,8 +79,10 @@ export async function startApp(configOverrides = {}) {
   };
 }
 
-export async function request(baseUrl, path, { method = 'GET', body, cookie, ip = DEFAULT_IP, rawBody } = {}) {
-  const headers = { 'X-Forwarded-Proto': 'https', 'X-Forwarded-For': ip };
+// https: false sends a plain-http request (no X-Forwarded-Proto), like a local browser.
+export async function request(baseUrl, path, { method = 'GET', body, cookie, ip = DEFAULT_IP, rawBody, https = true } = {}) {
+  const headers = { 'X-Forwarded-For': ip };
+  if (https) headers['X-Forwarded-Proto'] = 'https';
   if (cookie) headers.Cookie = cookie;
   let payload;
   if (rawBody !== undefined) {
@@ -104,6 +106,7 @@ export async function login(baseUrl, email, password, opts = {}) {
     method: 'POST',
     body: { email, password, ...opts.extra },
     ip: opts.ip,
+    https: opts.https,
   });
   // Wait for the whole body: express-session saves the session row before it
   // sends the last byte, so the row exists once the body is complete.
