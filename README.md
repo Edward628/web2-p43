@@ -1,0 +1,67 @@
+# P43 · Q&A de curs + coadă de office hours
+
+Proiectul II, Web Avansat, anul 3 · Suciu Eduard-Raul · Categoria C · Universitate · ★★★
+
+Platformă de întrebări și răspunsuri per curs, cu răspunsuri validate de profesor, niveluri de anonimat și detecție de întrebări similare, plus o coadă live pentru consultații, cu poziție în timp real și prioritizare corectă.
+
+> Stare: setup inițial. Nu există încă cod, deploy sau CI.
+
+## Live
+- URL: încă nu există (Q-008)
+
+## Scope (fișa P43)
+
+### Cerințe funcționale (must)
+- Cursuri cu membri (studenți, asistenți, profesor), foldere / etichete (teme, examen, logistică), anunțuri.
+- Întrebări cu editor markdown + cod, atașamente, nivel de anonimat (public / anonim pentru colegi / anonim și pentru profesor), urmărire.
+- Răspunsuri de la studenți și de la staff, separate vizual; profesorul poate marca „răspuns validat”; comentarii pe răspunsuri; voturi „și eu vreau să știu”.
+- Detecție de întrebări similare la scriere („există deja: …”) și fuziune de duplicate de către staff, cu păstrarea răspunsurilor.
+- Căutare full-text cu filtre; pagina „întrebări fără răspuns” pentru staff, cu SLA și indicator.
+- Coada de office hours: profesorul deschide o sesiune (fizică sau online), studenții se înscriu cu subiectul, văd poziția și timpul estimat, sunt chemați cu notificare; profesorul vede coada live și notează durata.
+- Digest zilnic / săptămânal pe email (configurabil) și notificări la răspuns.
+- Statistici pentru profesor: ce teme generează cele mai multe întrebări, timp mediu de răspuns, participare.
+- Roluri: student, asistent, profesor, admin.
+
+### Cerințe tehnice specifice
+- Anonimatul e aplicat pe server în toate căile (API, export, notificări, căutare); test care demonstrează că nicio rută nu scurge autorul.
+- Similaritatea e calculată pe text normalizat (TF-IDF / embeddings locale / trigrame) cu prag; testată pe întrebările reale din pilot.
+- Coada e în timp real (SSE / WebSocket) și corectă la înscrieri / retrageri simultane (test).
+- Digest-urile pleacă dintr-un job, cu grupare și fără duplicate.
+
+### Twist: coada corectă și anonimatul care ține
+- Coada nu e FIFO: regula de prioritate, stabilită cu profesorul, combină timpul de așteptare, de câte ori a venit studentul în sesiune, întrebare „scurtă” sau „lungă” și dacă profesorul a marcat un subiect ca prioritar.
+- Poziția afișată e stabilă (nu sare înainte și înapoi la fiecare recalculare) și explicabilă. Timpul estimat se învață din duratele reale.
+- Un răspuns anonim editat, citat în alt thread, exportat sau trimis în digest nu dezvăluie autorul. Staff-ul vede autorul doar la nivelul permis. Fuziunea duplicatelor păstrează nivelurile de anonimat ale fiecărei întrebări.
+
+### Definition of Done
+- Pilotul a rulat minim 2 săptămâni: minim 20 de întrebări reale, minim 15 colegi (PILOT.md).
+- Testul de ne-scurgere a anonimatului acoperă toate rutele (lista în README).
+- Detecția de similare prinde minim 3 duplicate reale din pilot.
+- Coada e stabilă și explicabilă (teste pe regula de prioritate) și a rulat la o sesiune reală, dacă a existat.
+- Profesorul a validat statisticile; feedback-ul e în INTERVIEW.md.
+
+## Variabilele mele
+| Variabilă | Valoare | Unde se decide |
+|---|---|---|
+| Cursul real și profesorul | încă nestabilit | Q-001 |
+| Regula de prioritate din coadă | încă nestabilită (negociată cu profesorul) | Q-003 |
+| Pragul de similaritate | se calibrează pe întrebările din pilot | Q-005 |
+| SLA-ul de răspuns | încă nestabilit | Q-004 |
+
+## Input uman
+- INTERVIEW.md: 5 colegi (2026-12-07 – 2026-12-10). Interviul cu profesorul urmează.
+- PILOT.md: va fi creat la pornirea pilotului.
+
+## Stack
+Încă nestabilit (Q-002).
+
+## Rulare locală
+Încă nu există (stack-ul e deschis).
+
+## Rute acoperite de testul de anonimat
+Lista se completează odată cu rutele.
+
+## Documente
+- Plan: [docs/PLAN-P43.md](docs/PLAN-P43.md)
+- Registrul: [docs/agents/](docs/agents/)
+- Design: [docs/design/](docs/design/)
