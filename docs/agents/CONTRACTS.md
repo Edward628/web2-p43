@@ -19,4 +19,23 @@ None yet. The HTTP API gets a C- entry when its first route exists (catalog §2)
 None.
 
 ## External
-None yet. The email provider for digests and the hosting provider are open (Q-002, Q-008).
+
+### Render · Free web service
+- **Interface:** Render web service, Free instance type, deploy from GitHub
+- **We rely on:** HTTPS URL; 750 free instance hours per workspace per month
+- **Known quirks:** spins down after 15 min without traffic, ~1 min cold start; ephemeral filesystem; no cron or workers on Free (D-003, D-004, D-005)
+- **Evidence:** https://render.com/docs/free
+
+### Neon · Free Postgres
+- **Interface:** PostgreSQL connection string (DATABASE_URL), Free plan
+- **We rely on:** permanent database, 1 GB per project, 100 CU-hours per month
+- **Known quirks:** scales to zero after 5 min idle; no scheduled backups, 6 h restore window (D-003)
+- **Evidence:** https://neon.com/docs/introduction/plans
+
+### GitHub Actions · schedule event
+- **Interface:** `on: schedule` workflow on the default branch
+- **We rely on:** a periodic call to the server's digest route (D-004)
+- **Known quirks:** runs may be delayed or dropped under load; disabled after 60 days without activity in a public repo
+- **Evidence:** https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows
+
+The email provider for digests and notifications is not chosen yet.

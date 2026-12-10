@@ -8,7 +8,15 @@
 ## Overview
 No code yet. The repo holds the agentic setup, the plan and the interviews.
 Parts, data flow and storage are written here when the first code lands.
-The stack is open (Q-002); hosting is open (Q-008).
+Planned (D-001 – D-005): one Node + Express app serves the API and the plain
+HTML + JS pages on Render Free; data and attachments live in Neon Postgres;
+a scheduled GitHub Actions workflow triggers the digest route on the server.
+
+```text
+browser ──HTTPS──▶ Express app (Render Free) ──▶ Postgres (Neon Free)
+                          ▲
+GitHub Actions schedule ──┘ (digest route, secret)
+```
 
 ## Parts
 | Part | Path | Responsibility | Talks to |
