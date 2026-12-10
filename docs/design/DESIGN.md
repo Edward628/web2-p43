@@ -98,29 +98,67 @@ them; a ticket with UI has a design subtask instead (team addon).
 ## Source
 - Design board: none yet (published from `mocks/`, never pulled)
 - Figma: none (regenerated on request)
-- Token source in code: none yet (no UI code; tokens are proposed in a later session)
+- Token source in code: public/css/tokens.css (Part 3)
 
 ## Tokens
 
 ### Color
+Contrast checked (WCAG 2.x): body text ≥ 13.4:1, muted text ≥ 7.0:1, primary on
+surface ≥ 6.1:1, button text ≥ 6.7:1, danger on danger-bg ≥ 6.0:1, input borders and
+focus ring ≥ 3.4:1, in both themes.
+
 | Token | Light | Dark | Use |
 |---|---|---|---|
+| color-bg | #FFFFFF | #0F131A | page |
+| color-surface | #F4F6F9 | #1A202B | cards, login panel |
+| color-text | #1A1F2B | #E6E9EF | body text |
+| color-text-muted | #4A5466 | #A9B1C1 | labels, role |
+| color-border | #7A8599 | #6E788C | input borders |
+| color-primary | #1D4ED8 | #8AB0FF | primary button, links |
+| color-primary-hover | #1E40AF | #A9C4FF | primary hover |
+| color-on-primary | #FFFFFF | #0B1020 | button text |
+| color-danger | #B42318 | #FF9B8F | error text + icon |
+| color-danger-bg | #FEF3F2 | #2A1613 | error box |
+| color-focus | #1D4ED8 | #8AB0FF | focus ring: 2px ring, 2px offset |
 
 ### Typography
 | Token | Family | Size / line height | Weight | Use |
 |---|---|---|---|---|
+| font-sans | system-ui, -apple-system, "Segoe UI", Roboto, sans-serif | — | — | all text |
+| text-sm | font-sans | 14 / 20 px | 400 | help, role |
+| text-md | font-sans | 16 / 24 px | 400 (buttons 600) | body, inputs, buttons |
+| text-lg | font-sans | 20 / 28 px | 600 | section titles |
+| text-xl | font-sans | 28 / 36 px | 600 | the one h1 |
 
 ### Spacing
 | Token | Value |
 |---|---|
+| space-1 | 4px |
+| space-2 | 8px |
+| space-3 | 12px |
+| space-4 | 16px |
+| space-6 | 24px |
+| space-8 | 32px |
+| space-12 | 48px |
 
 ### Radius, shadow, motion
 | Token | Value | Use |
 |---|---|---|
+| radius-sm | 4px | inputs |
+| radius-md | 8px | buttons, cards |
+| shadow-card | 0 1px 3px rgb(0 0 0 / .12) | cards, light only (dark: surface, no shadow) |
+| motion-fast | 120ms | hover, focus changes |
+| motion-normal | 200ms | larger transitions; 0 under prefers-reduced-motion (both motion tokens) |
+| hit-target | 44px | minimum height and width of controls |
 
 ### Breakpoints / window sizes
+Smallest supported width: 360px.
+
 | Name | Min | Max |
 |---|---|---|
+| sm | 360px | 767px |
+| md | 768px | 1199px |
+| lg | 1200px | — |
 
 ## Hard-coded values found (to migrate)
 | path:line | Value | Should be |
