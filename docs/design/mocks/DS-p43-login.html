@@ -7,7 +7,7 @@
 <!--
   Mock for DS-p43-login (status: draft). Tokens: docs/design/DESIGN.md.
   Mock controls (above the screen, not part of it): theme and state.
-  The same can be set in the URL: ?theme=light|dark|system&state=default|focus|loading|error|rate-limited|long
+  The same can be set in the URL: ?theme=light|dark|system&state=default|focus|loading|error|rate-limited|unreachable|long
 -->
 <style>
   /* ---- Tokens (DESIGN.md). The only place with raw values. ---- */
@@ -219,6 +219,7 @@
         <option value="loading">Se trimite</option>
         <option value="error">Date greșite (401)</option>
         <option value="rate-limited">Prea multe încercări (429)</option>
+        <option value="unreachable">Server indisponibil</option>
         <option value="long">Text lung</option>
       </select></span>
   </div>
@@ -269,6 +270,8 @@
               'Verifică-le și încearcă din nou.'],
       rateLimited: ['Prea multe încercări nereușite.',
                     'Așteaptă un minut, apoi încearcă din nou.'],
+      unreachable: ['Serverul nu răspunde acum.',
+                    'Poate pornește după o pauză și durează până la un minut. Încearcă din nou.'],
       long: ['Emailul sau parola nu sunt corecte.',
              'Verifică-le și încearcă din nou.']
     };
@@ -325,6 +328,9 @@
       } else if (value === 'rate-limited') {
         email.value = 'ana.popescu@ulbsibiu.ro';
         showAlert(COPY.rateLimited);
+      } else if (value === 'unreachable') {
+        email.value = 'ana.popescu@ulbsibiu.ro';
+        showAlert(COPY.unreachable);
       }
       state.value = value;
     }

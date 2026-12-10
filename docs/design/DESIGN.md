@@ -96,7 +96,7 @@ them; a ticket with UI has a design subtask instead (team addon).
 <!-- graffino-agentic:end -->
 
 ## Source
-- Design board: none yet (published from `mocks/`, never pulled)
+- Design board: https://claude.ai/artifact/En7bogUn4ZL3fpAi7ww8hW (private to the owner; published from `mocks/`, never pulled)
 - Figma: none (regenerated on request)
 - Token source in code: public/css/tokens.css (Part 3)
 
