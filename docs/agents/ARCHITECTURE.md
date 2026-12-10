@@ -55,6 +55,8 @@ Nothing is written to the Render filesystem (D-003).
 | DATABASE_URL | Render env; local .env | app, migrate, seed | required |
 | SESSION_SECRET | Render env; local .env; CI generates one | app | required, no default |
 | PORT | Render sets it; local .env | src/server.js | 3000 when unset |
+| DEV_INSECURE_COOKIE | local .env only | src/config.js, src/app.js | D-008; refused with NODE_ENV=production |
+| NODE_ENV | Render env | src/config.js | `production` on Render, enables the D-008 guard |
 | TEST_STUDENT_EMAIL / _PASSWORD | Render env; local .env | seed | seed refuses to run without all eight |
 | TEST_ASSISTANT_EMAIL / _PASSWORD | Render env; local .env | seed | |
 | TEST_PROFESSOR_EMAIL / _PASSWORD | Render env; local .env | seed | |

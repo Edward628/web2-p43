@@ -76,8 +76,9 @@ npm run lint
 ```
 
 `.env` nu se comite (e ignorat de git). API-ul: [docs/API.md](docs/API.md).
-Cookie-ul de sesiune e `Secure`, deci pe http local login-ul nu setează cookie (Q-012);
-cu curl, trimite `X-Forwarded-Proto: https`.
+Cookie-ul de sesiune e `Secure`. Pentru login din browser pe http local, pune
+`DEV_INSECURE_COOKIE=1` în `.env` (D-008; aplicația refuză să pornească dacă e
+setat împreună cu `NODE_ENV=production`). Cu curl, poți trimite `X-Forwarded-Proto: https`.
 
 ## Rute acoperite de testul de anonimat
 Lista se completează odată cu rutele.

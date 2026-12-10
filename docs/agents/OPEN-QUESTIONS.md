@@ -20,14 +20,14 @@
 - Q-009 · What is the attachment size limit?
 - Q-010 · Does a scheduled GitHub Actions trigger count as "the job runs on the server"?
 - Q-011 · Remove the temporary probe routes in the courses plan · _answered_
-- Q-012 · How do we log in locally over plain http, given the Secure session cookie?
+- Q-012 · How do we log in locally over plain http, given the Secure session cookie? · _answered_
 
 ---
 
 ## Q-001 · Which real course and professor run the pilot?
 - **Status:** open
 - **Blocks:** the pilot (DoD: ≥2 weeks, ≥20 real questions, ≥15 classmates), seed data, folders.
-- **Who answers:** the professor (interview on 2026-12-10, backup professor on 2026-12-11).
+- **Who answers:** the professor (interview on 2026-12-11, backup professor on 2026-12-11).
 
 ## Q-002 · Which stack (language, framework) do we build with?
 - **Status:** answered 2026-12-10
@@ -86,7 +86,9 @@
 - **Answer:** "Remove them in the courses plan, so they don't stay as dead code."
 
 ## Q-012 · How do we log in locally over plain http, given the Secure session cookie?
-- **Status:** open
+- **Status:** answered 2026-12-10
 - **Blocks:** logging in from a browser on `npm run dev` (http://localhost:3000) for Part 3 (pages). express-session sends a `Secure` cookie only when the request is HTTPS (directly or via `X-Forwarded-Proto`), so on plain local http the login answers 200 but sets no cookie. Tests and curl work by sending `X-Forwarded-Proto: https`.
 - **Who answers:** user.
 - **Proposed answer:** none yet. Options seen: a local HTTPS proxy in front of the dev server; or `cookie.secure: 'auto'` only when an explicit local-dev variable is set (production stays `Secure`). Either changes the approved cookie rule for local use, so it needs the user's choice.
+- **Answer:** option (b): `cookie.secure: 'auto'` only when an explicit local-dev variable is set; the app refuses to start if that variable is set with `NODE_ENV=production`.
+- **Recorded as:** D-008

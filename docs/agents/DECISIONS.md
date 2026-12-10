@@ -14,6 +14,7 @@
 - D-005 · Attachments are stored in Postgres, with a size limit
 - D-006 · Until courses exist, the role is stored on the user
 - D-007 · UI copy is in Romanian; login by email and password
+- D-008 · Local dev may use a non-Secure session cookie, never in production
 
 ---
 
@@ -85,5 +86,15 @@
 - **Rule:** UI copy is in Romanian, using the bracketed terms in CONTEXT.md. Users log in with email and password.
 - **Why:** The user's answer in the deploy skeleton plan (2026-12-10). CONTEXT.md already gives the Romanian term for each concept.
 - **Evidence:** src/routes/auth.js (POST /api/auth/login takes email + password); docs/API.md
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-10
+
+## D-008 · Local dev may use a non-Secure session cookie, never in production
+- **Status:** approved
+- **Date:** 2026-12-10
+- **Rule:** The session cookie is always HttpOnly + Secure + SameSite=Strict, except when `DEV_INSECURE_COOKIE` is set: then `secure` is `'auto'` (Secure on https, plain on local http). If `DEV_INSECURE_COOKIE` is set together with `NODE_ENV=production`, the app refuses to start.
+- **Why:** express-session sends no Secure cookie over plain http, so a local browser on `npm run dev` could not stay logged in (Q-012). The user chose option (b) with a production guard.
+- **Rejected:** a local HTTPS proxy in front of the dev server (option a: one more local setup step).
+- **Evidence:** src/config.js; src/app.js; test/local-dev-cookie.test.js
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-10
