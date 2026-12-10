@@ -11,9 +11,15 @@ export function requireEnv(env, names) {
 
 export function loadConfig(env = process.env) {
   const { DATABASE_URL, SESSION_SECRET } = requireEnv(env, ['DATABASE_URL', 'SESSION_SECRET']);
+  // D-008: a local browser on plain http needs a non-Secure cookie. Never in production.
+  const insecureCookie = Boolean(env.DEV_INSECURE_COOKIE);
+  if (insecureCookie && env.NODE_ENV === 'production') {
+    throw new Error('DEV_INSECURE_COOKIE must not be set when NODE_ENV=production');
+  }
   return {
     databaseUrl: DATABASE_URL,
     sessionSecret: SESSION_SECRET,
     port: Number(env.PORT) || 3000,
+    insecureCookie,
   };
 }

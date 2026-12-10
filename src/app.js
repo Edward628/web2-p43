@@ -43,7 +43,8 @@ export function createApp(config) {
       resave: false,
       saveUninitialized: false,
       rolling: true,
-      cookie: SESSION_COOKIE_OPTIONS,
+      // 'auto': Secure on https, plain on local http (D-008, local dev only).
+      cookie: config.insecureCookie ? { ...SESSION_COOKIE_OPTIONS, secure: 'auto' } : SESSION_COOKIE_OPTIONS,
     }),
   );
   app.use(loadUser(pool));
