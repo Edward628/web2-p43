@@ -1,0 +1,67 @@
+// Builds the Express app. A factory, so tests can start several instances
+// (e.g. to prove a session survives a restart) against the same database.
+import { fileURLToPath } from 'node:url';
+import express from 'express';
+import session from 'express-session';
+import connectPgSimple from 'connect-pg-simple';
+import helmet from 'helmet';
+import { createPool } from './db.js';
+import { loadUser } from './auth/require-role.js';
+import { healthRouter } from './routes/health.js';
+import { authRouter, SESSION_COOKIE, SESSION_COOKIE_OPTIONS } from './routes/auth.js';
+import { roleProbesRouter } from './routes/role-probes.js';
+
+const PgStore = connectPgSimple(session);
+
+export function createApp(config) {
+  const pool = createPool(config.databaseUrl);
+  const store = new PgStore({ pool, tableName: 'session', createTableIfMissing: false });
+
+  const app = express();
+  // Render terminates TLS in one proxy hop: trust its X-Forwarded-Proto / -For.
+  app.set('trust proxy', 1);
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          // helmet's default allows inline styles; we allow no inline scripts or styles.
+          styleSrc: ["'self'"],
+        },
+      },
+    }),
+  );
+
+  app.use(healthRouter(pool));
+  app.use(express.static(fileURLToPath(new URL('../public', import.meta.url))));
+  app.use(express.json());
+  app.use(
+    session({
+      name: SESSION_COOKIE,
+      secret: config.sessionSecret,
+      store,
+      resave: false,
+      saveUninitialized: false,
+      rolling: true,
+      cookie: SESSION_COOKIE_OPTIONS,
+    }),
+  );
+  app.use(loadUser(pool));
+  app.use(authRouter(pool));
+  app.use(roleProbesRouter());
+
+  // eslint-disable-next-line no-unused-vars -- Express needs four arguments to see an error handler
+  app.use((err, req, res, next) => {
+    // A client error (e.g. malformed JSON) keeps its status; anything else is a 500.
+    if (err.status >= 400 && err.status < 500) return res.status(err.status).json({ error: 'bad_request' });
+    console.error(err);
+    res.status(500).json({ error: 'server_error' });
+  });
+
+  async function close() {
+    await store.close();
+    await pool.end();
+  }
+
+  return { app, close };
+}

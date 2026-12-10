@@ -138,7 +138,12 @@ test('the session is rolling: each request moves the expiry forward by 7 days', 
   const refreshed = setCookieHeader(me);
   assertSevenDayCookie(refreshed);
   assert.equal(sessionCookie(me), cookie);
-  const after = await sessionExpire();
+  // express-session touches the store without holding the response: give it a moment.
+  let after = await sessionExpire();
+  for (let i = 0; i < 20 && after <= before; i++) {
+    await sleep(50);
+    after = await sessionExpire();
+  }
   assert.ok(after > before, `expire did not move forward: ${before.toISOString()} → ${after.toISOString()}`);
 });
 

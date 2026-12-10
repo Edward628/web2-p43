@@ -105,6 +105,9 @@ export async function login(baseUrl, email, password, opts = {}) {
     body: { email, password, ...opts.extra },
     ip: opts.ip,
   });
+  // Wait for the whole body: express-session saves the session row before it
+  // sends the last byte, so the row exists once the body is complete.
+  await res.clone().arrayBuffer();
   return { res, cookie: sessionCookie(res) };
 }
 
