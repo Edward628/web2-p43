@@ -1,0 +1,31 @@
+{
+  "name": "web2-p43",
+  "version": "0.1.0",
+  "private": true,
+  "description": "P43: course Q&A platform and live office hours queue",
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --env-file=.env --watch src/server.js",
+    "migrate": "node --env-file-if-exists=.env node_modules/node-pg-migrate/bin/node-pg-migrate.js up",
+    "seed": "node --env-file-if-exists=.env scripts/seed-test-accounts.js",
+    "test": "node --env-file-if-exists=.env --test --test-concurrency=1 \"test/*.test.js\"",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "argon2": "^0.45.2",
+    "connect-pg-simple": "^10.0.0",
+    "express": "^5.3.0",
+    "express-session": "^1.19.0",
+    "helmet": "^9.0.0",
+    "node-pg-migrate": "^9.0.1",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0"
+  }
+}
