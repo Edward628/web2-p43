@@ -4,7 +4,7 @@ Proiectul II, Web Avansat, anul 3 · Suciu Eduard-Raul · Categoria C · Univers
 
 Platformă de întrebări și răspunsuri per curs, cu răspunsuri validate de profesor, niveluri de anonimat și detecție de întrebări similare, plus o coadă live pentru consultații, cu poziție în timp real și prioritizare corectă.
 
-> Stare: setup inițial. Nu există încă cod, deploy sau CI.
+> Stare: serverul scheletului de deploy (health, autentificare, sesiuni, roluri) și CI. Încă fără pagini și fără deploy.
 
 ## Live
 - URL: încă nu există (Render, D-003)
@@ -61,7 +61,24 @@ Platformă de întrebări și răspunsuri per curs, cu răspunsuri validate de p
 - Atașamente: în Postgres, cu limită de mărime (D-005)
 
 ## Rulare locală
-Încă nu există (vine cu scheletul de deploy).
+Cerințe: Node 24 (`.nvmrc`), Docker (pentru Postgres 17).
+
+```bash
+nvm install 24 && nvm use 24
+cp .env.example .env          # completează toate valorile; secrete: openssl rand -hex 32
+docker compose up -d --wait   # Postgres pe localhost (POSTGRES_PORT), plus baza <db>_test
+npm ci
+npm run migrate               # aplică migrațiile pe DATABASE_URL
+npm run seed                  # creează / actualizează câte un cont de test pe rol
+npm run dev                   # http://localhost:3000/health
+npm test                      # testele rulează pe TEST_DATABASE_URL (baza e golită)
+npm run lint
+```
+
+`.env` nu se comite (e ignorat de git). API-ul: [docs/API.md](docs/API.md).
+Cookie-ul de sesiune e `Secure`. Pentru login din browser pe http local, pune
+`DEV_INSECURE_COOKIE=1` în `.env` (D-008; aplicația refuză să pornească dacă e
+setat împreună cu `NODE_ENV=production`). Cu curl, poți trimite `X-Forwarded-Proto: https`.
 
 ## Rute acoperite de testul de anonimat
 Lista se completează odată cu rutele.

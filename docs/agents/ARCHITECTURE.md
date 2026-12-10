@@ -6,37 +6,76 @@
 <!-- graffino-agentic:end -->
 
 ## Overview
-No code yet. The repo holds the agentic setup, the plan and the interviews.
-Parts, data flow and storage are written here when the first code lands.
-Planned (D-001 – D-005): one Node + Express app serves the API and the plain
-HTML + JS pages on Render Free; data and attachments live in Neon Postgres;
-a scheduled GitHub Actions workflow triggers the digest route on the server.
+One Node 24 + Express 5 app (D-001) serves the JSON API (C-001, docs/API.md) and the
+static pages in `public/` (D-002) on Render Free; all data lives in Postgres (Neon
+Free in production, D-003). Today the app has the deploy skeleton: health check,
+login by email + password, sessions, roles and a login rate limit. Planned: a
+scheduled GitHub Actions workflow triggers the digest route (D-004); attachments in
+Postgres (D-005).
 
 ```text
-browser ──HTTPS──▶ Express app (Render Free) ──▶ Postgres (Neon Free)
-                          ▲
-GitHub Actions schedule ──┘ (digest route, secret)
+browser ──HTTPS──▶ Render proxy ──▶ Express app (src/app.js) ──▶ Postgres (Neon Free)
+                                          ▲
+GitHub Actions schedule ──────────────────┘ (digest route, planned)
 ```
 
 ## Parts
 | Part | Path | Responsibility | Talks to |
 |---|---|---|---|
+| Entry point | src/server.js | Loads config, starts the app, closes on SIGTERM | src/config.js, src/app.js |
+| Config | src/config.js | Reads env vars; throws naming any missing required one | process.env |
+| App factory | src/app.js | helmet, static files, JSON body, sessions, routes, error handler | everything below |
+| Database pool | src/db.js | One `pg` pool per app, 5 s connection timeout | Postgres |
+| Auth | src/auth/ | argon2id hashing, login rate limit, loading the user and role checks | Postgres |
+| Routes | src/routes/ | `/health`, `/api/auth/*`, `/api/me`, temporary role probes (Q-011) | src/auth/, Postgres |
+| Migrations | migrations/ | Versioned schema (node-pg-migrate), run before every start | Postgres |
+| Seed | scripts/seed-test-accounts.js | Idempotent upsert of one test account per role from env vars | Postgres |
+| Tests | test/ | node:test + fetch against the app on a real Postgres | the app, Postgres |
 
 ## Data flow
-None yet.
+Login: `POST /api/auth/login` → rate-limit check on `login_attempts` (email, IP) →
+user lookup by lower-cased email → argon2 verify → on failure a row in
+`login_attempts`, on success a new session (row in `session`) and the `sid` cookie.
+Every later request: the session store loads `session`, `loadUser` reads the user
+and role from `users`, `requireRole` allows or refuses (401 / 403).
 
 ## State and storage
 | What | Where | Owner | Notes |
 |---|---|---|---|
+| Users and their role | Postgres `users` | src/routes/auth.js, seed | email stored lower-cased, unique; role CHECK (D-006); argon2id hash |
+| Sessions | Postgres `session` | express-session + connect-pg-simple | 7 days, rolling; expired rows pruned by the store |
+| Failed logins | Postgres `login_attempts` | src/auth/rate-limit.js | rows older than 60 s deleted on each login |
+| Applied migrations | Postgres `pgmigrations` | node-pg-migrate | |
+
+Nothing is written to the Render filesystem (D-003).
 
 ## Configuration
 | Name | Where set | Used by | Notes |
 |---|---|---|---|
+| DATABASE_URL | Render env; local .env | app, migrate, seed | required |
+| SESSION_SECRET | Render env; local .env; CI generates one | app | required, no default |
+| PORT | Render sets it; local .env | src/server.js | 3000 when unset |
+| DEV_INSECURE_COOKIE | local .env only | src/config.js, src/app.js | D-008; refused with NODE_ENV=production |
+| NODE_ENV | Render env | src/config.js | `production` on Render, enables the D-008 guard |
+| TEST_STUDENT_EMAIL / _PASSWORD | Render env; local .env | seed | seed refuses to run without all eight |
+| TEST_ASSISTANT_EMAIL / _PASSWORD | Render env; local .env | seed | |
+| TEST_PROFESSOR_EMAIL / _PASSWORD | Render env; local .env | seed | |
+| TEST_ADMIN_EMAIL / _PASSWORD | Render env; local .env | seed | |
+| TEST_DATABASE_URL | local .env; CI | tests | a database the tests wipe |
+| POSTGRES_USER / _PASSWORD / _DB / _PORT | local .env | docker-compose.yml | local Postgres only |
 <!-- names only, never values -->
 
 ## Build, deploy, runtime
-None yet. See AGENTS.md sections 2 and 5.
+- Node 24 (`.nvmrc`, `engines` 24.x). Local Postgres 17 via `docker compose`.
+- Render start command: `npm run migrate && npm run seed && npm start` (the
+  pre-deploy command is paid-only). Deploy is not set up yet (Part 3).
+- CI (.github/workflows/ci.yml): Postgres 17 service, then `npm ci`, lint, migrate,
+  test, `npm audit --omit=dev`, ledger lint.
+- Commands: AGENTS.md section 2.
 
 ## Boundaries
-None yet. The project sheet requires anonymity enforced on the server on every path
-(API, export, notifications, search); it becomes a D- entry with the first /plan.
+- The role comes only from `users.role`, never from a request (D-006).
+- `trust proxy 1`: the client IP and HTTPS come from Render's one proxy hop.
+- Security headers come from helmet only; CSP allows no inline scripts or styles.
+- The project sheet requires anonymity enforced on the server on every path (API,
+  export, notifications, search); not a D- entry yet.

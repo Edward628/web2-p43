@@ -81,17 +81,32 @@ without new evidence. A rejected proposal is added there with the reason.
 ## 1. What this repo is
 P43 from the Web Avansat project catalog: a course Q&A platform plus a live office
 hours queue, for one real course at ULBS. Students, assistants, the professor and an
-admin use it. It must run on a public HTTPS URL. No code yet.
+admin use it. It must run on a public HTTPS URL. Today: the server of the deploy
+skeleton (health, login, sessions, roles); no pages and no deploy yet.
 
 ## 2. Stack and commands
 Stack: Node + Express + PostgreSQL, plain HTML + JS UI (D-001, D-002). Hosting: Render Free + Neon Free (D-003).
 
 ```bash
+nvm use                       # Node 24 (.nvmrc); first time: nvm install 24
+cp .env.example .env          # then fill in every value (openssl rand -hex 32)
+docker compose up -d --wait   # Postgres 17 on localhost, plus the <db>_test database
+npm ci                        # install
+npm run migrate               # apply migrations to DATABASE_URL
+npm run seed                  # upsert one test account per role (TEST_<ROLE>_* vars)
+npm run dev                   # run with .env, restart on change (npm start: no .env, as on Render)
+npm test                      # node:test on TEST_DATABASE_URL (wiped by the tests)
+npm run lint                  # ESLint
+npm audit --omit=dev          # runtime dependency audit
 python3 docs/agents/tools/ledger-lint.py --fix   # then without --fix; must pass
-# install, run, test, lint, screenshot: not written yet (no app code; added with the deploy skeleton)
+# screenshot: not written yet (added with the pages, Part 3)
 ```
 
 ## 3. Layout
+- `src/` — the Express app (`app.js` factory, `server.js` entry, `auth/`, `routes/`).
+- `migrations/` — versioned schema (node-pg-migrate). `scripts/` — the test-account seed.
+- `test/` — node:test tests against a real Postgres (`helpers.js`).
+- `docs/API.md` — the HTTP API (C-001).
 - `docs/agents/` — the ledger (decisions, patterns, contracts, questions, architecture).
 - `docs/design/` — design guardrails, screen registry, mocks, screenshots.
 - `docs/PLAN-P43.md` — the project plan and deadlines.
@@ -105,12 +120,13 @@ python3 docs/agents/tools/ledger-lint.py --fix   # then without --fix; must pass
 - Work on branches (`feat/…`, `fix/…`, `chore/…`), never directly on `main`.
 
 ## 5. Release
-Branch `main`. Deploy (Render, D-003) and CI are not set up yet. Push, deploy and tags
-only on the user's go.
+Branch `main`. CI: `.github/workflows/ci.yml` on every push and pull request. Deploy
+(Render, D-003) is not set up yet. Push, deploy and tags only on the user's go.
 
 ## 6. Definition of done
-- Tests command passes (not set up yet).
-- Lint command passes (not set up yet).
+- `npm test` passes.
+- `npm run lint` passes.
+- `npm audit --omit=dev` reports no vulnerabilities.
 - Screenshots of every changed screen, light and dark, compared with DESIGN.md.
 - `python3 docs/agents/tools/ledger-lint.py` passes.
 - New practices recorded as candidate patterns; open points recorded as Q- entries.

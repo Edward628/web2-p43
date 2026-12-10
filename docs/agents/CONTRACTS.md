@@ -9,11 +9,21 @@
 <!-- graffino-agentic:end -->
 
 ## Index
+- C-001 · HTTP API of the app · provided
 
 ---
 
 ## Provided
-None yet. The HTTP API gets a C- entry when its first route exists (catalog §2).
+
+### C-001 · HTTP API of the app
+- **Status:** approved
+- **Date:** 2026-12-10
+- **Interface:** HTTP + JSON, same origin as the pages (D-002). Full text: [docs/API.md](../API.md). Routes: `GET /health`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/me`, and the temporary probes `GET /api/admin/ping`, `/api/staff/ping`, `/api/professor/ping` (removed by the courses plan, Q-011).
+- **Promises:** session cookie `sid` HttpOnly + Secure + SameSite=Strict, 7 days, rolling, stored in Postgres; errors as `{"error":"<code>"}`; 401 without a session, 403 for the wrong role; login 401 has the same body for a wrong password and an unknown email; 429 after 10 failed logins per (email, IP) in 60 s; the role is never read from a request (D-006).
+- **Consumers:** the pages in `public/` (Part 3 of the deploy skeleton plan).
+- **Evidence:** src/app.js, src/routes/, test/ (auth, roles, rate-limit, health tests)
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-10
 
 ## Consumed
 None.
