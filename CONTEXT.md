@@ -13,6 +13,12 @@ _Avoid_: class, subject
 **Member** (noun) — a user enrolled in a course with one role: student, assistant or professor. [membru]
 _Avoid_: participant
 
+**Student** (noun) — the member role of someone taking the course. [student]
+
+**Assistant** (noun) — the staff role of a teaching assistant in the course. [asistent]
+
+**Professor** (noun) — the staff role of the professor who runs the course. [profesor]
+
 **Staff** (noun) — the assistants and the professor of a course. [staff]
 _Avoid_: teachers, admins
 

@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DS-p43-home · Acasă · machetă</title>
+<!--
+  Mock for DS-p43-home (status: draft). Tokens: docs/design/DESIGN.md.
+  Shows the display name, the role and a logout button, nothing else.
+  Mock controls (above the screen, not part of it): theme and state.
+  The same can be set in the URL: ?theme=light|dark|system&state=default|long|loading|logout-error
+-->
+<style>
+  /* ---- Tokens (DESIGN.md). The only place with raw values. ---- */
+  :root {
+    --color-bg: #FFFFFF;
+    --color-surface: #F4F6F9;
+    --color-text: #1A1F2B;
+    --color-text-muted: #4A5466;
+    --color-border: #7A8599;
+    --color-primary: #1D4ED8;
+    --color-primary-hover: #1E40AF;
+    --color-on-primary: #FFFFFF;
+    --color-danger: #B42318;
+    --color-danger-bg: #FEF3F2;
+    --color-focus: #1D4ED8;
+    --focus-ring-width: 2px;   /* color-focus: 2px ring */
+    --focus-ring-offset: 2px;  /* color-focus: 2px offset */
+
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --text-sm: 400 14px/20px var(--font-sans);
+    --text-md: 400 16px/24px var(--font-sans);
+    --text-lg: 600 20px/28px var(--font-sans);
+    --text-xl: 600 28px/36px var(--font-sans);
+    --weight-semibold: 600;  /* text-md buttons and strong text (600) */
+
+    --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+    --space-6: 24px; --space-8: 32px; --space-12: 48px;
+
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --shadow-card: 0 1px 3px rgb(0 0 0 / .12);
+    --motion-fast: 120ms;
+    --motion-normal: 200ms;
+    --hit-target: 44px;
+
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --color-bg: #0F131A;
+    --color-surface: #1A202B;
+    --color-text: #E6E9EF;
+    --color-text-muted: #A9B1C1;
+    --color-border: #6E788C;
+    --color-primary: #8AB0FF;
+    --color-primary-hover: #A9C4FF;
+    --color-on-primary: #0B1020;
+    --color-danger: #FF9B8F;
+    --color-danger-bg: #2A1613;
+    --color-focus: #8AB0FF;
+    --shadow-card: none;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --color-bg: #0F131A;
+      --color-surface: #1A202B;
+      --color-text: #E6E9EF;
+      --color-text-muted: #A9B1C1;
+      --color-border: #6E788C;
+      --color-primary: #8AB0FF;
+      --color-primary-hover: #A9C4FF;
+      --color-on-primary: #0B1020;
+      --color-danger: #FF9B8F;
+      --color-danger-bg: #2A1613;
+      --color-focus: #8AB0FF;
+      --shadow-card: none;
+      color-scheme: dark;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --motion-fast: 0ms; --motion-normal: 0ms; }
+  }
+
+
+  /* ---- Screen ---- */
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--color-bg);
+    color: var(--color-text);
+    font: var(--text-md);
+  }
+  :focus-visible, .mock-focus {
+    outline: var(--focus-ring-width) solid var(--color-focus);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-2) var(--space-4);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+  .app-name {
+    margin: 0;
+    font-weight: var(--weight-semibold);
+  }
+  .button-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    min-height: var(--hit-target);
+    padding: var(--space-2) var(--space-4);
+    font: inherit;
+    font-weight: var(--weight-semibold);
+    color: var(--color-primary);
+    background: transparent;
+    border: thin solid var(--color-primary);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: color var(--motion-fast), border-color var(--motion-fast);
+  }
+  .button-secondary:hover { color: var(--color-primary-hover); border-color: var(--color-primary-hover); }
+
+  .content {
+    width: 100%;
+    max-width: calc(var(--space-12) * 16);
+    margin: 0 auto;
+    padding: var(--space-8) var(--space-4);
+  }
+  .alert {
+    display: flex;
+    gap: var(--space-2);
+    align-items: flex-start;
+    margin: 0 0 var(--space-6);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    border: thin solid var(--color-danger);
+    background: var(--color-danger-bg);
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+  }
+  .alert svg {
+    flex: none;
+    width: var(--space-6);
+    height: var(--space-6);
+    color: var(--color-danger);
+  }
+  .alert p { margin: 0; }
+  .alert strong { color: var(--color-danger); font-weight: var(--weight-semibold); }
+
+  h1 {
+    margin: 0 0 var(--space-2);
+    font: var(--text-xl);
+    overflow-wrap: anywhere;
+  }
+  .role {
+    margin: 0;
+    font: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .skeleton {
+    display: block;
+    background: var(--color-surface);
+    border-radius: var(--radius-sm);
+  }
+  .skeleton-h1 { height: var(--space-8); width: calc(var(--space-12) * 6); max-width: 100%; margin: var(--space-1) 0 var(--space-3); }
+  .skeleton-role { height: var(--space-4); width: calc(var(--space-12) * 2); margin: var(--space-1) 0; }
+
+  /* ---- Mock controls (not part of the screen) ---- */
+  .mock-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    padding: var(--space-2) var(--space-4);
+    border-bottom: thin dashed var(--color-border);
+    font: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .mock-bar label { margin: 0 var(--space-2) 0 0; }
+  .mock-bar select {
+    min-height: var(--hit-target);
+    font: inherit;
+    color: var(--color-text);
+    background: var(--color-bg);
+    border: thin solid var(--color-border);
+    border-radius: var(--radius-sm);
+  }
+</style>
+</head>
+<body>
+  <div class="mock-bar" role="region" aria-label="Controale machetă (nu fac parte din ecran)">
+    <span>DS-p43-home · machetă</span>
+    <span><label for="mock-theme">Temă</label>
+      <select id="mock-theme">
+        <option value="system">Sistem</option>
+        <option value="light">Luminoasă</option>
+        <option value="dark">Întunecată</option>
+      </select></span>
+    <span><label for="mock-state">Stare</label>
+      <select id="mock-state">
+        <option value="default">Implicită</option>
+        <option value="long">Nume lung</option>
+        <option value="loading">Se încarcă</option>
+        <option value="logout-error">Ieșirea din cont a eșuat</option>
+      </select></span>
+  </div>
+
+  <header class="topbar">
+    <p class="app-name">Q&amp;A de curs</p>
+    <button class="button-secondary" id="logout" type="button">Ieși din cont</button>
+  </header>
+
+  <main class="content" id="content">
+    <div class="alert" id="alert" role="alert" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <p><strong>Nu am putut ieși din cont.</strong> <span>Verifică conexiunea la internet și încearcă din nou.</span></p>
+    </div>
+
+    <div id="user">
+      <h1 id="display-name"></h1>
+      <p class="role">Rol: <span id="role"></span></p>
+    </div>
+
+    <div id="loading" role="status" aria-label="Se încarcă datele contului" hidden>
+      <span class="skeleton skeleton-h1" aria-hidden="true"></span>
+      <span class="skeleton skeleton-role" aria-hidden="true"></span>
+    </div>
+  </main>
+
+<script>
+  // Mock only: switches theme and state. Text is set with textContent only.
+  (function () {
+    var root = document.documentElement;
+    var theme = document.getElementById('mock-theme');
+    var state = document.getElementById('mock-state');
+    var content = document.getElementById('content');
+    var alertBox = document.getElementById('alert');
+    var user = document.getElementById('user');
+    var loading = document.getElementById('loading');
+    var displayName = document.getElementById('display-name');
+    var role = document.getElementById('role');
+    var logout = document.getElementById('logout');
+
+    // Role labels in Romanian (README: student, asistent, profesor, admin).
+    var ROLE = { student: 'student', assistant: 'asistent', professor: 'profesor', admin: 'admin' };
+
+    function setTheme(value) {
+      if (value === 'light' || value === 'dark') root.setAttribute('data-theme', value);
+      else root.removeAttribute('data-theme');
+      theme.value = value === 'light' || value === 'dark' ? value : 'system';
+    }
+
+    function setState(value) {
+      alertBox.hidden = true;
+      loading.hidden = true;
+      user.hidden = false;
+      content.removeAttribute('aria-busy');
+
+      if (value === 'loading') {
+        user.hidden = true;
+        loading.hidden = false;
+        content.setAttribute('aria-busy', 'true');
+      } else if (value === 'long') {
+        displayName.textContent = 'Alexandra-Maria Constantinescu-Popovici Wolfeschlegelsteinhausenbergerdorff';
+        role.textContent = ROLE.professor;
+      } else {
+        displayName.textContent = 'Ana Popescu';
+        role.textContent = ROLE.student;
+        if (value === 'logout-error') alertBox.hidden = false;
+      }
+      state.value = value;
+    }
+
+    var params = new URLSearchParams(location.search);
+    setTheme(params.get('theme') || 'system');
+    setState(params.get('state') || 'default');
+
+    theme.addEventListener('change', function () { setTheme(theme.value); });
+    state.addEventListener('change', function () { setState(state.value); });
+    logout.addEventListener('click', function () { setState('logout-error'); });
+  })();
+</script>
+</body>
+</html>
