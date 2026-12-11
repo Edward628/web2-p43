@@ -81,8 +81,8 @@ without new evidence. A rejected proposal is added there with the reason.
 ## 1. What this repo is
 P43 from the Web Avansat project catalog: a course Q&A platform plus a live office
 hours queue, for one real course at ULBS. Students, assistants, the professor and an
-admin use it. It must run on a public HTTPS URL. Today: the server of the deploy
-skeleton (health, login, sessions, roles); no pages and no deploy yet.
+admin use it. It must run on a public HTTPS URL. Today: the deploy skeleton (health,
+login, sessions, roles, the login and home pages, the smoke test); no deploy yet.
 
 ## 2. Stack and commands
 Stack: Node + Express + PostgreSQL, plain HTML + JS UI (D-001, D-002). Hosting: Render Free + Neon Free (D-003).
@@ -99,14 +99,19 @@ npm test                      # node:test on TEST_DATABASE_URL (wiped by the tes
 npm run lint                  # ESLint
 npm audit --omit=dev          # runtime dependency audit
 python3 docs/agents/tools/ledger-lint.py --fix   # then without --fix; must pass
-# screenshot: not written yet (added with the pages, Part 3)
+npm run screenshot            # default states → docs/design/screens/ (360 + 1440 px, light + dark)
+npm run screenshot -- --all-states <dir>   # every state, for review (not committed)
+                              # first time: npx playwright install chromium (+ install-deps, sudo)
+scripts/smoke.sh <url>        # smoke test of a running app; needs the TEST_<ROLE>_* vars
 ```
 
 ## 3. Layout
 - `src/` — the Express app (`app.js` factory, `server.js` entry, `auth/`, `routes/`).
-- `migrations/` — versioned schema (node-pg-migrate). `scripts/` — the test-account seed.
+- `public/` — the pages (plain HTML + JS + CSS, D-002); `public/css/tokens.css` holds the tokens.
+- `migrations/` — versioned schema (node-pg-migrate). `scripts/` — the test-account seed,
+  `smoke.sh`, `screenshot.js`.
 - `test/` — node:test tests against a real Postgres (`helpers.js`).
-- `docs/API.md` — the HTTP API (C-001).
+- `docs/API.md` — the HTTP API (C-001). `docs/DEPLOY.md` — Render + Neon setup and the first deploy.
 - `docs/agents/` — the ledger (decisions, patterns, contracts, questions, architecture).
 - `docs/design/` — design guardrails, screen registry, mocks, screenshots.
 - `docs/PLAN-P43.md` — the project plan and deadlines.
@@ -121,7 +126,7 @@ python3 docs/agents/tools/ledger-lint.py --fix   # then without --fix; must pass
 
 ## 5. Release
 Branch `main`. CI: `.github/workflows/ci.yml` on every push and pull request. Deploy
-(Render, D-003) is not set up yet. Push, deploy and tags only on the user's go.
+(Render + Neon, D-003, D-011): steps in `docs/DEPLOY.md`; not deployed yet. Push, deploy and tags only on the user's go.
 
 ## 6. Definition of done
 - `npm test` passes.

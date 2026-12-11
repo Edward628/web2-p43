@@ -98,7 +98,7 @@ them; a ticket with UI has a design subtask instead (team addon).
 ## Source
 - Design board: https://claude.ai/artifact/En7bogUn4ZL3fpAi7ww8hW (private to the owner; published from `mocks/`, never pulled)
 - Figma: none (regenerated on request)
-- Token source in code: public/css/tokens.css (Part 3)
+- Token source in code: public/css/tokens.css (checked against the tables below by test/pages.test.js)
 
 ## Tokens
 
@@ -152,7 +152,8 @@ focus ring ≥ 3.4:1, in both themes.
 | hit-target | 44px | minimum height and width of controls |
 
 ### Breakpoints / window sizes
-Smallest supported width: 360px.
+Smallest supported width: 360px. Screenshots are taken at 360px (smallest) and
+1440px (largest): `screens/<DS-id>.<theme>.png` is 1440px, `<DS-id>.<theme>.360.png` is 360px.
 
 | Name | Min | Max |
 |---|---|---|

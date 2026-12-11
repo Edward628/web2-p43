@@ -17,6 +17,7 @@
 - D-008 · Local dev may use a non-Secure session cookie, never in production
 - D-009 · Pilot course: Ingineria sistemelor de programare, office hours Wed and Thu 9–13
 - D-010 · An anonymous post never reveals its author to the roles it is hidden from
+- D-011 · DATABASE_URL on Render is Neon's direct connection string, with sslmode=verify-full
 
 ---
 
@@ -48,7 +49,7 @@
 - **Rejected:** Render Free Postgres (expires, then deleted); a VPS (cost).
 - **Evidence:** https://render.com/docs/free (Free Postgres expiry, ephemeral filesystem, spin-down after 15 min, ~1 min cold start); https://neon.com/docs/introduction/plans (Free: 1 GB/project, 100 CU-hours/month, no pause for inactivity, no scheduled backups, 6 h restore window)
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-10
+- **Confirmed:** 2026-12-11
 - **Owner note:** Open the live URL before the defense (cold start). Export the database by hand before delivery (no scheduled backups on Neon Free).
 
 ## D-004 · The digest is triggered by a scheduled GitHub Actions workflow
@@ -99,7 +100,7 @@
 - **Rejected:** a local HTTPS proxy in front of the dev server (option a: one more local setup step).
 - **Evidence:** src/config.js; src/app.js; test/local-dev-cookie.test.js
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-10
+- **Confirmed:** 2026-12-11
 
 ## D-009 · Pilot course: Ingineria sistemelor de programare, office hours Wed and Thu 9–13
 - **Status:** approved
@@ -119,4 +120,14 @@
 - **Rejected:** letting the professor or the admin reveal the author on abuse (the professor did not want it).
 - **Evidence:** INTERVIEW.md, professor 10; S.M. 6; P.F. 6; A.P. 6
 - **Source:** professor and colleague interviews, approved by the user · confidence high
+- **Confirmed:** 2026-12-11
+
+## D-011 · DATABASE_URL on Render is Neon's direct connection string, with sslmode=verify-full
+- **Status:** approved
+- **Date:** 2026-12-11
+- **Rule:** The `DATABASE_URL` set on Render is Neon's direct (non-pooled, no `-pooler` in the host) connection string, with `sslmode=verify-full` and without `channel_binding`. Migrations, the seed and the app all use it.
+- **Why:** Neon's pooler is PgBouncer in transaction mode, which does not support session-level advisory locks, and Neon recommends a direct connection for schema migrations; `npm run migrate` (node-pg-migrate) takes an advisory lock. Neon recommends `verify-full`, and `pg` already treats `require` as `verify-full` with a warning.
+- **Rejected:** the pooled string (migrations take a session lock); a second URL just for migrations (one more variable, not needed at this scale).
+- **Evidence:** https://neon.com/docs/connect/connection-pooling; https://neon.com/docs/connect/connect-securely; docs/DEPLOY.md
+- **Source:** user, from the Part 3 plan · confidence high
 - **Confirmed:** 2026-12-11

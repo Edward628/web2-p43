@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intră în cont · Q&amp;A de curs</title>
+<!-- DS-p43-login, built from docs/design/mocks/DS-p43-login.html. -->
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/app.css">
+<script type="module" src="/js/login.js"></script>
+</head>
+<body>
+  <main class="page">
+    <section class="panel" aria-labelledby="title">
+      <p class="app-name">Q&amp;A de curs</p>
+      <h1 id="title">Intră în cont</h1>
+
+      <div class="alert" id="alert" role="alert" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <p><strong id="alert-title"></strong> <span id="alert-text"></span></p>
+      </div>
+
+      <!-- No novalidate: the browser's own required check stops an empty field. -->
+      <form id="login">
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="password">Parolă</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="button" id="submit" type="submit">Intră în cont</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

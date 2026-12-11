@@ -4,7 +4,7 @@ Proiectul II, Web Avansat, anul 3 · Suciu Eduard-Raul · Categoria C · Univers
 
 Platformă de întrebări și răspunsuri per curs, cu răspunsuri validate de profesor, niveluri de anonimat și detecție de întrebări similare, plus o coadă live pentru consultații, cu poziție în timp real și prioritizare corectă.
 
-> Stare: serverul scheletului de deploy (health, autentificare, sesiuni, roluri) și CI. Încă fără pagini și fără deploy.
+> Stare: serverul scheletului de deploy (health, autentificare, sesiuni, roluri), CI și paginile de intrare în cont și acasă. Încă fără deploy (pașii: docs/DEPLOY.md).
 
 ## Live
 - URL: încă nu există (Render, D-003)

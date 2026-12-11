@@ -20,4 +20,11 @@ export default [
       globals: nodeGlobals,
     },
   },
+  {
+    // The page scripts run in the browser (public/js, loaded as modules).
+    files: ['public/js/**/*.js'],
+    languageOptions: {
+      globals: { document: 'readonly', location: 'readonly', fetch: 'readonly' },
+    },
+  },
 ];

@@ -20,10 +20,9 @@
 - **Date:** 2026-12-10
 - **Interface:** HTTP + JSON, same origin as the pages (D-002). Full text: [docs/API.md](../API.md). Routes: `GET /health`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/me`, and the temporary probes `GET /api/admin/ping`, `/api/staff/ping`, `/api/professor/ping` (removed by the courses plan, Q-011).
 - **Promises:** session cookie `sid` HttpOnly + Secure + SameSite=Strict, 7 days, rolling, stored in Postgres; errors as `{"error":"<code>"}`; 401 without a session, 403 for the wrong role; login 401 has the same body for a wrong password and an unknown email; 429 after 10 failed logins per (email, IP) in 60 s; the role is never read from a request (D-006).
-- **Consumers:** the pages in `public/` (Part 3 of the deploy skeleton plan).
+- **Consumers:** the pages in `public/` (`public/js/login.js`, `public/js/home.js`); `scripts/smoke.sh`.
 - **Evidence:** src/app.js, src/routes/, test/ (auth, roles, rate-limit, health tests)
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-10
 
 ## Consumed
 None.
@@ -32,15 +31,15 @@ None.
 
 ### Render · Free web service
 - **Interface:** Render web service, Free instance type, deploy from GitHub
-- **We rely on:** HTTPS URL; 750 free instance hours per workspace per month
-- **Known quirks:** spins down after 15 min without traffic, ~1 min cold start; ephemeral filesystem; no cron or workers on Free (D-003, D-004, D-005)
-- **Evidence:** https://render.com/docs/free
+- **We rely on:** HTTPS URL (TLS ends at Render's load balancer, http redirected to https); 750 free instance hours per workspace per month; Node version from `.nvmrc`; the app on `PORT` (default 10000); `NODE_ENV=production` at runtime (also set explicitly, D-008); health check path `/health`
+- **Known quirks:** spins down after 15 min without traffic, ~1 min cold start; ephemeral filesystem; no cron or workers on Free (D-003, D-004, D-005); no pre-deploy command on Free (migrate + seed run in the start command). Render's docs do not document `X-Forwarded-Proto` / `X-Forwarded-For`, which `trust proxy 1` and the Secure cookie rely on: `scripts/smoke.sh` checks the cookie after login.
+- **Evidence:** https://render.com/docs/free; https://render.com/docs/web-services; https://render.com/docs/node-version; https://render.com/docs/environment-variables; https://render.com/docs/deploys; https://render.com/docs/health-checks
 
 ### Neon · Free Postgres
 - **Interface:** PostgreSQL connection string (DATABASE_URL), Free plan
 - **We rely on:** permanent database, 1 GB per project, 100 CU-hours per month
-- **Known quirks:** scales to zero after 5 min idle; no scheduled backups, 6 h restore window (D-003)
-- **Evidence:** https://neon.com/docs/introduction/plans
+- **Known quirks:** scales to zero after 5 min idle; no scheduled backups, 6 h restore window (D-003); the pooled string (PgBouncer, transaction mode) has no session advisory locks, so we use the direct string (D-011); TLS required
+- **Evidence:** https://neon.com/docs/introduction/plans; https://neon.com/docs/connect/connection-pooling; https://neon.com/docs/connect/connect-securely
 
 ### GitHub Actions · schedule event
 - **Interface:** `on: schedule` workflow on the default branch

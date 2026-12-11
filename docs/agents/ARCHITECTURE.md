@@ -9,7 +9,8 @@
 One Node 24 + Express 5 app (D-001) serves the JSON API (C-001, docs/API.md) and the
 static pages in `public/` (D-002) on Render Free; all data lives in Postgres (Neon
 Free in production, D-003). Today the app has the deploy skeleton: health check,
-login by email + password, sessions, roles and a login rate limit. Planned: a
+login by email + password, sessions, roles, a login rate limit, and the login and
+home pages. Planned: a
 scheduled GitHub Actions workflow triggers the digest route (D-004); attachments in
 Postgres (D-005).
 
@@ -28,8 +29,11 @@ GitHub Actions schedule ──────────────────�
 | Database pool | src/db.js | One `pg` pool per app, 5 s connection timeout | Postgres |
 | Auth | src/auth/ | argon2id hashing, login rate limit, loading the user and role checks | Postgres |
 | Routes | src/routes/ | `/health`, `/api/auth/*`, `/api/me`, temporary role probes (Q-011) | src/auth/, Postgres |
+| Pages | public/ | Login (`/login.html`) and home (`/`); one module script per page, `textContent` only, no inline code (CSP) | C-001 over fetch |
 | Migrations | migrations/ | Versioned schema (node-pg-migrate), run before every start | Postgres |
 | Seed | scripts/seed-test-accounts.js | Idempotent upsert of one test account per role from env vars | Postgres |
+| Smoke test | scripts/smoke.sh | `<url>`: health, 401 without session, login + `/api/me` role per test account | a running app |
+| Screenshots | scripts/screenshot.js | Starts the app, stubs the API in Chromium (Playwright), shoots each state | the app |
 | Tests | test/ | node:test + fetch against the app on a real Postgres | the app, Postgres |
 
 ## Data flow
@@ -52,11 +56,11 @@ Nothing is written to the Render filesystem (D-003).
 ## Configuration
 | Name | Where set | Used by | Notes |
 |---|---|---|---|
-| DATABASE_URL | Render env; local .env | app, migrate, seed | required |
+| DATABASE_URL | Render env; local .env | app, migrate, seed | required; on Render Neon's direct string, `sslmode=verify-full` (D-011) |
 | SESSION_SECRET | Render env; local .env; CI generates one | app | required, no default |
-| PORT | Render sets it; local .env | src/server.js | 3000 when unset |
+| PORT | Render env (10000); local .env | src/server.js | 3000 when unset |
 | DEV_INSECURE_COOKIE | local .env only | src/config.js, src/app.js | D-008; refused with NODE_ENV=production |
-| NODE_ENV | Render env | src/config.js | `production` on Render, enables the D-008 guard |
+| NODE_ENV | Render env (set explicitly; Render also defaults it at runtime) | src/config.js | `production` on Render, enables the D-008 guard |
 | TEST_STUDENT_EMAIL / _PASSWORD | Render env; local .env | seed | seed refuses to run without all eight |
 | TEST_ASSISTANT_EMAIL / _PASSWORD | Render env; local .env | seed | |
 | TEST_PROFESSOR_EMAIL / _PASSWORD | Render env; local .env | seed | |
@@ -67,8 +71,8 @@ Nothing is written to the Render filesystem (D-003).
 
 ## Build, deploy, runtime
 - Node 24 (`.nvmrc`, `engines` 24.x). Local Postgres 17 via `docker compose`.
-- Render start command: `npm run migrate && npm run seed && npm start` (the
-  pre-deploy command is paid-only). Deploy is not set up yet (Part 3).
+- Render build command: `npm ci --omit=dev`; start command: `npm run migrate && npm run seed && npm start`
+  (the pre-deploy command is paid-only). Steps: docs/DEPLOY.md; not deployed yet.
 - CI (.github/workflows/ci.yml): Postgres 17 service, then `npm ci`, lint, migrate,
   test, `npm audit --omit=dev`, ledger lint.
 - Commands: AGENTS.md section 2.

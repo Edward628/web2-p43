@@ -8,7 +8,7 @@
   Mock for DS-p43-home (status: draft). Tokens: docs/design/DESIGN.md.
   Shows the display name, the role and a logout button, nothing else.
   Mock controls (above the screen, not part of it): theme and state.
-  The same can be set in the URL: ?theme=light|dark|system&state=default|long|loading|logout-error
+  The same can be set in the URL: ?theme=light|dark|system&state=default|long|loading|load-error|logout-error
 -->
 <style>
   /* ---- Tokens (DESIGN.md). The only place with raw values. ---- */
@@ -85,6 +85,8 @@
 
   /* ---- Screen ---- */
   *, *::before, *::after { box-sizing: border-box; }
+  /* `hidden` must win over the display rules below (.alert, buttons). */
+  [hidden] { display: none !important; }
   html, body { margin: 0; }
   body {
     background: var(--color-bg);
@@ -207,6 +209,7 @@
         <option value="default">Implicită</option>
         <option value="long">Nume lung</option>
         <option value="loading">Se încarcă</option>
+        <option value="load-error">Datele contului nu s-au încărcat</option>
         <option value="logout-error">Ieșirea din cont a eșuat</option>
       </select></span>
   </div>
@@ -222,8 +225,11 @@
         <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
         <path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
       </svg>
-      <p><strong>Nu am putut ieși din cont.</strong> <span>Verifică conexiunea la internet și încearcă din nou.</span></p>
+      <p><strong id="alert-title"></strong> <span id="alert-text"></span></p>
     </div>
+
+    <!-- load-error only: GET /api/me failed (5xx or no network); reloads the page. -->
+    <button class="button-secondary" id="retry" type="button" hidden>Încearcă din nou</button>
 
     <div id="user">
       <h1 id="display-name"></h1>
@@ -249,6 +255,23 @@
     var displayName = document.getElementById('display-name');
     var role = document.getElementById('role');
     var logout = document.getElementById('logout');
+    var alertTitle = document.getElementById('alert-title');
+    var alertText = document.getElementById('alert-text');
+    var retry = document.getElementById('retry');
+
+    // load-error reuses the login screen's "server unreachable" copy.
+    var COPY = {
+      loadError: ['Serverul nu răspunde acum.',
+                  'Dacă n-a fost folosit de ceva vreme, pornirea poate dura până la un minut. Încearcă din nou.'],
+      logoutError: ['Nu am putut ieși din cont.',
+                    'Verifică conexiunea la internet și încearcă din nou.']
+    };
+
+    function showAlert(copy) {
+      alertTitle.textContent = copy[0];
+      alertText.textContent = copy[1];
+      alertBox.hidden = false;
+    }
 
     // Role labels in Romanian (README: student, asistent, profesor, admin).
     var ROLE = { student: 'student', assistant: 'asistent', professor: 'profesor', admin: 'admin' };
@@ -261,6 +284,7 @@
 
     function setState(value) {
       alertBox.hidden = true;
+      retry.hidden = true;
       loading.hidden = true;
       user.hidden = false;
       content.removeAttribute('aria-busy');
@@ -269,13 +293,17 @@
         user.hidden = true;
         loading.hidden = false;
         content.setAttribute('aria-busy', 'true');
+      } else if (value === 'load-error') {
+        user.hidden = true;
+        showAlert(COPY.loadError);
+        retry.hidden = false;
       } else if (value === 'long') {
         displayName.textContent = 'Alexandra-Maria Constantinescu-Popovici Wolfeschlegelsteinhausenbergerdorff';
         role.textContent = ROLE.professor;
       } else {
         displayName.textContent = 'Ana Popescu';
         role.textContent = ROLE.student;
-        if (value === 'logout-error') alertBox.hidden = false;
+        if (value === 'logout-error') showAlert(COPY.logoutError);
       }
       state.value = value;
     }
@@ -287,6 +315,7 @@
     theme.addEventListener('change', function () { setTheme(theme.value); });
     state.addEventListener('change', function () { setState(state.value); });
     logout.addEventListener('click', function () { setState('logout-error'); });
+    retry.addEventListener('click', function () { setState('default'); });
   })();
 </script>
 </body>

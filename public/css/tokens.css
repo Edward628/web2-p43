@@ -1,0 +1,64 @@
+/* Design tokens (DS-p43-tokens), copied from docs/design/DESIGN.md#tokens.
+   The only place with raw values; test/pages.test.js checks them against
+   DESIGN.md. The pages follow the system theme. */
+:root {
+  --color-bg: #FFFFFF;
+  --color-surface: #F4F6F9;
+  --color-text: #1A1F2B;
+  --color-text-muted: #4A5466;
+  --color-border: #7A8599;
+  --color-primary: #1D4ED8;
+  --color-primary-hover: #1E40AF;
+  --color-on-primary: #FFFFFF;
+  --color-danger: #B42318;
+  --color-danger-bg: #FEF3F2;
+  --color-focus: #1D4ED8;
+  --focus-ring-width: 2px;   /* color-focus: 2px ring */
+  --focus-ring-offset: 2px;  /* color-focus: 2px offset */
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-sm: 400 14px/20px var(--font-sans);
+  --text-md: 400 16px/24px var(--font-sans);
+  --text-lg: 600 20px/28px var(--font-sans);
+  --text-xl: 600 28px/36px var(--font-sans);
+  --weight-semibold: 600;  /* text-md buttons and strong text (600) */
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --shadow-card: 0 1px 3px rgb(0 0 0 / .12);
+  --motion-fast: 120ms;
+  --motion-normal: 200ms;
+  --hit-target: 44px;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #0F131A;
+    --color-surface: #1A202B;
+    --color-text: #E6E9EF;
+    --color-text-muted: #A9B1C1;
+    --color-border: #6E788C;
+    --color-primary: #8AB0FF;
+    --color-primary-hover: #A9C4FF;
+    --color-on-primary: #0B1020;
+    --color-danger: #FF9B8F;
+    --color-danger-bg: #2A1613;
+    --color-focus: #8AB0FF;
+    --shadow-card: none;
+    color-scheme: dark;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-fast: 0ms; --motion-normal: 0ms; }
+}
