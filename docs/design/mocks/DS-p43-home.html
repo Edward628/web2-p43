@@ -85,6 +85,8 @@
 
   /* ---- Screen ---- */
   *, *::before, *::after { box-sizing: border-box; }
+  /* `hidden` must win over the display rules below (.alert, buttons). */
+  [hidden] { display: none !important; }
   html, body { margin: 0; }
   body {
     background: var(--color-bg);
