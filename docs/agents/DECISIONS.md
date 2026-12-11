@@ -125,9 +125,8 @@
 ## D-011 · DATABASE_URL on Render is Neon's direct connection string, with sslmode=verify-full
 - **Status:** approved
 - **Date:** 2026-12-11
-- **Rule:** The `DATABASE_URL` set on Render is Neon's direct (non-pooled, no `-pooler` in the host) connection string, with `sslmode=verify-full` and without `channel_binding`. Migrations, the seed and the app all use it.
-- **Why:** Neon's pooler is PgBouncer in transaction mode, which does not support session-level advisory locks, and Neon recommends a direct connection for schema migrations; `npm run migrate` (node-pg-migrate) takes an advisory lock. Neon recommends `verify-full`, and `pg` already treats `require` as `verify-full` with a warning.
-- **Rejected:** the pooled string (migrations take a session lock); a second URL just for migrations (one more variable, not needed at this scale).
-- **Evidence:** https://neon.com/docs/connect/connection-pooling; https://neon.com/docs/connect/connect-securely; docs/DEPLOY.md
-- **Source:** user, from the Part 3 plan · confidence high
-- **Confirmed:** 2026-12-11
+- **Rule:** The `DATABASE_URL` set on Render is Neon's direct (non-pooled, no `-pooler` in the host) connection string, with `sslmode=verify-full` and without `channel_binding`. Migrations, the seed and the app all use it. With `NODE_ENV=production`, every connection (app, seed, migrations) uses TLS with certificate verification even when the URL has no `sslmode`; a URL with `sslmode=disable` or `no-verify` stops the process.
+- **Why:** Neon's pooler is PgBouncer in transaction mode, which does not support session-level advisory locks, and Neon recommends a direct connection for schema migrations; `npm run migrate` (node-pg-migrate) takes an advisory lock. Neon recommends `verify-full`, and `pg` already treats `require` as `verify-full` with a warning. The first Render deploy (2026-12-11) failed with Neon's "connection is insecure": the `?sslmode=...` part was lost while the string was copied, and pg then connects without TLS. Forcing TLS in code makes the deploy independent of that copy step.
+- **Rejected:** the pooled string (migrations take a session lock); a second URL just for migrations (one more variable, not needed at this scale); relying only on `sslmode` in the URL (one copy mistake breaks the deploy).
+- **Evidence:** https://neon.com/docs/connect/connection-pooling; https://neon.com/docs/connect/connect-securely; docs/DEPLOY.md; src/db.js (`connectionOptions`); scripts/migrate.js; test/db-tls.test.js
+- **Source:** user, from the Part 3 plan; the TLS rule added after the first deploy failed · confidence high
