@@ -7,7 +7,7 @@
 <!--
   Mock for DS-p43-login (status: draft). Tokens: docs/design/DESIGN.md.
   Mock controls (above the screen, not part of it): theme and state.
-  The same can be set in the URL: ?theme=light|dark|system&state=default|focus|loading|error|rate-limited|unreachable|long
+  The same can be set in the URL: ?theme=light|dark|system&state=default|focus|empty|loading|error|rate-limited|unreachable|long
 -->
 <style>
   /* ---- Tokens (DESIGN.md). The only place with raw values. ---- */
@@ -216,6 +216,7 @@
       <select id="mock-state">
         <option value="default">Implicită</option>
         <option value="focus">Focus pe email</option>
+        <option value="empty">Câmp gol (verificarea browserului)</option>
         <option value="loading">Se trimite</option>
         <option value="error">Date greșite (401)</option>
         <option value="rate-limited">Prea multe încercări (429)</option>
@@ -237,7 +238,9 @@
         <p><strong id="alert-title"></strong> <span id="alert-text"></span></p>
       </div>
 
-      <form id="login" novalidate>
+      <!-- No novalidate: the browser's own required check stops an empty field
+           before anything is sent (its message comes from the browser). -->
+      <form id="login">
         <div class="field">
           <label for="email">Email</label>
           <input id="email" name="email" type="email" autocomplete="username" required>
@@ -308,6 +311,10 @@
       if (value === 'focus') {
         email.classList.add('mock-focus');
         email.focus();
+      } else if (value === 'empty') {
+        // The browser shows its own message on the first empty required field.
+        email.value = 'ana.popescu@ulbsibiu.ro';
+        form.reportValidity();
       } else if (value === 'loading') {
         email.value = 'ana.popescu@ulbsibiu.ro';
         password.value = 'parola-exemplu';

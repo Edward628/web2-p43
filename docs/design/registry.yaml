@@ -11,12 +11,12 @@ designs:
   - id: DS-p43-login
     kind: screen
     name: Intră în cont (login)
-    status: approved
+    status: draft  # empty-field state added 2026-12-11, waiting for confirmation
     mock: docs/design/mocks/DS-p43-login.html
-    states: [default, focus, loading, error-401, rate-limited-429, server-unreachable, long-text]
+    states: [default, focus, empty-field, loading, error-401, rate-limited-429, server-unreachable, long-text]
   - id: DS-p43-home
     kind: screen
     name: Acasă (display name, role, logout)
-    status: approved
+    status: draft  # load-error state added 2026-12-11, waiting for confirmation
     mock: docs/design/mocks/DS-p43-home.html
-    states: [default, long-name, loading, logout-error]
+    states: [default, long-name, loading, load-error, logout-error]
