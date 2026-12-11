@@ -3,7 +3,7 @@
 Fișa P43 cere: interviu cu profesorul (ce întrebări primește pe email, de ce nu răspunde pe grupuri) și cu 5 colegi (de ce nu întreabă la curs).
 
 - Colegi: 5 interviuri, 2026-12-07 – 2026-12-10 (mai jos)
-- Profesor: TODO (interviul de joi / vineri)
+- Profesor: 1 interviu, 2026-12-11 (mai jos)
 - Feedback după demo pe live: TODO
 
 ## Întrebările trimise colegilor
@@ -120,6 +120,30 @@ Fișa P43 cere: interviu cu profesorul (ce întrebări primește pe email, de ce
 11. > „Nu mi-ar pasa cat timp ajunge la mine”
 12. > „Divertisment”
 13. > „Daca as putea vedea intrebarile si raspunsuril altor colegi.As renunta daca proful nu raspunde”
+
+---
+
+## Interviu · Alex Dorobantiu, doctor inginer, Ingineria sistemelor de programare, ULBS
+- Data și canalul: 2026-12-11, față în față la ,loc:universitate
+- Acord: a fost de acord cu notițe, cu folosirea răspunsurilor și cu pilotul pe curs
+- Durata: ~15 min
+
+Întrebările sunt cele din `docs/GHID-INTERVIURI-P43.md`, secțiunea A.
+
+1. > „Sa nu deranjeze si sa fie rezultatele anonimizate”
+2. > „Nu pot sa raspund la intrebare”
+3. > „Daca pot prezenta studentii priecte alta data,de ce nu merge o anumita tehnologie,daca poate sa resolve bug-urile de la laborator”
+4. > „Raspund si raspund la orice ora”
+5. > „Copy paste la raspuns,ii rog sa puna comentarii publice pe classroom”
+6. > „Depinde de intrebare”
+7. > „Short as jump first”
+8. > „Daca l-am mutat sa nu intarie pe cei din urma”
+9. > „Si fizic si online,miercuri si joi de la 9:00-13:00”
+10. > „Daca e anonym ramane anonym”
+11. > „De toate”
+12. > „Nu prefer rezumate”
+13. > „Depinde”
+14. > „Da inainte de 10 ianuarie”
 
 ---
 

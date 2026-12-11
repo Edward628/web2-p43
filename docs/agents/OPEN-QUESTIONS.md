@@ -9,25 +9,29 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-- Q-001 · Which real course and professor run the pilot?
+- Q-001 · Which real course and professor run the pilot? · _answered_
 - Q-002 · Which stack (language, framework) do we build with? · _answered_
 - Q-003 · What is the queue priority rule, agreed with the professor?
 - Q-004 · What is the answer SLA?
 - Q-005 · What is the similarity threshold?
-- Q-006 · Does the professor hold office hours during the pilot, and when?
-- Q-007 · Can staff ever see the author of a post marked anonymous to the professor?
+- Q-006 · Does the professor hold office hours during the pilot, and when? · _answered_
+- Q-007 · Can staff ever see the author of a post marked anonymous to the professor? · _answered_
 - Q-008 · Where do we host the app, its job and the attachments? · _answered_
 - Q-009 · What is the attachment size limit?
 - Q-010 · Does a scheduled GitHub Actions trigger count as "the job runs on the server"?
 - Q-011 · Remove the temporary probe routes in the courses plan · _answered_
 - Q-012 · How do we log in locally over plain http, given the Secure session cookie? · _answered_
+- Q-013 · Who gets the digest, given that the professor does not want summaries?
+- Q-014 · Who is staff on the pilot course besides the professor?
 
 ---
 
 ## Q-001 · Which real course and professor run the pilot?
-- **Status:** open
+- **Status:** answered 2026-12-11
 - **Blocks:** the pilot (DoD: ≥2 weeks, ≥20 real questions, ≥15 classmates), seed data, folders.
 - **Who answers:** the professor (interview on 2026-12-11, backup professor on 2026-12-11).
+- **Answer:** Ingineria sistemelor de programare, professor Alex Dorobantiu, who agreed to the pilot (INTERVIEW.md, professor 1).
+- **Recorded as:** D-009
 
 ## Q-002 · Which stack (language, framework) do we build with?
 - **Status:** answered 2026-12-10
@@ -41,11 +45,13 @@
 - **Blocks:** the queue twist (non-FIFO priority, stable and explainable position).
 - **Who answers:** the professor.
 - **Proposed answer:** none. Note: in INTERVIEW.md, S.M. (11) and P.F. (11) prefer first come, first served; M.P. (11) prefers short questions first; B.L. (11) raises no-shows. The project sheet requires a rule that is not FIFO.
+- **Partial answer (2026-12-11):** the professor: short questions jump ahead („Short as jump first”, professor 7), but moving someone must not delay those at the back too much („Daca l-am mutat sa nu intarie pe cei din urma”, professor 8). Still open: who marks a question as short (the student, staff, or a length rule), and the maximum delay a student can get from others jumping ahead.
 
 ## Q-004 · What is the answer SLA?
 - **Status:** open
 - **Blocks:** the "unanswered questions" page and its indicator.
 - **Who answers:** the professor. The project sheet gives 48h only as an example.
+- **Note (2026-12-11):** the professor answered „Depinde de intrebare” (professor 6), so no single value yet. A.P. (9) expects an answer within two days at most.
 
 ## Q-005 · What is the similarity threshold?
 - **Status:** open
@@ -53,14 +59,18 @@
 - **Who answers:** user, calibrated on real pilot questions (project sheet).
 
 ## Q-006 · Does the professor hold office hours during the pilot, and when?
-- **Status:** open
+- **Status:** answered 2026-12-11
 - **Blocks:** running the queue in a real session (DoD, "if one existed").
 - **Who answers:** the professor.
+- **Answer:** Wednesday and Thursday, 9:00–13:00, in person and online (INTERVIEW.md, professor 9).
+- **Recorded as:** D-009
 
 ## Q-007 · Can staff ever see the author of a post marked anonymous to the professor?
-- **Status:** open
+- **Status:** answered 2026-12-11
 - **Blocks:** what "staff sees the author only at the allowed level" means for each role.
 - **Who answers:** the professor.
+- **Answer:** No. „Daca e anonym ramane anonym” (INTERVIEW.md, professor 10).
+- **Recorded as:** D-010
 
 ## Q-008 · Where do we host the app, its job and the attachments?
 - **Status:** answered 2026-12-10
@@ -92,3 +102,14 @@
 - **Proposed answer:** none yet. Options seen: a local HTTPS proxy in front of the dev server; or `cookie.secure: 'auto'` only when an explicit local-dev variable is set (production stays `Secure`). Either changes the approved cookie rule for local use, so it needs the user's choice.
 - **Answer:** option (b): `cookie.secure: 'auto'` only when an explicit local-dev variable is set; the app refuses to start if that variable is set with `NODE_ENV=production`.
 - **Recorded as:** D-008
+
+## Q-013 · Who gets the digest, given that the professor does not want summaries?
+- **Status:** open
+- **Blocks:** the digest job (D-004) and its recipients.
+- **Who answers:** user.
+- **Proposed answer:** the digest goes to students who subscribe to it; it is off by default for staff. This keeps the job the project sheet requires and the professor's conditions „Nu prefer rezumate” (INTERVIEW.md, professor 12) and „Sa nu deranjeze” (professor 1).
+
+## Q-014 · Who is staff on the pilot course besides the professor?
+- **Status:** open
+- **Blocks:** seeding the assistant role on the pilot course; what an assistant may do compared with the professor.
+- **Who answers:** the professor. In the interview: „Nu pot sa raspund la intrebare” (INTERVIEW.md, professor 2).
