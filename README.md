@@ -4,10 +4,13 @@ Proiectul II, Web Avansat, anul 3 · Suciu Eduard-Raul · Categoria C · Univers
 
 Platformă de întrebări și răspunsuri per curs, cu răspunsuri validate de profesor, niveluri de anonimat și detecție de întrebări similare, plus o coadă live pentru consultații, cu poziție în timp real și prioritizare corectă.
 
-> Stare: serverul scheletului de deploy (health, autentificare, sesiuni, roluri), CI și paginile de intrare în cont și acasă. Încă fără deploy (pașii: docs/DEPLOY.md).
+> Stare: serverul scheletului de deploy (health, autentificare, sesiuni, roluri), CI și paginile de intrare în cont și acasă, live pe Render (pașii: docs/DEPLOY.md).
 
 ## Live
-- URL: încă nu există (Render, D-003)
+- URL: https://web2-p43.onrender.com (Render Free + Neon Free, D-003)
+- Health: https://web2-p43.onrender.com/health
+- Primul deploy reușit: 2026-12-11; `scripts/smoke.sh` a trecut pe URL-ul live (health, 401 fără sesiune, login pentru toate cele 4 roluri).
+- Pe planul Free serverul se oprește după 15 minute fără trafic; prima cerere după aceea durează aproximativ un minut.
 
 ## Scope (fișa P43)
 
