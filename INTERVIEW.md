@@ -126,7 +126,7 @@ Fișa P43 cere: interviu cu profesorul (ce întrebări primește pe email, de ce
 ## Interviu · Alex Dorobantiu, doctor inginer, Ingineria sistemelor de programare, ULBS
 - Data și canalul: 2026-12-11, față în față la ,loc:universitate
 - Acord: a fost de acord cu notițe, cu folosirea răspunsurilor și cu pilotul pe curs
-- Durata: __ min
+- Durata: ~15 min
 
 Întrebările sunt cele din `docs/GHID-INTERVIURI-P43.md`, secțiunea A.
 
