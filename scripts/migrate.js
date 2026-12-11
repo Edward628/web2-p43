@@ -6,9 +6,12 @@ import { requireEnv } from '../src/config.js';
 import { connectionOptions } from '../src/db.js';
 
 const { DATABASE_URL } = requireEnv(process.env, ['DATABASE_URL']);
+const options = connectionOptions(DATABASE_URL);
+// One line for the deploy log; it never contains the URL or the password.
+console.log(`Database TLS: ${options.ssl ? 'on, certificate verified' : 'off (local database)'}`);
 
 await runner({
-  databaseUrl: connectionOptions(DATABASE_URL),
+  databaseUrl: options,
   dir: 'migrations',
   direction: 'up',
   migrationsTable: 'pgmigrations',
