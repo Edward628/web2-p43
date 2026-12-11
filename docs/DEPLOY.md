@@ -50,10 +50,11 @@ A restart alone does not pick up changed variables
   copied string, replace `sslmode=require` with `sslmode=verify-full` and remove
   `&channel_binding=require`. (`pg` already treats `require` as `verify-full` and prints
   a warning; `verify-full` says so explicitly.)
-- With `NODE_ENV=production` the app, the seed and `npm run migrate` use TLS with
-  certificate verification even if the URL has no `sslmode` (D-011, `src/db.js`), so a
-  copy that lost `?sslmode=...` still connects. A URL with `sslmode=disable` or
-  `sslmode=no-verify` stops the process.
+- For any database that is not on localhost (so always for Neon), the app, the seed and
+  `npm run migrate` use TLS with certificate verification even if the URL has no
+  `sslmode` and whatever `NODE_ENV` is (D-011, `src/db.js`), so a copy that lost
+  `?sslmode=...` still connects. A URL with `sslmode=disable` or `sslmode=no-verify`
+  stops the process. The deploy log shows `Database TLS: on, certificate verified`.
 
 ## Limits to remember
 - **Render Free**: spins down after 15 minutes without traffic and takes about a minute
