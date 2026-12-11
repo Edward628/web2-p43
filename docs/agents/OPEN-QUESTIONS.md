@@ -23,6 +23,7 @@
 - Q-012 · How do we log in locally over plain http, given the Secure session cookie? · _answered_
 - Q-013 · Who gets the digest, given that the professor does not want summaries?
 - Q-014 · Who is staff on the pilot course besides the professor?
+- Q-015 · Should the login page send a logged-in user to home?
 
 ---
 
@@ -113,3 +114,9 @@
 - **Status:** open
 - **Blocks:** seeding the assistant role on the pilot course; what an assistant may do compared with the professor.
 - **Who answers:** the professor. In the interview: „Nu pot sa raspund la intrebare” (INTERVIEW.md, professor 2).
+
+## Q-015 · Should the login page send a logged-in user to home?
+- **Status:** open
+- **Blocks:** what `/login.html` does when a session already exists (today it shows the form; logging in again replaces the session).
+- **Who answers:** user; it needs a mock state (DS-p43-login) if the answer is yes.
+- **Recorded:** 2026-12-11, from the Part 3 plan (no mock showed it).

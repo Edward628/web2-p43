@@ -7,16 +7,20 @@ designs:
     name: Design tokens (color, type, spacing, radius, shadow, motion, breakpoints)
     status: approved
     source: docs/design/DESIGN.md#tokens
-    code: public/css/tokens.css (Part 3, not written yet)
+    code: public/css/tokens.css
   - id: DS-p43-login
     kind: screen
     name: Intră în cont (login)
-    status: draft  # empty-field state added 2026-12-11, waiting for confirmation
+    status: implemented
     mock: docs/design/mocks/DS-p43-login.html
+    code: public/login.html, public/js/login.js, public/css/app.css
+    screens: docs/design/screens/DS-p43-login.{light,dark}.png, .{light,dark}.360.png
     states: [default, focus, empty-field, loading, error-401, rate-limited-429, server-unreachable, long-text]
   - id: DS-p43-home
     kind: screen
     name: Acasă (display name, role, logout)
-    status: draft  # load-error state added 2026-12-11, waiting for confirmation
+    status: implemented
     mock: docs/design/mocks/DS-p43-home.html
+    code: public/index.html, public/js/home.js, public/css/app.css
+    screens: docs/design/screens/DS-p43-home.{light,dark}.png, .{light,dark}.360.png
     states: [default, long-name, loading, load-error, logout-error]
