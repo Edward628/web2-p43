@@ -46,7 +46,8 @@ test('no page has an inline script, a <style>, a style attribute or an event-han
     for (const tag of html.match(/<script\b[^>]*>/gi) ?? []) {
       assert.match(tag, /\ssrc="\/js\/[\w-]+\.js"/, `${name}: inline script ${tag}`);
     }
-    assert.doesNotMatch(html, /<script\b[^>]*>\s*\S/i, `${name}: script with a body`);
+    // A body is anything but whitespace before the closing tag.
+    assert.doesNotMatch(html, /<script\b[^>]*>\s*[^<\s]/i, `${name}: script with a body`);
     assert.doesNotMatch(html, /<style\b/i, `${name}: <style>`);
     assert.doesNotMatch(html, /\sstyle\s*=/i, `${name}: style attribute`);
     assert.doesNotMatch(html, /\son[a-z]+\s*=/i, `${name}: event-handler attribute`);
