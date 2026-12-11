@@ -15,6 +15,8 @@
 - D-006 · Until courses exist, the role is stored on the user
 - D-007 · UI copy is in Romanian; login by email and password
 - D-008 · Local dev may use a non-Secure session cookie, never in production
+- D-009 · Pilot course: Ingineria sistemelor de programare, office hours Wed and Thu 9–13
+- D-010 · An anonymous post never reveals its author to the roles it is hidden from
 
 ---
 
@@ -98,3 +100,23 @@
 - **Evidence:** src/config.js; src/app.js; test/local-dev-cookie.test.js
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-10
+
+## D-009 · Pilot course: Ingineria sistemelor de programare, office hours Wed and Thu 9–13
+- **Status:** approved
+- **Date:** 2026-12-11
+- **Rule:** The pilot runs on the course Ingineria sistemelor de programare (professor Alex Dorobantiu, ULBS). Office hours for the queue are on Wednesday and Thursday, 9:00–13:00, both in person and online. The platform sends staff nothing they did not ask for, and every statistic shown outside the platform is anonymized.
+- **Why:** The professor agreed to the pilot with two conditions: „Sa nu deranjeze si sa fie rezultatele anonimizate” (INTERVIEW.md, professor 1). Office hours: „Si fizic si online,miercuri si joi de la 9:00-13:00” (professor 9). Demo before 10 January agreed (professor 14).
+- **Evidence:** INTERVIEW.md, professor interview of 2026-12-11, answers 1, 9, 14
+- **Source:** professor interview, approved by the user · confidence high
+- **Confirmed:** 2026-12-11
+- **Owner note:** "Să nu deranjeze" is read as: no unsolicited notifications or emails to staff. Ask the professor before announcing the pilot on Classroom.
+
+## D-010 · An anonymous post never reveals its author to the roles it is hidden from
+- **Status:** approved
+- **Date:** 2026-12-11
+- **Rule:** When a post is anonymous to staff, no role (assistant, professor or admin) can obtain its author through any path: API responses, SSE events, the digest, statistics, exports or error messages. The server enforces this; the UI only reflects it. There is no "reveal in case of abuse" exception.
+- **Why:** The professor: „Daca e anonym ramane anonym” (INTERVIEW.md, professor 10). Students want to stay anonymous to the professor: S.M. 6 („Prefer sa raman anonim fata de un profesor”), P.F. 6 (anonymous to colleagues and professors), A.P. 6 („Toti pentru ca pare mai sigur”). The project sheet requires anonymity enforced on the server on every path.
+- **Rejected:** letting the professor or the admin reveal the author on abuse (the professor did not want it).
+- **Evidence:** INTERVIEW.md, professor 10; S.M. 6; P.F. 6; A.P. 6
+- **Source:** professor and colleague interviews, approved by the user · confidence high
+- **Confirmed:** 2026-12-11
