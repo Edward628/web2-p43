@@ -1,0 +1,160 @@
+/* Screen rules for DS-p43-login and DS-p43-home, from their mocks in
+   docs/design/mocks/. Tokens only (tokens.css); no raw colors or sizes. */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: var(--text-md);
+}
+/* `hidden` must win over the display rules below. */
+[hidden] { display: none !important; }
+:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* ---- Alert (both screens) ---- */
+.alert {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: 0 0 var(--space-6);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: thin solid var(--color-danger);
+  background: var(--color-danger-bg);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+.alert svg {
+  flex: none;
+  width: var(--space-6);
+  height: var(--space-6);
+  color: var(--color-danger);
+}
+.alert p { margin: 0; }
+.alert strong { color: var(--color-danger); font-weight: var(--weight-semibold); }
+
+/* ---- Login (DS-p43-login) ---- */
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-12) var(--space-4);
+}
+.panel {
+  width: 100%;
+  max-width: calc(var(--space-12) * 8);
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-8) var(--space-6);
+}
+.panel .app-name {
+  margin: 0 0 var(--space-2);
+  font: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.panel h1 {
+  margin: 0 0 var(--space-6);
+  font: var(--text-xl);
+}
+.field { margin: 0 0 var(--space-4); }
+.field label {
+  display: block;
+  margin: 0 0 var(--space-1);
+  font: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.field input {
+  display: block;
+  width: 100%;
+  min-height: var(--hit-target);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: thin solid var(--color-border);
+  border-radius: var(--radius-sm);
+  text-overflow: ellipsis;
+}
+.field input[aria-invalid="true"] { border-color: var(--color-danger); }
+.field input:disabled { cursor: progress; }
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--hit-target);
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background-color var(--motion-fast);
+}
+.button:hover:not(:disabled) { background: var(--color-primary-hover); }
+.button:disabled { cursor: progress; }
+
+/* ---- Home (DS-p43-home) ---- */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+.topbar .app-name {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+}
+.button-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-height: var(--hit-target);
+  padding: var(--space-2) var(--space-4);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary);
+  background: transparent;
+  border: thin solid var(--color-primary);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: color var(--motion-fast), border-color var(--motion-fast);
+}
+.button-secondary:hover { color: var(--color-primary-hover); border-color: var(--color-primary-hover); }
+
+.content {
+  width: 100%;
+  max-width: calc(var(--space-12) * 16);
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-4);
+}
+.content h1 {
+  margin: 0 0 var(--space-2);
+  font: var(--text-xl);
+  overflow-wrap: anywhere;
+}
+.role {
+  margin: 0;
+  font: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.skeleton {
+  display: block;
+  background: var(--color-surface);
+  border-radius: var(--radius-sm);
+}
+.skeleton-h1 { height: var(--space-8); width: calc(var(--space-12) * 6); max-width: 100%; margin: var(--space-1) 0 var(--space-3); }
+.skeleton-role { height: var(--space-4); width: calc(var(--space-12) * 2); margin: var(--space-1) 0; }
