@@ -321,7 +321,7 @@ fieldset.field { border: 0; padding: 0; min-width: 0; }
 .inline-form { margin-top: var(--space-4); }
 .comments { list-style: none; margin: var(--space-4) 0 0; padding: 0 0 0 var(--space-4); }
 .comments li { padding: var(--space-2) 0; border-top: thin solid var(--color-border); overflow-wrap: anywhere; }
-.comments p:not(.byline) { margin: 0; white-space: pre-line; }
+.comments li > p:not(.byline) { margin: 0; white-space: pre-line; }
 .post-staff { background: var(--color-surface); border-color: transparent; box-shadow: var(--shadow-card); }
 .post-staff .md pre, .post-staff .md code { background: var(--color-bg); }
 .md { overflow-wrap: anywhere; }

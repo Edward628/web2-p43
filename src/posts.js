@@ -16,6 +16,13 @@ export function readAnonymity(role, anonymity) {
   return anonymity === undefined || anonymity === 'public' ? { anonymity: 'public' } : { error: 'staff_not_anonymous' };
 }
 
+// The level for an edit, or an error code. null: keep the one in the database;
+// the query does that, so an edit never shows a name that its author has hidden
+// in the meantime. Staff may keep the level of a post they wrote as students.
+export function readEditedAnonymity(role, anonymity, current) {
+  return anonymity === undefined || anonymity === current ? { anonymity: null } : readAnonymity(role, anonymity);
+}
+
 // The text of a post. Postgres text cannot hold a NUL character.
 export function isBody(source, max = MAX_BODY) {
   return typeof source === 'string' && source.trim() !== '' && source.length <= max && !source.includes('\0');

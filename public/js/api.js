@@ -9,6 +9,6 @@ export async function call(path, options) {
   }
 }
 
-export function postJson(path, body) {
-  return call(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+export function postJson(path, body, method = 'POST') {
+  return call(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 }

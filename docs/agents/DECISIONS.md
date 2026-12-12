@@ -23,6 +23,7 @@
 - D-014 · Test accounts live only in a separate test course
 - D-015 · Markdown reaches the page as a tree of allowed elements, never as HTML
 - D-016 · An answer keeps the role its author had when writing it
+- D-017 · A changed answer loses its validation; a changed anonymity level does not
 
 ---
 
@@ -186,4 +187,14 @@
 - **Rejected:** reading the role from `course_members` when the answers are shown.
 - **Evidence:** migrations/1797059742959_answers.js; src/routes/answers.js; test/answers.test.js ("an answer keeps the role its author had when writing it")
 - **Source:** user, from the PR 7 report · confidence high
+- **Confirmed:** 2026-12-12
+
+## D-017 · A changed answer loses its validation; a changed anonymity level does not
+- **Status:** approved
+- **Date:** 2026-12-12
+- **Rule:** When the author changes the text of a validated answer, the validation is taken back. Changing only its anonymity level keeps the validation.
+- **Why:** The professor validated the old text, not the new one.
+- **Rejected:** keeping the validation after the text changes.
+- **Evidence:** src/routes/answers.js; test/edit.test.js ("a new text takes the validation back")
+- **Source:** user, answer to Q-016 · confidence high
 - **Confirmed:** 2026-12-12

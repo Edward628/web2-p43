@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { parseId } from '../auth/require-member.js';
 import { describeAuthors } from '../authorship.js';
 import { renderMarkdown } from '../markdown.js';
-import { isBody, readAnonymity, viewerOf } from '../posts.js';
+import { isBody, readAnonymity, readEditedAnonymity, viewerOf } from '../posts.js';
 
 const MAX_TITLE = 150;
 
@@ -79,6 +79,46 @@ export function questionsRouter(pool) {
       if (!rows.length) return res.status(404).json({ error: 'not_found' });
       const [author] = await describeAuthors(pool, viewerOf(req), rows);
       res.json({ question: { ...toSummary(rows[0], author), body: renderMarkdown(rows[0].body) } });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // The markdown, for the edit form; only for the author.
+  router.get('/api/courses/:courseId/questions/:questionId/source', async (req, res, next) => {
+    try {
+      const { rows } = await pool.query(
+        'SELECT body AS source FROM questions WHERE course_id = $1 AND id = $2 AND author_id = $3',
+        [req.course.id, parseId(req.params.questionId), req.user.id],
+      );
+      if (!rows.length) return res.status(404).json({ error: 'not_found' });
+      res.json(rows[0]);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // The author edits their question. Nothing says that it was edited.
+  router.put('/api/courses/:courseId/questions/:questionId', async (req, res, next) => {
+    const question = readQuestion(req.body);
+    if (!question) return res.status(400).json({ error: 'bad_request' });
+    const id = parseId(req.params.questionId);
+    try {
+      const { rows: [old] } = await pool.query(
+        'SELECT author_id, anonymity FROM questions WHERE course_id = $1 AND id = $2', [req.course.id, id],
+      );
+      if (!old) return res.status(404).json({ error: 'not_found' });
+      if (old.author_id !== req.user.id) return res.status(403).json({ error: 'not_author' });
+      const { anonymity, error } = readEditedAnonymity(req.member.role, req.body.anonymity, old.anonymity);
+      if (error) return res.status(400).json({ error });
+      // Changes nothing when the folder is not one of this course's.
+      const { rowCount } = await pool.query(
+        `UPDATE questions q SET folder_id = f.id, title = $4, body = $5, anonymity = coalesce($6, q.anonymity)
+         FROM folders f WHERE q.id = $1 AND f.id = $2 AND f.course_id = $3`,
+        [id, question.folderId, req.course.id, question.title, question.source, anonymity],
+      );
+      if (!rowCount) return res.status(400).json({ error: 'bad_request' });
+      res.status(204).end();
     } catch (err) {
       next(err);
     }

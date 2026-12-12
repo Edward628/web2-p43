@@ -112,6 +112,22 @@ async function writeComment(page, { level = CLASSMATES, send = true } = {}) {
   if (send) await page.click('.inline-form [type=submit]');
 }
 
+const source = (text) => json(200, { source: text });
+const MINE = {
+  question: () => question(own(CLASSMATES)),
+  answers: () => answers({}, own('anonymous_to_professor')),
+  comments: () => comments({ ...own(CLASSMATES), answerId: 1, body: 'La mine încă nu pornește.' }),
+};
+
+// Opens the edit form of my answer (or comment); text: what to write and save.
+async function editOwn(page, where, text) {
+  await page.click(`${where} button:has-text("Modifică")`);
+  await page.waitForSelector('.inline-form');
+  if (text === undefined) return;
+  await page.fill('.inline-form textarea', text);
+  await page.click('.inline-form [type=submit]');
+}
+
 async function submitAnswer(page) {
   await page.fill('#answer', ANSWER_BODIES[0]);
   await page.check(`#anonymity [value=${CLASSMATES}]`);
@@ -212,6 +228,13 @@ const SCREENS = {
       sending: { questions: never, act: (page) => submitQuestion(page) },
       unreachable: { questions: 'abort', act: (page) => submitQuestion(page) },
       long: { course: () => course('student', LONG_COURSE), act: (page) => submitQuestion(page, { body: 'abcd '.repeat(2496) }) },
+      edit: { query: '&question=1', question: () => question(own(CLASSMATES)), source: () => source(BODY) },
+      'edit-error': {
+        query: '&question=1', question: () => question(own(CLASSMATES)), source: () => source(BODY), save: 'abort',
+        act: (page) => page.click('#submit'),
+      },
+      'edit-staff': { query: '&question=1', course: () => course('professor'), question: () => question(own('public')), source: () => source(BODY) },
+      'edit-not-found': { query: '&question=1', question: notFound, source: notFound },
       loading: { course: never },
       'load-error': { course: serverError },
       'not-found': { course: notFound },
@@ -221,7 +244,12 @@ const SCREENS = {
     path: '/question.html?course=1&question=1',
     states: {
       default: { question: () => question(ANONYMOUS) },
-      mine: { question: () => question(own(CLASSMATES)), answers: () => answers({}, own('anonymous_to_professor')) },
+      mine: MINE,
+      edit: { ...MINE, source: () => source(ANSWER_BODIES[1]), act: (page) => editOwn(page, '#answer-2') },
+      'edit-missing': { ...MINE, source: () => source(ANSWER_BODIES[1]), act: (page) => editOwn(page, '#answer-2', '') },
+      'edit-error': { ...MINE, source: () => source(ANSWER_BODIES[1]), save: 'abort', act: (page) => editOwn(page, '#answer-2', ANSWER_BODIES[1]) },
+      'edit-not-opened': { ...MINE, source: 'abort', act: (page) => page.click('#answer-2 button:has-text("Modifică")') },
+      'edit-comment': { ...MINE, act: (page) => editOwn(page, '#comment-2') },
       'mine-public': { question: () => question(own('public')) },
       professor: { course: () => course('professor'), question: () => question(by('Ioana Radu', CLASSMATES)), answers: () => answers({}, {}, own('public')) },
       'not-validated': {
@@ -281,13 +309,17 @@ async function shoot(browser, baseUrl, id, screen, state, theme, width, file) {
   await stub(page, '/api/courses/1/answer-counts', answerCounts);
   await stub(page, '/api/courses/1/vote-counts', s.votes ?? (() => voteCounts()));
   await stub(page, '/api/courses/1/questions/1', s.question);
+  await stub(page, '/api/courses/1/questions/1', s.save, 'PUT');
+  await stub(page, '/api/courses/1/questions/1/source', s.source);
+  await stub(page, '/api/courses/1/questions/1/answers/*', s.save, 'PUT');
+  await stub(page, '/api/courses/1/questions/1/answers/*/source', s.source);
   await stub(page, '/api/courses/1/questions/1/vote', s.vote);
   await stub(page, '/api/courses/1/questions/1/comments', s.comments ?? (() => comments()));
   await stub(page, '/api/courses/1/questions/1/answers/*/comments', s.sendComment);
   await stub(page, '/api/courses/1/questions/1/answers', s.answers ?? (() => answers()));
   await stub(page, '/api/courses/1/questions/1/answers', s.send, 'POST');
   await stub(page, '/api/courses/1/questions/1/answers/*/validation', s.validation);
-  await page.goto(baseUrl + screen.path);
+  await page.goto(baseUrl + screen.path + (s.query ?? ''));
   if (s.act) await s.act(page);
   await page.waitForTimeout(150); // let the stubbed answer render
   await page.screenshot({ path: file, fullPage: true });

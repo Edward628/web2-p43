@@ -24,6 +24,7 @@
 - Q-013 · Who gets the digest, given that the professor does not want summaries?
 - Q-014 · Who is staff on the pilot course besides the professor?
 - Q-015 · Should the login page send a logged-in user to home?
+- Q-016 · Does an answer stay validated after its author changes the text? · _answered_
 
 ---
 
@@ -121,3 +122,10 @@
 - **Blocks:** what `/login.html` does when a session already exists (today it shows the form; logging in again replaces the session).
 - **Who answers:** user; it needs a mock state (DS-p43-login) if the answer is yes.
 - **Recorded:** 2026-12-11, from the Part 3 plan (no mock showed it).
+
+## Q-016 · Does an answer stay validated after its author changes the text?
+- **Status:** answered 2026-12-12
+- **Blocks:** nothing.
+- **Who answers:** user.
+- **Answer:** no. A changed text loses the validation; changing only the anonymity level keeps it.
+- **Recorded as:** D-017
