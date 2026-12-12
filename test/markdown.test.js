@@ -92,6 +92,10 @@ test('hostile nesting neither crashes nor loses text', async () => {
     assert.ok(json.length < 1_000_000, unit);
     assert.ok(performance.now() - started < 2000, `${unit} took too long`);
   }
+  // Here the depth limit falls exactly on a list item.
+  const cut = nodes(await render(`>${'> - '.repeat(100)}capat`)).filter((n) => n.type === 'list').at(-1);
+  assert.deepEqual(cut.children.map((n) => n.type), ['listItem']);
+  assert.match(JSON.stringify(cut), /capat/);
   const deep = JSON.stringify(await render(`${'>'.repeat(5000)} capat`));
   assert.match(deep, /capat/);
 });
