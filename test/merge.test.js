@@ -143,6 +143,19 @@ test('at every pair of levels, each viewer sees each author only as that questio
   }
 });
 
+test('several duplicates of one question never take each other’s author or level', async () => {
+  const a = await ask('ana', 'A');
+  const asked = [['ion', 'public'], ['vera', 'anonymous_to_professor'], ['dan', 'anonymous_to_classmates'], ['vera', 'public']];
+  for (const [who, level] of asked) await merged(await ask(who, 'D', level), a);
+  for (const viewer of ['ana', 'assistant', 'professor']) {
+    const { duplicates } = await duplicatesOf(a, viewer);
+    const expected = asked.map(([who, level]) => (
+      level === 'public' || (SEEN_BY[level].includes(viewer)) ? [`Nume-${who}`, level] : [undefined, null]
+    ));
+    assert.deepEqual(duplicates.map(({ author, anonymity }) => [author?.displayName, anonymity]), expected, viewer);
+  }
+});
+
 test('only staff merge and separate, assistants too', async () => {
   const a = await ask();
   const b = await ask();
