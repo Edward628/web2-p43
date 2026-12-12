@@ -124,6 +124,7 @@
 - **Rejected:** letting the professor or the admin reveal the author on abuse (the professor did not want it).
 - **Evidence:** INTERVIEW.md, professor 10; S.M. 6; P.F. 6; A.P. 6; src/authorship.js; test/no-leak.test.js
 - **Source:** professor and colleague interviews, approved by the user · confidence high
+- **Confirmed:** 2026-12-12
 
 ## D-011 · DATABASE_URL on Render is Neon's direct connection string, with sslmode=verify-full
 - **Status:** approved
@@ -154,6 +155,7 @@
 - **Rejected:** a level on questions only; anonymous staff posts; keeping quiet about the owner's database access.
 - **Evidence:** README.md (Twist); CONTEXT.md (Staff, Anonymity level); INTERVIEW.md, S.M. 6, P.F. 6, A.P. 6; src/authorship.js; test/authorship.test.js; test/no-leak.test.js (questions; answers and comments follow)
 - **Source:** user, pilot Q&A plan (B2, B3, B4, B9) · confidence high
+- **Confirmed:** 2026-12-12
 
 ## D-014 · Test accounts live only in a separate test course
 - **Status:** approved
@@ -173,3 +175,4 @@
 - **Rejected:** `markdown-it` with `sanitize-html` (needs `innerHTML` in the page, so a weaker test).
 - **Evidence:** test/pages.test.js (no innerHTML); src/markdown.js; test/markdown.test.js
 - **Source:** user, pilot Q&A plan · confidence high
+- **Confirmed:** 2026-12-12
