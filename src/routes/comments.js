@@ -5,29 +5,31 @@ import { isBody, readAnonymity, readEditedAnonymity, viewerOf } from '../posts.j
 
 const MAX_COMMENT = 1000;
 
+// The comments of all the answers of a question, oldest first.
+export async function listComments(pool, viewer, questionId) {
+  const { rows } = await pool.query(
+    `SELECT c.id, c.answer_id, c.author_id, c.anonymity, c.body, c.created_at
+     FROM comments c JOIN answers a ON a.id = c.answer_id
+     WHERE a.question_id = $1 ORDER BY c.created_at, c.id`,
+    [questionId],
+  );
+  const authors = await describeAuthors(pool, viewer, rows);
+  return rows.map((row, i) => ({
+    id: row.id, answerId: row.answer_id, createdAt: row.created_at, ...authors[i], body: row.body,
+  }));
+}
+
 // Comments on answers, as plain text. All routes here run after requireMember
 // (app.js), and every query is limited to req.course.id.
 export function commentsRouter(pool) {
   const router = Router();
 
-  // The comments of all the answers of a question, oldest first.
   router.get('/api/courses/:courseId/questions/:questionId/comments', async (req, res, next) => {
     const questionId = parseId(req.params.questionId);
     try {
       const question = await pool.query('SELECT 1 FROM questions WHERE course_id = $1 AND id = $2', [req.course.id, questionId]);
       if (!question.rows.length) return res.status(404).json({ error: 'not_found' });
-      const { rows } = await pool.query(
-        `SELECT c.id, c.answer_id, c.author_id, c.anonymity, c.body, c.created_at
-         FROM comments c JOIN answers a ON a.id = c.answer_id
-         WHERE a.question_id = $1 ORDER BY c.created_at, c.id`,
-        [questionId],
-      );
-      const authors = await describeAuthors(pool, viewerOf(req), rows);
-      res.json({
-        comments: rows.map((row, i) => ({
-          id: row.id, answerId: row.answer_id, createdAt: row.created_at, ...authors[i], body: row.body,
-        })),
-      });
+      res.json({ comments: await listComments(pool, viewerOf(req), questionId) });
     } catch (err) {
       next(err);
     }
