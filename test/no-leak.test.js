@@ -75,13 +75,13 @@ const badBodies = (path) => [{ path, rawBody: '{not json' }, { path, body: {} },
 const emails = () => Object.values(AUTHORS).map((a) => a.email);
 
 // Every route → the requests to make. A request with `freshLogin` gets its own
-// session (it ends it).
+// session, because it ends or replaces the one it is sent with.
 const CASES = {
   'GET /health': () => [{ path: '/health' }],
   'POST /api/auth/login': (who) => [
     ...badBodies('/api/auth/login'),
     ...emails().map((email) => ({ path: '/api/auth/login', body: { email, password: 'wrong-password' } })),
-    ...(passwords[who] ? [{ path: '/api/auth/login', body: { email: `${who}@example.test`, password: passwords[who] } }] : []),
+    ...(passwords[who] ? [{ path: '/api/auth/login', body: { email: `${who}@example.test`, password: passwords[who] }, freshLogin: true }] : []),
   ],
   'POST /api/auth/logout': () => [{ path: '/api/auth/logout', freshLogin: true }],
   'POST /api/register': () => [
@@ -147,6 +147,9 @@ for (const route of Object.keys(CASES)) {
         assert.notEqual(res.status, 500, `${route} ${req.path}`);
         assertNoLeak(text, who, `${route} ${req.path} as ${who}`);
       }
+      // A viewer who was signed out by a case would get empty 401s from here on.
+      const me = await request(app.baseUrl, '/api/me', { cookie: cookies[who] });
+      assert.equal(me.status, who === 'nobody' ? 401 : 200, `${who} lost the session`);
     });
   }
 }

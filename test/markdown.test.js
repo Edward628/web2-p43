@@ -1,6 +1,7 @@
 // src/markdown.js: markdown becomes a tree of allowed elements, never HTML (D-015).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { performance } from 'node:perf_hooks';
 
 const render = async (source) => (await import('../src/markdown.js')).renderMarkdown(source);
 const p = (...children) => ({ type: 'paragraph', children });
@@ -33,6 +34,7 @@ test('code keeps its text exactly, HTML included', async () => {
 
 test('HTML is shown as plain text', async () => {
   assert.deepEqual(await render('<img src=x onerror=alert(1)>'), [p(t('<img src=x onerror=alert(1)>'))]);
+  assert.deepEqual(await render('> <div>'), [{ type: 'blockquote', children: [p(t('<div>'))] }]);
   assert.deepEqual(await render('a <b onclick="x()">c</b>'), [p(t('a '), t('<b onclick="x()">'), t('c'), t('</b>'))]);
 });
 
@@ -82,7 +84,11 @@ test('hostile nesting neither crashes nor loses text', async () => {
   for (const unit of ['>', '> - ', '- ', '[', '*a ', '***a', '*a_b*', '[a](', '![', '`a``b', '<a ', '&#']) {
     const source = `${unit.repeat(10_000 / unit.length)}`;
     const started = performance.now();
-    const json = JSON.stringify(await render(source));
+    const tree = await render(source);
+    for (const list of nodes(tree).filter((n) => n.type === 'list')) {
+      assert.ok(list.children.every((n) => n.type === 'listItem'), `${unit}: a list holds only items`);
+    }
+    const json = JSON.stringify(tree);
     assert.ok(json.length < 1_000_000, unit);
     assert.ok(performance.now() - started < 2000, `${unit} took too long`);
   }

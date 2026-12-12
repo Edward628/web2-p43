@@ -18,7 +18,7 @@ function readForm(body) {
   const name = displayName.replace(/\s+/g, ' ').replace(/\p{C}/gu, '').trim();
   const address = email.trim().toLowerCase();
   if (!name || name.length > MAX_NAME) return null;
-  if (address.length > MAX_EMAIL || !/^[^\s@]+@[^\s@]+$/.test(address)) return null;
+  if (address.length > MAX_EMAIL || !/^[^\s@\0]+@[^\s@\0]+$/.test(address)) return null;
   return { tokenHash: hashInviteToken(token), name, email: address, password };
 }
 

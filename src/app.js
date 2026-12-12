@@ -12,6 +12,7 @@ import { healthRouter } from './routes/health.js';
 import { authRouter, SESSION_COOKIE, SESSION_COOKIE_OPTIONS } from './routes/auth.js';
 import { registerRouter } from './routes/register.js';
 import { coursesRouter } from './routes/courses.js';
+import { questionsRouter } from './routes/questions.js';
 
 const PgStore = connectPgSimple(session);
 
@@ -54,6 +55,7 @@ export function createApp(config) {
   app.use(registerRouter(pool));
   app.use('/api/courses/:courseId', requireMember(pool));
   app.use(coursesRouter(pool));
+  app.use(questionsRouter(pool));
 
   // eslint-disable-next-line no-unused-vars -- Express needs four arguments to see an error handler
   app.use((err, req, res, next) => {

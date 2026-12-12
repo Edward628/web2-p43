@@ -23,6 +23,7 @@
     "express": "^5.3.0",
     "express-session": "^1.19.0",
     "helmet": "^9.0.0",
+    "mdast-util-from-markdown": "^2.1.0",
     "node-pg-migrate": "^9.0.1",
     "pg": "^8.23.1"
   },

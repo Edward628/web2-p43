@@ -139,7 +139,7 @@ test('a malformed body is a 400 and uses no place', async () => {
   const token = await invite();
   const bad = [
     { displayName: undefined }, { displayName: '  ' }, { displayName: '​' }, { displayName: 'a'.repeat(101) },
-    { displayName: ['Ana'] }, { email: '' }, { email: 'ana' }, { email: 'a b@example.test' }, { email: { a: 1 } },
+    { displayName: ['Ana'] }, { email: '' }, { email: 'ana' }, { email: 'a b@example.test' }, { email: 'a\u0000@example.test' }, { email: { a: 1 } },
     { email: `${'a'.repeat(250)}@example.test` }, { password: undefined }, { password: 1234567890 }, { token: undefined }, { token: [token] },
   ];
   for (const overrides of bad) {
