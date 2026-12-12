@@ -46,6 +46,19 @@ other field (e.g. `role`) is ignored.
 Destroys the session (its row is deleted) and clears the cookie.
 - `204` (also without a session).
 
+### POST /api/register
+Creates an account from an invite link (D-012) and signs it in. Body:
+`{"token": string, "displayName": string, "email": string, "password": string}`. Any
+other field (e.g. `role`) is ignored: the course and the role come from the invite.
+- `201 {"user":{...}}` (as for login) and a new session cookie.
+- `400 {"error":"bad_request"}`: a field missing or malformed. The name has 1 to 100
+  characters after trimming; the email has an `@` and at most 254 characters.
+- `400 {"error":"password_too_short"}`: under 10 characters.
+- `404 {"error":"invalid_invite"}`: the invite is expired, revoked, used up or unknown
+  (same body). Checked before the password and the email.
+- `409 {"error":"email_taken"}`: the email has an account; nothing changes and no place
+  on the invite is used. Only someone with a valid invite can see this answer.
+
 ### GET /api/me
 - `200 {"user":{"id","email","displayName","role"}}`
 - `401 {"error":"unauthorized"}` without a valid session.

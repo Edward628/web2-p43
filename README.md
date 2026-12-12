@@ -73,6 +73,7 @@ docker compose up -d --wait   # Postgres pe localhost (POSTGRES_PORT), plus baza
 npm ci
 npm run migrate               # aplică migrațiile pe DATABASE_URL
 npm run seed                  # creează / actualizează cursul de test și câte un cont de test pe rol
+npm run course-admin -- create-course --name "Curs local" --folder Teme   # un curs; linkurile de invitație: docs/DEPLOY.md
 npm run dev                   # http://localhost:3000/health
 npm test                      # testele rulează pe TEST_DATABASE_URL (baza e golită)
 npm run lint

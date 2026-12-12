@@ -9,8 +9,8 @@
 One Node 24 + Express 5 app (D-001) serves the JSON API (C-001, docs/API.md) and the
 static pages in `public/` (D-002) on Render Free; all data lives in Postgres (Neon
 Free in production, D-003). Today the app has the deploy skeleton: health check,
-login by email + password, sessions, courses with members and folders, a login rate
-limit, and the login and home pages. Planned: a
+login by email + password, sessions, sign-up from an invite link, courses with members
+and folders, a login rate limit, and the login, join and home pages. Planned: a
 scheduled GitHub Actions workflow triggers the digest route (D-004); attachments in
 Postgres (D-005).
 
@@ -28,10 +28,11 @@ GitHub Actions schedule ──────────────────�
 | App factory | src/app.js | helmet, static files, JSON body, sessions, routes, error handler | everything below |
 | Database pool | src/db.js | One `pg` pool per app, 5 s connection timeout | Postgres |
 | Auth | src/auth/ | argon2id hashing, login rate limit, loading the user, and the one membership check for every path under `/api/courses/:courseId` (`require-member.js`) | Postgres |
-| Routes | src/routes/ | `/health`, `/api/auth/*`, `/api/me`, `/api/courses`, `/api/courses/:courseId` | src/auth/, Postgres |
-| Pages | public/ | Login (`/login.html`) and home (`/`); one module script per page, `textContent` only, no inline code (CSP) | C-001 over fetch |
+| Routes | src/routes/ | `/health`, `/api/auth/*`, `/api/register`, `/api/me`, `/api/courses`, `/api/courses/:courseId` | src/auth/, Postgres |
+| Pages | public/ | Login (`/login.html`), join (`/join.html#<token>`) and home (`/`); one module script per page, `textContent` only, no inline code (CSP) | C-001 over fetch |
 | Migrations | migrations/ | Versioned schema (node-pg-migrate), run before every start | Postgres |
 | Seed | scripts/seed-test-accounts.js | Idempotent upsert of one test account per role from env vars, and the test course; writes only `is_test` rows (D-014) | Postgres |
+| Owner's script | scripts/course-admin.js | Creates the pilot course, its folders and invite links; revokes links; resets a password (D-012) | Postgres |
 | Smoke test | scripts/smoke.sh | `<url>`: health, 401 without session, login + `/api/me` role per test account | a running app |
 | Screenshots | scripts/screenshot.js | Starts the app, stubs the API in Chromium (Playwright), shoots each state | the app |
 | Tests | test/ | node:test + fetch against the app on a real Postgres | the app, Postgres |
@@ -40,6 +41,9 @@ GitHub Actions schedule ──────────────────�
 Login: `POST /api/auth/login` → rate-limit check on `login_attempts` (email, IP) →
 user lookup by lower-cased email → argon2 verify → on failure a row in
 `login_attempts`, on success a new session (row in `session`) and the `sid` cookie.
+Sign-up: `POST /api/register` → the invite is valid → password and email checks →
+argon2 hash → one transaction: take a place on the invite, create the user, create the
+membership → new session.
 Every later request: the session store loads `session`, `loadUser` reads the user
 from `users`. Under `/api/courses/:courseId`, `requireMember` reads my role from
 `course_members` and refuses anyone else (401 without a session, 404 for a non-member).
@@ -49,6 +53,7 @@ from `users`. Under `/api/courses/:courseId`, `requireMember` reads my role from
 |---|---|---|---|
 | Users | Postgres `users` | src/routes/auth.js, seed | email stored lower-cased, unique; argon2id hash; role `user` or `admin` (D-006; the old course roles stay valid in the CHECK for rollbacks); `is_test` (D-014) |
 | Courses, members, folders | Postgres `courses`, `course_members`, `folders` | src/routes/courses.js, seed | course role CHECK in `course_members`; at most one test course; no ON DELETE CASCADE |
+| Invites | Postgres `course_invites` | src/routes/register.js, scripts/course-admin.js | only the SHA-256 of the token; a place is taken in the same transaction that creates the account; staff invites single-use (CHECK) |
 | Sessions | Postgres `session` | express-session + connect-pg-simple | 7 days, rolling; expired rows pruned by the store |
 | Failed logins | Postgres `login_attempts` | src/auth/rate-limit.js | rows older than 60 s deleted on each login |
 | Applied migrations | Postgres `pgmigrations` | node-pg-migrate | |

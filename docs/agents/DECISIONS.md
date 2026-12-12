@@ -141,9 +141,8 @@
 - **Rule:** An account is created only from an invite link made by the owner with a script, which also creates the pilot course and its folders. An invite belongs to one course and one role, has an expiry and a maximum number of uses, and can be revoked. The role comes from the invite, never from the request. The token is random (256 bits), only its hash is stored, and it travels after `#` in the link, so it never reaches the server logs. Staff get a separate single-use link. The classmates' link is sent only once answers work (PR 7 of the pilot plan).
 - **Why:** One tap from WhatsApp or Classroom, and it cannot be guessed. There is no email provider yet. The link waits for answers because A.P. would quit without them: „As renunta daca proful nu raspunde” (INTERVIEW.md, A.P. 13).
 - **Rejected:** a join code (short, so guessable; it needs its own rate limit while a classroom can share one IP); an admin page for the pilot (more screens, delays the start; its own plan later).
-- **Evidence:** INTERVIEW.md, A.P. 13; not built yet
+- **Evidence:** INTERVIEW.md, A.P. 13; scripts/course-admin.js; src/routes/register.js; migrations/1797056063306_course-invites.js; test/register.test.js; test/course-admin.test.js
 - **Source:** user, pilot Q&A plan (B1, B7) · confidence high
-- **Confirmed:** 2026-12-12
 - **Owner note:** A link does not prove who someone is or that their email is real. Anyone it is forwarded to can join until it expires, is used up or is revoked.
 
 ## D-013 · Every question, answer and comment by a student has an anonymity level; staff posts are always named

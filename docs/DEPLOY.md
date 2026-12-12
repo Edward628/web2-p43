@@ -65,6 +65,27 @@ The seed runs at every start. It writes only rows marked `is_test` (D-014) and s
 the start if a `TEST_<ROLE>_EMAIL` belongs to a real account: give that variable
 another email.
 
+## Pilot course and invite links (done by the owner)
+`npm run course-admin` creates the course, its folders and the links (D-012). It runs on
+your machine against the live database: `DATABASE_URL` from the shell wins over `.env`,
+and the first line it prints says `Database: REMOTE (live)` or `Database: local`.
+
+```bash
+read -rs DATABASE_URL && export DATABASE_URL   # paste Neon's direct string; it is not shown
+npm run course-admin -- create-course --name "Ingineria sistemelor de programare" \
+  --folder "Teme și laborator" --folder Proiect --folder Examen --folder Logistică --folder Altele
+npm run course-admin -- create-invite --course <id> --role professor --max-uses 1 --days <n> --site https://web2-p43.onrender.com
+npm run course-admin -- create-invite --course <id> --role student --max-uses <n> --days <n> --site https://web2-p43.onrender.com
+unset DATABASE_URL                             # back to the local database
+```
+
+- Each link is shown once; only its hash is stored. Send the professor's link only to them.
+- **The classmates' link goes out only after answers work (PR 7, D-012).**
+- A link that got to the wrong people: `revoke-invite --invite <id>`. Accounts already
+  created stay.
+- A forgotten password: `reset-password --email <email>` prints a new one and signs that
+  person out everywhere. There is no page to change it yet.
+
 ## Limits to remember
 - **Render Free**: spins down after 15 minutes without traffic and takes about a minute
   to start again; 750 free instance hours per workspace per month; the filesystem is
