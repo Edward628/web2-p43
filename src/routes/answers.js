@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { parseId } from '../auth/require-member.js';
 import { describeAuthors } from '../authorship.js';
 import { renderMarkdown } from '../markdown.js';
-import { isBody, readAnonymity, viewerOf } from '../posts.js';
+import { isBody, readAnonymity, readEditedAnonymity, viewerOf } from '../posts.js';
 
 // All routes here run after requireMember (app.js), and every query is limited
 // to req.course.id, so an answer is reachable only through its own question and
@@ -72,6 +72,51 @@ export function answersRouter(pool) {
       );
       if (!rows.length) return notFound(res);
       res.status(201).json({ answer: { id: rows[0].id } });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // The markdown, for the edit form; only for the author.
+  router.get(`${ANSWERS}/:answerId/source`, async (req, res, next) => {
+    try {
+      const { rows } = await pool.query(
+        `SELECT a.body AS source FROM answers a JOIN questions q ON q.id = a.question_id
+         WHERE q.course_id = $1 AND q.id = $2 AND a.id = $3 AND a.author_id = $4`,
+        [req.course.id, parseId(req.params.questionId), parseId(req.params.answerId), req.user.id],
+      );
+      if (!rows.length) return notFound(res);
+      res.json(rows[0]);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // The author edits their answer. Nothing says that it was edited, but a new
+  // text loses the validation, which was for the old one (Q-016).
+  router.put(`${ANSWERS}/:answerId`, async (req, res, next) => {
+    const { body, anonymity: level } = req.body ?? {};
+    if (!isBody(body)) return res.status(400).json({ error: 'bad_request' });
+    const id = parseId(req.params.answerId);
+    try {
+      const { rows: [old] } = await pool.query(
+        `SELECT a.author_id, a.author_role, a.anonymity FROM answers a JOIN questions q ON q.id = a.question_id
+         WHERE q.course_id = $1 AND q.id = $2 AND a.id = $3`,
+        [req.course.id, parseId(req.params.questionId), id],
+      );
+      if (!old) return notFound(res);
+      if (old.author_id !== req.user.id) return res.status(403).json({ error: 'not_author' });
+      // An answer written as staff stays a staff answer (D-016), so it stays named.
+      const role = old.author_role === 'student' ? req.member.role : old.author_role;
+      const { anonymity, error } = readEditedAnonymity(role, level, old.anonymity);
+      if (error) return res.status(400).json({ error });
+      await pool.query(
+        `UPDATE answers SET body = $2, anonymity = coalesce($3, anonymity),
+                validated_at = CASE WHEN body = $2 THEN validated_at END
+         WHERE id = $1`,
+        [id, body, anonymity],
+      );
+      res.status(204).end();
     } catch (err) {
       next(err);
     }

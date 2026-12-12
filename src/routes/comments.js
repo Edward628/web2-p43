@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { parseId } from '../auth/require-member.js';
 import { describeAuthors } from '../authorship.js';
-import { isBody, readAnonymity, viewerOf } from '../posts.js';
+import { isBody, readAnonymity, readEditedAnonymity, viewerOf } from '../posts.js';
 
 const MAX_COMMENT = 1000;
 
@@ -49,6 +49,29 @@ export function commentsRouter(pool) {
       );
       if (!rows.length) return res.status(404).json({ error: 'not_found' });
       res.status(201).json({ comment: { id: rows[0].id } });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // The author edits their comment. Nothing says that it was edited.
+  router.put('/api/courses/:courseId/questions/:questionId/answers/:answerId/comments/:commentId', async (req, res, next) => {
+    const { body, anonymity: level } = req.body ?? {};
+    if (!isBody(body, MAX_COMMENT)) return res.status(400).json({ error: 'bad_request' });
+    const id = parseId(req.params.commentId);
+    try {
+      const { rows: [old] } = await pool.query(
+        `SELECT c.author_id, c.anonymity
+         FROM comments c JOIN answers a ON a.id = c.answer_id JOIN questions q ON q.id = a.question_id
+         WHERE q.course_id = $1 AND q.id = $2 AND a.id = $3 AND c.id = $4`,
+        [req.course.id, parseId(req.params.questionId), parseId(req.params.answerId), id],
+      );
+      if (!old) return res.status(404).json({ error: 'not_found' });
+      if (old.author_id !== req.user.id) return res.status(403).json({ error: 'not_author' });
+      const { anonymity, error } = readEditedAnonymity(req.member.role, level, old.anonymity);
+      if (error) return res.status(400).json({ error });
+      await pool.query('UPDATE comments SET body = $2, anonymity = coalesce($3, anonymity) WHERE id = $1', [id, body, anonymity]);
+      res.status(204).end();
     } catch (err) {
       next(err);
     }
