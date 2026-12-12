@@ -160,6 +160,26 @@ PUT adds my "Și eu vreau să știu" vote, DELETE takes it back; one vote per me
 The questions of the course that have votes. No answer says who voted.
 - `200 {"voteCounts":[{"questionId","count","mine"}]}`; `mine`: I voted.
 
+### Editing one's own post
+- PUT /api/courses/:courseId/questions/:questionId, body `{"title","body","folderId","anonymity"?}`
+- PUT /api/courses/:courseId/questions/:questionId/answers/:answerId, body `{"body","anonymity"?}`
+- PUT /api/courses/:courseId/questions/:questionId/answers/:answerId/comments/:commentId, body `{"body","anonymity"?}`
+
+The fields have the same rules as for a new post. Without `anonymity` the post keeps its
+level; send it only when the author changes it, because an older page may not know that
+the name was hidden meanwhile. No response says that a post was edited.
+- `204`, no body. A new text takes back the validation of an answer; a new level does not.
+- `400 {"error":"bad_request"}`: as for a new post.
+- `400 {"error":"staff_not_anonymous"}`: staff may keep the level a post already has (from
+  when they were a student) or make it public. An answer written as staff stays public.
+- `403 {"error":"not_author"}`: the same for every other member, at every level.
+- `404 {"error":"not_found"}`: no such post under this course, question and answer.
+
+### GET …/questions/:questionId/source and GET …/questions/:questionId/answers/:answerId/source
+The markdown of my own post, for the edit form. (A comment is plain text already.)
+- `200 {"source":string}`
+- `404 {"error":"not_found"}`: no such post, or it is not mine.
+
 ### The tree of a post
 `body` is a tree, never HTML (D-015). Nodes, by `type`: `paragraph`, `blockquote`,
 `listItem`, `emphasis`, `strong` (`children`); `heading` (`depth`, `children`); `list`

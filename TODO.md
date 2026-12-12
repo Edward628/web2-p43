@@ -16,8 +16,8 @@ Pilotul de 2 săptămâni trebuie să pornească cel târziu pe 26 decembrie.
 - [x] PR 7: răspunsuri (profesor și asistenți / studenți), răspuns validat
 - [ ] Cursul pilot și linkul profesorului, apoi linkul pentru colegi (după PR 7, D-012)
 - [ ] PILOT.md, din ziua în care pornește pilotul
-- [ ] PR 8: comentarii, voturi „și eu vreau să știu” (gata pe branch, nepublicat)
-- [ ] PR 9: modificarea postărilor proprii
+- [x] PR 8: comentarii, voturi „și eu vreau să știu”
+- [ ] PR 9: modificarea postărilor proprii (gata pe branch, nepublicat)
 
 ## După pornirea pilotului (câte un plan pentru fiecare)
 - [ ] Întrebări similare la scriere și fuziunea duplicatelor (prag: [Q-005](docs/agents/OPEN-QUESTIONS.md))
