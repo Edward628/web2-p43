@@ -13,7 +13,7 @@ Pilotul de 2 săptămâni trebuie să pornească cel târziu pe 26 decembrie.
 - [x] PR 1–4: decizii, machete, cursuri și membri, conturi prin link de invitație
 - [x] PR 5: întrebări pe server, regula „cine vede autorul”, markdown, testul de ne-scurgere pe toate rutele
 - [ ] PR 6: paginile curs, întrebare nouă, întrebare (gata pe branch, nepublicat)
-- [ ] PR 7: răspunsuri (profesor și asistenți / studenți), răspuns validat
+- [ ] PR 7: răspunsuri (profesor și asistenți / studenți), răspuns validat (gata pe branch, nepublicat)
 - [ ] Cursul pilot și linkul profesorului, apoi linkul pentru colegi (după PR 7, D-012)
 - [ ] PILOT.md, din ziua în care pornește pilotul
 - [ ] PR 8: comentarii, voturi „și eu vreau să știu”

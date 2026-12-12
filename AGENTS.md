@@ -82,7 +82,9 @@ without new evidence. A rejected proposal is added there with the reason.
 P43 from the Web Avansat project catalog: a course Q&A platform plus a live office
 hours queue, for one real course at ULBS. Students, assistants, the professor and an
 admin use it. It must run on a public HTTPS URL. Today: the deploy skeleton (health,
-login, sessions, sign-up from an invite link, courses with members and folders, the login, join and home pages, the smoke test), live on Render since 2026-12-11 (README.md).
+login, sessions, sign-up from an invite link, courses with members and folders, the smoke test) and the
+start of the Q&A (questions, answers, validated answers, with their pages). Live on Render since
+2026-12-11; what is live now: docs/REQUIREMENTS.md.
 
 ## 2. Stack and commands
 Stack: Node + Express + PostgreSQL, plain HTML + JS UI (D-001, D-002). Hosting: Render Free + Neon Free (D-003).
@@ -108,7 +110,7 @@ scripts/smoke.sh <url>        # smoke test of a running app; needs the TEST_<ROL
 
 ## 3. Layout
 - `src/` — the Express app (`app.js` factory, `server.js` entry, `auth/`, `routes/`,
-  `authorship.js`: who sees an author, `markdown.js`).
+  `authorship.js`: who sees an author, `posts.js`, `markdown.js`).
 - `public/` — the pages (plain HTML + JS + CSS, D-002); `public/css/tokens.css` holds the tokens.
 - `migrations/` — versioned schema (node-pg-migrate). `scripts/` — the test-account seed,
   `course-admin.js`, `smoke.sh`, `screenshot.js`.

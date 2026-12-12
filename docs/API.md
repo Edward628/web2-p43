@@ -112,6 +112,32 @@ other field is ignored; the author is the signed-in member.
 - `200 {"question":{...as in the list, "body":[node]}}`
 - `404 {"error":"not_found"}`: no such question in this course.
 
+### GET /api/courses/:courseId/questions/:questionId/answers
+The answers of the question, oldest first.
+- `200 {"answers":[{"id","createdAt","authorRole","validated","mine","author","anonymity","body":[node]}]}`.
+  `authorRole` is the author's course role when they wrote the answer; `validated` says
+  whether the professor marked it as correct; the author fields are the ones above.
+- `404 {"error":"not_found"}`: no such question in this course.
+
+### POST /api/courses/:courseId/questions/:questionId/answers
+Body: `{"body": string, "anonymity": string}`, with the same rules as for a question. Any
+other field is ignored.
+- `201 {"answer":{"id"}}`
+- `400 {"error":"bad_request"}`, `400 {"error":"staff_not_anonymous"}`: as for a question.
+- `404 {"error":"not_found"}`: no such question in this course.
+
+### PUT and DELETE /api/courses/:courseId/questions/:questionId/answers/:answerId/validation
+PUT marks the answer as validated, DELETE takes it back. Several answers can be validated.
+- `204`, also when nothing changes.
+- `403 {"error":"forbidden"}`: not the professor of the course.
+- `404 {"error":"not_found"}`: no such answer to this question.
+
+### GET /api/courses/:courseId/answer-counts
+For the question list: the questions of the course that have answers.
+- `200 {"answerCounts":[{"questionId","count","validated"}]}`; `validated`: at least one
+  answer is validated.
+
+### The tree of a post
 `body` is a tree, never HTML (D-015). Nodes, by `type`: `paragraph`, `blockquote`,
 `listItem`, `emphasis`, `strong` (`children`); `heading` (`depth`, `children`); `list`
 (`ordered`, `start`, `children`); `link` (`url`: http, https or mailto, `children`);
