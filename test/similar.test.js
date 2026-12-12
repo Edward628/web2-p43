@@ -62,6 +62,8 @@ test('case and diacritics make no difference, with a comma or a cedilla', async 
   for (const title of ['CAND SE PREDA TEMA SI CE NOTA PRIMESTE', 'Când se predă tema şi ce notă primeşte?', 'când se predă tema și ce notă primește']) {
     assert.equal((await titles(title)).length, 1, title);
   }
+  await ask('Înțelegeți școală măsură');
+  assert.deepEqual(await titles('intelegeti scoala masura'), ['Înțelegeți școală măsură']); // too different with them
 });
 
 test('at most three, the most similar first', async () => {

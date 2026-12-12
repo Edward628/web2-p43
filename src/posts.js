@@ -2,6 +2,7 @@
 import { ANONYMITY_LEVELS } from './authorship.js';
 
 const MAX_BODY = 10_000;
+const MAX_TITLE = 150;
 
 // The viewer, for describeAuthors. After requireMember only.
 export const viewerOf = (req) => ({ id: req.user.id, role: req.member.role });
@@ -21,6 +22,13 @@ export function readAnonymity(role, anonymity) {
 // in the meantime. Staff may keep the level of a post they wrote as students.
 export function readEditedAnonymity(role, anonymity, current) {
   return anonymity === undefined || anonymity === current ? { anonymity: null } : readAnonymity(role, anonymity);
+}
+
+// A question's title on one line, or null when it is missing or malformed.
+export function cleanTitle(title) {
+  if (typeof title !== 'string') return null;
+  const clean = title.replace(/\s+/g, ' ').trim();
+  return clean && clean.length <= MAX_TITLE && !clean.includes('\0') ? clean : null;
 }
 
 // The text of a post. Postgres text cannot hold a NUL character.
