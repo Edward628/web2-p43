@@ -283,6 +283,7 @@ fieldset.field { border: 0; padding: 0; min-width: 0; }
   font: var(--text-sm);
   color: var(--color-text-muted);
 }
+.facts .ok { font-weight: var(--weight-semibold); color: var(--color-primary); }
 .facts span { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
 
 /* ---- Posts (DS-p43-question) ---- */
@@ -305,6 +306,16 @@ fieldset.field { border: 0; padding: 0; min-width: 0; }
   border: thin solid var(--color-border);
   border-radius: var(--radius-sm);
 }
+.badge-ok { font-weight: var(--weight-semibold); color: var(--color-primary); border-color: var(--color-primary); }
+.post {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border: thin solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+.post .actions { margin-top: var(--space-3); }
+.post-staff { background: var(--color-surface); border-color: transparent; box-shadow: var(--shadow-card); }
+.post-staff .md pre, .post-staff .md code { background: var(--color-bg); }
 .md { overflow-wrap: anywhere; }
 .md > * { margin: var(--space-3) 0 0; }
 .md ul, .md ol { padding-left: var(--space-6); }

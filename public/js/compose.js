@@ -1,5 +1,6 @@
-// What the forms for a new post share: the checks before sending and the busy
-// state. The server checks everything again.
+// What the forms for a new post share: the checks before sending, and sending.
+// The server checks everything again.
+import { postJson } from './api.js';
 import { formatCount } from './format.js';
 
 const MAX_BODY = 10_000;
@@ -29,9 +30,30 @@ export function showErrors(errors) {
   return false;
 }
 
-export function setBusy(form, submit, busy, label) {
+function setBusy(form, submit, busy, label) {
   for (const control of form.elements) control.disabled = busy;
   if (busy) submit.setAttribute('aria-busy', 'true');
   else submit.removeAttribute('aria-busy');
   submit.textContent = label;
+}
+
+// Sends a new post. Resolves to the server's answer; or to null, after showing
+// #not-sent (or, for a lost session, the login page), with the text kept.
+export async function sendPost(form, path, body) {
+  const submit = document.getElementById('submit');
+  const notSent = document.getElementById('not-sent');
+  const label = submit.textContent;
+  notSent.hidden = true;
+  setBusy(form, submit, true, 'Se trimite…');
+  const res = await postJson(path, body);
+  const created = res?.status === 201 ? await res.json().catch(() => null) : null;
+  setBusy(form, submit, false, label);
+  if (created) return created;
+  if (res?.status === 401) {
+    location.assign('/login.html'); // not replace: Back returns to the text
+    return null;
+  }
+  notSent.hidden = false;
+  notSent.scrollIntoView({ block: 'nearest' }); // the button can be a screen below it
+  return null;
 }

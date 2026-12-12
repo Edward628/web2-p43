@@ -39,7 +39,7 @@ designs:
     mock: docs/design/mocks/DS-p43-course.html
     code: public/course.html, public/js/course.js, public/js/page.js, public/js/posts.js, public/css/app.css
     screens: docs/design/screens/DS-p43-course.{light,dark}.png, .{light,dark}.360.png
-    note: the number of answers and "Răspuns validat" come in PR 7, the votes in PR 8
+    note: the votes come in PR 8
     states: [default, professor, filtered, empty, long, loading, load-error, not-found]
   - id: DS-p43-ask
     kind: screen
@@ -55,7 +55,8 @@ designs:
     name: Întrebare (question, answers, comments, votes)
     status: implemented
     mock: docs/design/mocks/DS-p43-question.html
-    code: public/question.html, public/js/question.js, public/js/markdown.js, public/js/posts.js, public/js/page.js, public/css/app.css
+    code: public/question.html, public/js/question.js, public/js/compose.js, public/js/markdown.js, public/js/posts.js, public/js/page.js, public/css/app.css
     screens: docs/design/screens/DS-p43-question.{light,dark}.png, .{light,dark}.360.png
     built-in: PR 6 (question), PR 7 (answers), PR 8 (comments, votes), PR 9 (edit)
-    states: [default, mine, professor, empty, comment, edit, sending, error, long, loading, load-error, not-found]
+    states: [default, mine, professor, not-validated, empty, missing, sending, error, long, loading, load-error, not-found]
+    note: the states comment (PR 8) and edit (PR 9) are only in the mock; not-validated and missing are built but not in the mock

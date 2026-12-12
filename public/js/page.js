@@ -1,6 +1,7 @@
-// What the pages behind the login share: the request helper, the alert, the
-// loading states and the log out button. Every such page has the elements
-// looked up here, except #not-found, which only the pages of a course have.
+// What the pages behind the login share: the alert, the loading states and the
+// log out button. Every such page has the elements looked up here, except #not-found, which only the pages of a course have.
+import { call } from './api.js';
+
 const byId = (id) => document.getElementById(id);
 const content = byId('content');
 const alertBox = byId('alert');
@@ -8,9 +9,6 @@ const retry = byId('retry');
 const loading = byId('loading');
 const ready = byId('ready');
 const notFound = byId('not-found');
-
-// Romanian role labels (CONTEXT.md).
-export const ROLE = { student: 'student', assistant: 'asistent', professor: 'profesor' };
 
 const COPY = {
   loadError: [
@@ -20,23 +18,16 @@ const COPY = {
   logoutError: ['Nu am putut ieși din cont.', 'Verifică conexiunea la internet și încearcă din nou.'],
 };
 
-function showAlert([title, text]) {
+// The alert at the top of the page.
+export function showAlert([title, text]) {
   byId('alert-title').textContent = title;
   byId('alert-text').textContent = text;
   alertBox.hidden = false;
+  alertBox.scrollIntoView({ block: 'nearest' });
 }
 
-// Resolves to the response, or null when there is no answer.
-export async function call(path, options) {
-  try {
-    return await fetch(path, options);
-  } catch {
-    return null;
-  }
-}
-
-export function postJson(path, body) {
-  return call(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+export function hideAlert() {
+  alertBox.hidden = true;
 }
 
 // An id from the page's URL, safe to put in a path. A missing or malformed one
@@ -81,7 +72,7 @@ export async function loadPage(paths, show) {
 }
 
 byId('logout').addEventListener('click', async () => {
-  alertBox.hidden = true;
+  hideAlert();
   const res = await call('/api/auth/logout', { method: 'POST' });
   if (res?.ok) location.replace('/login.html');
   else showAlert(COPY.logoutError);

@@ -38,6 +38,55 @@
         <div id="byline"></div>
         <div class="md" id="body"></div>
       </article>
+
+      <section class="section" id="staff-section">
+        <h2>Răspunsuri de la profesor și asistenți</h2>
+        <div id="staff-answers"></div>
+      </section>
+      <section class="section" id="student-section">
+        <h2>Răspunsuri de la studenți</h2>
+        <div id="student-answers"></div>
+      </section>
+      <section class="section" id="no-answers">
+        <h2>Răspunsuri</h2>
+        <div class="empty">
+          <p><strong>Încă nu a răspuns nimeni.</strong></p>
+          <p class="help">Dacă știi răspunsul, scrie-l mai jos.<span id="anonymous-hint"> Poți răspunde și anonim.</span></p>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Răspunde</h2>
+        <div class="alert" id="not-sent" role="alert" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <p><strong>Serverul nu răspunde acum.</strong> <span>Răspunsul nu s-a trimis. Textul tău a rămas aici; încearcă din nou.</span></p>
+        </div>
+        <!-- novalidate: the script shows every missing field at once. -->
+        <form id="form" novalidate>
+          <div class="field">
+            <label for="answer">Răspunsul tău</label>
+            <textarea id="answer" aria-describedby="answer-error answer-help" required></textarea>
+            <p class="field-error" id="answer-error" hidden></p>
+            <p class="help" id="answer-help">Poți folosi markdown: **îngroșat**, `cod`, liste. Pentru mai multe linii de cod, pune ``` pe linia dinainte și pe cea de după.</p>
+          </div>
+          <!-- Students only; staff posts always have a name (D-013). -->
+          <fieldset class="field" id="anonymity" role="radiogroup" aria-describedby="anonymity-error anonymity-help">
+            <legend>Cine îți vede numele?</legend>
+            <label class="choice"><input type="radio" name="anonymity" value="public" required><span><b>Public</b><span>Toți membrii cursului îți văd numele.</span></span></label>
+            <label class="choice"><input type="radio" name="anonymity" value="anonymous_to_classmates" required><span><b>Anonim pentru colegi</b><span>Colegii nu îți văd numele. Profesorul și asistenții îl văd.</span></span></label>
+            <label class="choice"><input type="radio" name="anonymity" value="anonymous_to_professor" required><span><b>Anonim și pentru profesor</b><span>Nimeni nu îți vede numele în aplicație, nici profesorul.</span></span></label>
+            <p class="field-error" id="anonymity-error" hidden></p>
+            <p class="help" id="anonymity-help">Nu scrie în text ceva după care poți fi recunoscut.</p>
+          </fieldset>
+          <p class="note" id="staff-note" hidden>Postezi ca <span id="staff-role"></span>, cu numele tău.</p>
+          <div class="actions">
+            <button class="button" id="submit" type="submit">Trimite răspunsul</button>
+          </div>
+        </form>
+      </section>
     </div>
 
     <div id="loading" role="status" aria-label="Se încarcă întrebarea">
