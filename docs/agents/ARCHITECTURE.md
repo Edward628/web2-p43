@@ -48,6 +48,72 @@ Every later request: the session store loads `session`, `loadUser` reads the use
 from `users`. Under `/api/courses/:courseId`, `requireMember` reads my role from
 `course_members` and refuses anyone else (401 without a session, 404 for a non-member).
 
+## Database schema
+The schema after the migrations in `migrations/` (2026-12-12). Planned tables are not
+shown. No foreign key has ON DELETE CASCADE.
+
+```mermaid
+erDiagram
+    users ||--o{ course_members : "is a member"
+    courses ||--o{ course_members : "has members"
+    courses ||--o{ folders : "has folders"
+    courses ||--o{ course_invites : "has invites"
+    users |o..o{ session : "userId inside sess (no FK)"
+    users |o..o{ login_attempts : "same email (no FK)"
+
+    users {
+        integer id PK
+        text email UK "lower case"
+        text display_name
+        text password_hash "argon2id"
+        text role "user or admin (D-006)"
+        boolean is_test "D-014"
+        timestamptz created_at
+    }
+    courses {
+        integer id PK
+        text name
+        boolean is_test "at most one true"
+        timestamptz created_at
+    }
+    course_members {
+        integer course_id PK, FK
+        integer user_id PK, FK
+        text role "student, assistant, professor"
+        timestamptz joined_at
+    }
+    folders {
+        integer id PK
+        integer course_id FK "unique with name"
+        text name
+        integer position
+    }
+    course_invites {
+        integer id PK
+        integer course_id FK
+        text role "staff: max_uses = 1"
+        text token_hash UK "SHA-256"
+        integer max_uses
+        integer uses "0 to max_uses"
+        timestamptz expires_at
+        timestamptz revoked_at "null = active"
+        timestamptz created_at
+    }
+    session {
+        varchar sid PK
+        json sess
+        timestamp expire
+    }
+    login_attempts {
+        integer id PK
+        text email
+        text ip
+        timestamptz attempted_at
+    }
+```
+
+node-pg-migrate also keeps its own `pgmigrations` table.
+
 ## State and storage
 | What | Where | Owner | Notes |
 |---|---|---|---|

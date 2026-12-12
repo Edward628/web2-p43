@@ -1,0 +1,71 @@
+# Cerințe · P43
+
+O linie pentru fiecare cerință din fișă (README.md) și din partea comună a catalogului.
+ID-urile vin din scheletul din [PLAN-P43.md](PLAN-P43.md) §6; rândul `C-*` de acolo e
+împărțit aici în `COM-01` … `COM-17`, ca să nu se confunde cu contractele `C-001`.
+
+**Status:** `done` = există cod, test (unde se poate testa) și dovadă reală. Orice altceva
+e `todo`, chiar dacă o parte e deja scrisă; coloana „Cod” spune ce există.
+**Dovadă live:** verificat pe https://web2-p43.onrender.com; `–` = nu se vede pe live.
+Actualizat: 2026-12-12.
+
+## Cerințe funcționale (must)
+| ID | Cerință | Status | Cod | Test | Dovadă live |
+|---|---|---|---|---|---|
+| M-01 | Cursuri cu membri (student, asistent, profesor), foldere / etichete, anunțuri | todo | Parțial: cursuri, membri, foldere: `src/routes/courses.js:8`, `src/auth/require-member.js:16`; înscriere prin link: `src/routes/register.js:65`. Lipsesc anunțurile | `test/courses.test.js:27`, `:67`, `:80`; `test/register.test.js:44` | în așteptarea deploy-ului |
+| M-02 | Întrebări: markdown + cod, atașamente, 3 niveluri de anonimat, urmărire | todo | – (machete: `docs/design/mocks/`) | – | – |
+| M-03 | Răspunsuri student și staff separate vizual, „răspuns validat”, comentarii, voturi „și eu vreau să știu” | todo | – (machetă: DS-p43-question) | – | – |
+| M-04 | Întrebări similare la scriere + fuziune de duplicate, cu păstrarea răspunsurilor | todo | – | – | – |
+| M-05 | Căutare full-text cu filtre; pagina „întrebări fără răspuns” cu SLA și indicator | todo | – | – | – |
+| M-06 | Coada de office hours: sesiune fizică / online, înscriere cu subiect, poziție și timp estimat, chemare cu notificare, coada live, durata | todo | – | – | – |
+| M-07 | Digest zilnic / săptămânal configurabil + notificări la răspuns | todo | – | – | – |
+| M-08 | Statistici pentru profesor: teme, timp mediu de răspuns, participare | todo | – | – | – |
+| M-09 | Roluri: student, asistent, profesor, admin | todo | Parțial: rolurile de curs `migrations/1797055519137_courses.js:31`, admin `src/auth/require-role.js`. Adminul nu are încă nicio funcție proprie | `test/roles.test.js` (matrice rol × rută) | login pe cele 4 conturi: `scripts/smoke.sh`, 2026-12-11; rolurile pe curs așteaptă deploy-ul |
+
+## Cerințe tehnice specifice
+| ID | Cerință | Status | Cod | Test | Dovadă live |
+|---|---|---|---|---|---|
+| T-01 | Anonimat pe server în API, export, notificări, căutare + test de ne-scurgere pe toate rutele | todo | – (reguli: D-010, D-013) | – | – |
+| T-02 | Similaritate pe text normalizat, cu prag, testată pe întrebările reale din pilot | todo | – | – | – |
+| T-03 | Coada în timp real (SSE / WebSocket), corectă la înscrieri / retrageri simultane | todo | – | – | – |
+| T-04 | Digest dintr-un job, cu grupare, fără duplicate | todo | – (D-004) | – | – |
+
+## Twist
+| ID | Cerință | Status | Cod | Test | Dovadă live |
+|---|---|---|---|---|---|
+| W-01 | Prioritate non-FIFO: așteptare, a câta vizită, scurtă / lungă, subiect prioritar (regula stabilită cu profesorul) | todo | – (Q-003) | – | – |
+| W-02 | Poziție stabilă și explicabilă | todo | – | – | – |
+| W-03 | Timp estimat învățat din duratele reale | todo | – | – | – |
+| W-04 | O postare anonimă editată, citată, exportată sau trimisă în digest nu dezvăluie autorul | todo | – | – | – |
+| W-05 | Staff-ul vede autorul doar la nivelul permis | todo | – (D-013) | – | – |
+| W-06 | Fuziunea păstrează anonimatul fiecărei întrebări | todo | – | – | – |
+
+## Definition of Done
+| ID | Cerință | Status | Dovadă |
+|---|---|---|---|
+| DoD-1 | Pilot ≥ 2 săptămâni, ≥ 20 de întrebări reale, ≥ 15 colegi (PILOT.md) | todo | – (pilotul nu a pornit) |
+| DoD-2 | Testul de ne-scurgere acoperă toate rutele (lista în README) | todo | – |
+| DoD-3 | Detecția de similare prinde ≥ 3 duplicate reale din pilot | todo | – |
+| DoD-4 | Coada stabilă și explicabilă (teste), rulată la o sesiune reală, dacă a existat | todo | – |
+| DoD-5 | Profesorul a validat statisticile; feedback în INTERVIEW.md | todo | – (interviul inițial: 2026-12-11) |
+
+## Cerințe comune (catalog §2)
+| ID | Cerință | Status | Cod / document | Test | Dovadă |
+|---|---|---|---|---|---|
+| COM-01 | API documentat + contract C- | done | `docs/API.md`; C-001 în `docs/agents/CONTRACTS.md` | testele HTTP din `test/` | – |
+| COM-02 | ≥ 6 tabele cu relații reale | todo | 7 tabele ale aplicației: `migrations/`; diagrama: `docs/agents/ARCHITECTURE.md` | `test/migrations.test.js:18` | în așteptarea deploy-ului |
+| COM-03 | Migrări versionate, rulate la deploy | done | `migrations/`, `scripts/migrate.js` | `test/migrations.test.js:18`, `:45` | login-ul pe live merge pe schema creată de prima migrare (2026-12-11) |
+| COM-04 | Seed real | todo | Doar conturile și cursul de test: `scripts/seed-test-accounts.js` | `test/seed.test.js` | – |
+| COM-05 | Docker Compose | done | `docker-compose.yml` (baza de date locală) | rulează sub toate testele locale | – |
+| COM-06 | ≥ 2 roluri | done | `src/auth/require-role.js` | `test/roles.test.js` | `scripts/smoke.sh`, login cu 4 roluri, 2026-12-11 |
+| COM-07 | Validarea datelor de intrare | todo | Pentru rutele de acum: `src/routes/auth.js:30`, `src/routes/register.js:14` | `test/auth.test.js:55`; `test/register.test.js:138` | – |
+| COM-08 | ≥ 10 teste, ≥ 4 pe twist | todo | 95 de teste, niciunul pe twist încă | `npm test` | – |
+| COM-09 | CI pe Postgres real | done | `.github/workflows/ci.yml` | – | [rularea de pe `main`, 2026-12-12](https://github.com/Edward628/web2-p43/actions/runs/48941270110) |
+| COM-10 | Live, cu HTTPS | done | `docs/DEPLOY.md` | `test/health.test.js` | https://web2-p43.onrender.com/health: 200 |
+| COM-11 | ≥ 25 de commit-uri pe ≥ 8 zile | todo | 44 de commit-uri (fără merge-uri) pe 3 zile | – | `git log` pe `main`, 2026-12-12 |
+| COM-12 | README | todo | `README.md`; lipsește lista rutelor acoperite de testul de anonimat | – | – |
+| COM-13 | SUBMISSION.md | todo | – | – | – |
+| COM-14 | ≥ 8 decizii D- | done | 15 aprobate: `docs/agents/DECISIONS.md` | `ledger-lint.py` în CI | – |
+| COM-15 | ≥ 10 intrări în AI_LOG.md | todo | 4 intrări | – | – |
+| COM-16 | Accesibilitate | todo | Regulile: `docs/design/DESIGN.md`; fără un audit încă | – | – |
+| COM-17 | Secretele doar în `.env` | done | `.gitignore`, `.env.example`, `src/config.js:5` | `test/config.test.js` | istoricul git conține doar `.env.example` |
