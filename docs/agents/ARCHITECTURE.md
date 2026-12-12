@@ -10,7 +10,7 @@ One Node 24 + Express 5 app (D-001) serves the JSON API (C-001, docs/API.md) and
 static pages in `public/` (D-002) on Render Free; all data lives in Postgres (Neon
 Free in production, D-003). Today the app has the deploy skeleton: health check,
 login by email + password, sessions, sign-up from an invite link, courses with members
-and folders, a login rate limit, and the login, join and home pages. Planned: a
+and folders, questions, a login rate limit, and the pages for all of these. Planned: a
 scheduled GitHub Actions workflow triggers the digest route (D-004); attachments in
 Postgres (D-005).
 
@@ -31,7 +31,7 @@ GitHub Actions schedule ──────────────────�
 | Routes | src/routes/ | `/health`, `/api/auth/*`, `/api/register`, `/api/me`, `/api/courses`, `/api/courses/:courseId`, questions under it | src/auth/, Postgres |
 | Authorship | src/authorship.js | The one place that decides who sees the author of a post; reads only the names that may be shown (D-010, D-013) | Postgres |
 | Markdown | src/markdown.js | Markdown → a tree of allowed elements, never HTML; nesting limited to 20 levels (D-015) | – |
-| Pages | public/ | Login (`/login.html`), join (`/join.html#<token>`) and home (`/`); one module script per page, `textContent` only, no inline code (CSP) | C-001 over fetch |
+| Pages | public/ | Login (`/login.html`), join (`/join.html#<token>`), home (`/`), course (`/course.html?course=`), ask (`/ask.html?course=`) and question (`/question.html?course=&question=`); one module script per page, with the shared parts in `page.js` (loading, log out), `compose.js` (forms), `posts.js`, `format.js` and `markdown.js`; `textContent` only, no inline code (CSP) | C-001 over fetch |
 | Migrations | migrations/ | Versioned schema (node-pg-migrate), run before every start | Postgres |
 | Seed | scripts/seed-test-accounts.js | Idempotent upsert of one test account per role from env vars, and the test course; writes only `is_test` rows (D-014) | Postgres |
 | Owner's script | scripts/course-admin.js | Creates the pilot course, its folders and invite links; revokes links; resets a password (D-012) | Postgres |
