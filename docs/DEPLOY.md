@@ -142,6 +142,8 @@ unset DATABASE_URL                             # back to the local database
 7. **Auto-deploy after CI.** Service **Settings** → Auto-Deploy → **After CI Checks
    Pass**: Render deploys a push to `main` only if all its GitHub checks pass
    ([Render · deploys](https://render.com/docs/deploys)).
+   **Not working yet (2026-12-12):** Render gets no events from GitHub, so a merge
+   does not deploy. Until it does: **Manual Deploy → Deploy latest commit**.
 8. Open `https://<name>.onrender.com/login.html`, log in as each test account, log out.
 
 ## Export the database (before delivery)

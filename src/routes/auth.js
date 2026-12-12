@@ -29,8 +29,9 @@ export function authRouter(pool) {
 
   router.post('/api/auth/login', async (req, res, next) => {
     // Only email and password are read; anything else in the body (e.g. role) is ignored.
+    // Postgres text cannot hold a NUL character.
     const { email, password } = req.body ?? {};
-    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password || email.includes('\0')) {
       return res.status(400).json({ error: 'bad_request' });
     }
     const key = email.toLowerCase();

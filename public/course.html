@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Curs · Q&amp;A de curs</title>
+<!-- DS-p43-course, built from docs/design/mocks/DS-p43-course.html. -->
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/app.css">
+<script type="module" src="/js/course.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <p class="app-name"><a href="/">Q&amp;A de curs</a></p>
+    <button class="button-secondary" id="logout" type="button">Ieși din cont</button>
+  </header>
+
+  <main class="content" id="content" aria-busy="true">
+    <a class="back" href="/">← Cursurile tale</a>
+    <div class="alert" id="alert" role="alert" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <p><strong id="alert-title"></strong> <span id="alert-text"></span></p>
+    </div>
+    <button class="button-secondary" id="retry" type="button" hidden>Încearcă din nou</button>
+    <div class="empty" id="not-found" hidden>
+      <h1>Nu găsim cursul</h1>
+      <p class="help">Linkul e greșit sau nu ești membru la acest curs.</p>
+      <a class="button" href="/">Vezi cursurile tale</a>
+    </div>
+
+    <div id="ready" hidden>
+      <div class="head">
+        <div>
+          <h1 id="course-name"></h1>
+          <p class="help">Rolul tău: <span id="role"></span></p>
+        </div>
+        <a class="button ask-link" id="ask">Pune o întrebare</a>
+      </div>
+      <div class="head" id="list-head">
+        <h2>Întrebări</h2>
+        <p class="field filter">
+          <label for="folder">Folder</label>
+          <select id="folder">
+            <option value="">Toate</option>
+          </select>
+        </p>
+      </div>
+      <ul class="rows" id="questions"></ul>
+      <div class="empty" id="empty-folder" hidden>
+        <p><strong id="empty-folder-title"></strong></p>
+        <p class="help">Alege alt folder sau pune tu prima întrebare.</p>
+      </div>
+      <div class="empty" id="empty" hidden>
+        <p><strong>Nu există încă nicio întrebare.</strong></p>
+        <p class="help">Întrebările puse la curs apar aici. Poți întreba și anonim.</p>
+        <a class="button ask-link">Pune o întrebare</a>
+      </div>
+    </div>
+
+    <div id="loading" role="status" aria-label="Se încarcă întrebările">
+      <span class="skeleton skeleton-h1" aria-hidden="true"></span>
+      <span class="skeleton skeleton-row" aria-hidden="true"></span>
+      <span class="skeleton skeleton-row" aria-hidden="true"></span>
+      <span class="skeleton skeleton-row" aria-hidden="true"></span>
+    </div>
+  </main>
+</body>
+</html>

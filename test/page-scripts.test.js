@@ -1,0 +1,104 @@
+// The parts of the page scripts that can run without a browser: dates and the
+// markdown tree turned into elements. test/pages.test.js checks the pages.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+const at = (text) => new Date(text); // no zone: local time, as the browser shows it
+
+test('formatWhen: minutes for the last hour, then the day and the time', async () => {
+  const { formatWhen } = await import('../public/js/format.js');
+  const now = at('2026-12-12T15:30:00');
+  const cases = {
+    '2026-12-12T15:29:40': 'acum',
+    '2026-12-12T15:31:00': 'acum', // a server clock slightly ahead
+    '2026-12-12T15:29:00': 'acum 1 minut',
+    '2026-12-12T15:11:00': 'acum 19 minute',
+    '2026-12-12T15:10:00': 'acum 20 de minute',
+    '2026-12-12T14:31:00': 'acum 59 de minute',
+    '2026-12-12T14:30:00': 'azi, 14:30',
+    '2026-12-12T00:05:00': 'azi, 00:05',
+    '2026-12-11T18:42:00': 'ieri, 18:42',
+    '2026-12-09T11:05:00': '9 dec., 11:05',
+    '2026-05-03T09:00:00': '3 mai, 09:00',
+    '2025-12-12T15:30:00': '12 dec. 2025, 15:30',
+  };
+  for (const [date, expected] of Object.entries(cases)) {
+    assert.equal(formatWhen(at(date).toISOString(), now), expected, date);
+  }
+  assert.equal(formatWhen(at('2026-12-31T23:50:00').toISOString(), at('2027-01-01T08:00:00')), 'ieri, 23:50');
+  assert.equal(formatWhen(at('2026-12-11T23:50:00').toISOString(), at('2026-12-12T00:10:00')), 'acum 20 de minute');
+});
+
+test('formatCount: Romanian counts, with "de" from 20 on', async () => {
+  const { formatCount } = await import('../public/js/format.js');
+  const counts = {
+    0: '0 voturi', 1: '1 vot', 2: '2 voturi', 19: '19 voturi', 20: '20 de voturi', 100: '100 de voturi',
+    101: '101 voturi', 119: '119 voturi', 120: '120 de voturi', 12480: '12.480 de voturi', 1000001: '1.000.001 voturi',
+  };
+  for (const [n, expected] of Object.entries(counts)) assert.equal(formatCount(Number(n), 'vot', 'voturi'), expected);
+});
+
+test('bodyError: empty and too long texts are stopped before sending, with the same limit as the server', async () => {
+  const { bodyError } = await import('../public/js/compose.js');
+  assert.equal(bodyError(' \n ', 'Scrie ceva.'), 'Scrie ceva.');
+  assert.equal(bodyError('ă'.repeat(10_000), 'Scrie ceva.'), null);
+  assert.equal(bodyError('a'.repeat(12_480), 'Scrie ceva.'), 'Textul are 12.480 de caractere. Limita este 10.000.');
+});
+
+// Just enough of a document to see what the builder makes.
+class FakeElement {
+  constructor(tag) { this.tag = tag; this.childNodes = []; }
+  append(...nodes) { this.childNodes.push(...nodes); }
+}
+const show = (node) => {
+  if (typeof node === 'string') return node;
+  const { tag, childNodes, ...props } = node;
+  return [tag, ...(Object.keys(props).length ? [props] : []), ...childNodes.map(show)];
+};
+
+async function build(t, tree) {
+  globalThis.document = { createElement: (tag) => new FakeElement(tag) };
+  t.after(() => { delete globalThis.document; });
+  const { buildMarkdown } = await import('../public/js/markdown.js');
+  return buildMarkdown(tree).map(show);
+}
+
+test('buildMarkdown: every node the server sends becomes its element, text stays text', async (t) => {
+  const text = (value) => ({ type: 'text', value });
+  const par = (...children) => ({ type: 'paragraph', children });
+  assert.deepEqual(await build(t, [
+    { type: 'heading', depth: 1, children: [text('T')] },
+    { type: 'heading', depth: 6, children: [text('t')] },
+    par(text('<b>'), { type: 'emphasis', children: [text('e')] }, { type: 'strong', children: [text('s')] }, { type: 'break' },
+      { type: 'inlineCode', value: '<i>' }, { type: 'link', url: 'https://example.test/', children: [text('l')] }),
+    { type: 'blockquote', children: [par(text('q'))] },
+    { type: 'list', ordered: false, start: null, children: [{ type: 'listItem', children: [par(text('a'))] }] },
+    { type: 'list', ordered: true, start: 3, children: [{ type: 'listItem', children: [par(text('b'))] }] },
+    { type: 'code', value: '<script>' },
+    { type: 'thematicBreak' },
+  ]), [
+    ['h3', 'T'],
+    ['h6', 't'],
+    ['p', '<b>', ['em', 'e'], ['strong', 's'], ['br'], ['code', '<i>'], ['a', { href: 'https://example.test/' }, 'l']],
+    ['blockquote', ['p', 'q']],
+    ['ul', ['li', ['p', 'a']]],
+    ['ol', { start: 3 }, ['li', ['p', 'b']]],
+    ['pre', { tabIndex: 0 }, ['code', '<script>']],
+    ['hr'],
+  ]);
+});
+
+test('buildMarkdown never makes an element for a type it does not know', async (t) => {
+  assert.deepEqual(await build(t, [{ type: 'script', value: 'x' }, { type: 'constructor', children: [] }]), []);
+});
+
+test('author and level are shown in Romanian', async () => {
+  const { describeAuthor } = await import('../public/js/format.js');
+  const post = (mine, displayName, anonymity) => ({ mine, author: displayName && { displayName }, anonymity });
+  // name: who; level: the label next to it, null when there is nothing to say
+  assert.deepEqual(describeAuthor(post(false, null, null)), { name: 'Anonim', level: null, hidden: true });
+  assert.deepEqual(describeAuthor(post(false, 'Ana', 'public')), { name: 'Ana', level: null, hidden: false });
+  assert.deepEqual(describeAuthor(post(false, 'Ana', 'anonymous_to_classmates')), { name: 'Ana', level: 'Anonim pentru colegi', hidden: false });
+  assert.deepEqual(describeAuthor(post(true, null, 'public')), { name: 'Tu', level: 'Public', hidden: false });
+  assert.deepEqual(describeAuthor(post(true, null, 'anonymous_to_professor')), { name: 'Tu', level: 'Anonim și pentru profesor', hidden: false });
+});

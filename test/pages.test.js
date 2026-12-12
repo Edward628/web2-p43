@@ -1,4 +1,4 @@
-// The pages in public/ (DS-p43-login, DS-p43-join, DS-p43-home): served with a strict CSP,
+// The pages in public/ (DS-p43-*): served with a strict CSP,
 // no inline code anywhere, no HTML injection from scripts, and the tokens of
 // DESIGN.md copied into tokens.css unchanged.
 import { test, before, after } from 'node:test';
@@ -22,7 +22,7 @@ after(async () => {
   await app.stop();
 });
 
-for (const path of ['/', '/join.html', '/login.html']) {
+for (const path of ['/', '/ask.html', '/course.html', '/join.html', '/login.html', '/question.html']) {
   test(`${path} is an HTML page with a CSP that allows no inline scripts or styles`, async () => {
     const res = await request(app.baseUrl, path);
     assert.equal(res.status, 200);
@@ -34,9 +34,9 @@ for (const path of ['/', '/join.html', '/login.html']) {
   });
 }
 
-test('the pages are index.html, join.html and login.html', async () => {
+test('the pages are the ones of the screen registry', async () => {
   const names = (await filesIn('', '.html')).map((u) => u.pathname.split('/').pop()).sort();
-  assert.deepEqual(names, ['index.html', 'join.html', 'login.html']);
+  assert.deepEqual(names, ['ask.html', 'course.html', 'index.html', 'join.html', 'login.html', 'question.html']);
 });
 
 test('no page has an inline script, a <style>, a style attribute or an event-handler attribute', async () => {
@@ -53,6 +53,20 @@ test('no page has an inline script, a <style>, a style attribute or an event-han
     assert.doesNotMatch(html, /\son[a-z]+\s*=/i, `${name}: event-handler attribute`);
     assert.doesNotMatch(html, /javascript:/i, `${name}: javascript: URL`);
   }
+});
+
+test('a page that asks for anonymity offers the three levels, with none chosen', async () => {
+  const levels = ['anonymous_to_classmates', 'anonymous_to_professor', 'public'];
+  const html = await readFile(new URL('ask.html', PUBLIC), 'utf8');
+  const radios = html.match(/<input\b[^>]*type="radio"[^>]*>/g) ?? [];
+  assert.deepEqual(radios.map((tag) => tag.match(/value="(\w+)"/)[1]).sort(), levels);
+  for (const tag of radios) assert.doesNotMatch(tag, /checked/);
+});
+
+test('tokens.css has the code font of DESIGN.md', async () => {
+  const css = await readFile(new URL('css/tokens.css', PUBLIC), 'utf8');
+  assert.ok(hasToken(css, 'font-mono', 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'));
+  assert.ok(hasToken(css, 'text-code', '400 14px/20px var(--font-mono)'));
 });
 
 test('no page script writes HTML: no innerHTML, outerHTML, insertAdjacentHTML or document.write', async () => {

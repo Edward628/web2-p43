@@ -1,0 +1,42 @@
+// Pieces of a post that more than one page shows.
+import { describeAuthor, formatWhen } from './format.js';
+
+const SVG = 'http://www.w3.org/2000/svg';
+const ICONS = {
+  hidden: { d: 'M3 3l18 18M10 6.2A9 9 0 0 1 21 12a14 14 0 0 1-2.5 3.3M6.3 7.6A13 13 0 0 0 3 12a9.6 9.6 0 0 0 12.5 5', width: 2 },
+};
+
+// Decorative: the text next to it says the same.
+export function icon(name) {
+  const svg = document.createElementNS(SVG, 'svg');
+  const attributes = { class: 'icon', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' };
+  for (const [key, value] of Object.entries(attributes)) svg.setAttribute(key, value);
+  const path = document.createElementNS(SVG, 'path');
+  const { d, width } = ICONS[name];
+  const stroke = { d, fill: 'none', stroke: 'currentColor', 'stroke-width': width, 'stroke-linecap': 'round' };
+  for (const [key, value] of Object.entries(stroke)) path.setAttribute(key, value);
+  svg.append(path);
+  return svg;
+}
+
+export function textElement(tag, text, className = '') {
+  const el = document.createElement(tag);
+  el.className = className;
+  el.textContent = text;
+  return el;
+}
+
+// Who and when, above a post.
+export function byline(post) {
+  const { name, level, hidden } = describeAuthor(post);
+  const line = textElement('p', '', 'byline');
+  if (hidden) line.append(icon('hidden'));
+  line.append(textElement('b', name));
+  if (level) {
+    const badge = textElement('span', level, 'badge');
+    if (post.anonymity !== 'public') badge.prepend(icon('hidden'));
+    line.append(badge);
+  }
+  line.append(textElement('span', formatWhen(post.createdAt)));
+  return line;
+}

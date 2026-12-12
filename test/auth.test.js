@@ -56,7 +56,7 @@ test('a malformed login body is a 400', async (t) => {
   const app = await startApp();
   t.after(() => app.stop());
 
-  for (const body of [{}, { email: 'a@example.test' }, { password: 'x' }, { email: 5, password: 'x' }]) {
+  for (const body of [{}, { email: 'a@example.test' }, { password: 'x' }, { email: 5, password: 'x' }, { email: 'a\u0000@x', password: 'x' }]) {
     const res = await request(app.baseUrl, '/api/auth/login', { method: 'POST', body });
     assert.equal(res.status, 400, JSON.stringify(body));
   }
