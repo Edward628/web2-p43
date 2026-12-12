@@ -16,6 +16,13 @@ export function formatCount(n, one, many) {
 
 export const formatAnswers = (count) => (count ? formatCount(count, 'răspuns', 'răspunsuri') : 'niciun răspuns');
 
+// The day something was posted, in the reader's time zone: 9 dec.
+export function formatDay(iso, now = new Date()) {
+  const date = new Date(iso);
+  const year = date.getFullYear() === now.getFullYear() ? '' : ` ${date.getFullYear()}`;
+  return `${date.getDate()} ${MONTHS[date.getMonth()]}${year}`;
+}
+
 // When something was posted, in the reader's time zone.
 export function formatWhen(iso, now = new Date()) {
   const date = new Date(iso);
@@ -27,8 +34,7 @@ export function formatWhen(iso, now = new Date()) {
   const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
   if (date.toDateString() === now.toDateString()) return `azi, ${time}`;
   if (date.toDateString() === yesterday.toDateString()) return `ieri, ${time}`;
-  const year = date.getFullYear() === now.getFullYear() ? '' : ` ${date.getFullYear()}`;
-  return `${date.getDate()} ${MONTHS[date.getMonth()]}${year}, ${time}`;
+  return `${formatDay(iso, now)}, ${time}`;
 }
 
 const LEVEL = {

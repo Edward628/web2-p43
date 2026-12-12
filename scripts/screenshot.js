@@ -103,6 +103,36 @@ const COMMENT = { id: 1, answerId: 3, createdAt: '2026-12-12T15:28:00+02:00', bo
 const comments = (...more) => json(200, { comments: [COMMENT, ...more.map((c, i) => ({ ...COMMENT, id: i + 2, ...c }))] });
 const noComments = () => json(200, { comments: [] });
 
+const duplicates = (mergedInto, ...list) => json(200, { mergedInto, duplicates: list });
+const DUPLICATE = {
+  id: 4, title: 'Nu pornește baza de date din Docker la lab 5', folderId: 1, createdAt: '2026-12-12T15:25:00+02:00', ...ANONYMOUS,
+  body: renderMarkdown('Containerul pornește, dar aplicația spune că nu găsește baza de date.'),
+  answers: [
+    { id: 11, createdAt: '2026-12-12T15:27:00+02:00', authorRole: 'professor', validated: false, ...by('Dan Marinescu'), body: renderMarkdown('Verifică numele bazei de date din `.env`.') },
+    { id: 12, createdAt: '2026-12-12T15:28:00+02:00', authorRole: 'student', validated: false, ...ANONYMOUS, body: renderMarkdown('La mine lipsea fișierul cu totul.') },
+  ],
+  comments: [],
+};
+const NO_ANSWERS = { ...DUPLICATE, id: 5, title: LONG_TITLE, createdAt: '2026-12-12T15:29:00+02:00', body: renderMarkdown('Se întâmplă doar prima dată.'), answers: [] };
+const EARLIER = () => duplicates({ id: 8, title: 'Docker: cum pornesc baza de date?' });
+// A professor on a question that has earlier ones.
+const MERGE = {
+  course: () => course('professor'),
+  question: () => json(200, { question: { ...QUESTIONS[0], id: 7, ...by('Ioana Radu', CLASSMATES), body: renderMarkdown(BODY) } }),
+  votes: () => json(200, { voteCounts: [{ questionId: 7, count: 3, mine: false }] }),
+  questions: () => json(200, { questions: [
+    { ...QUESTIONS[0], id: 7, ...ANONYMOUS }, { ...QUESTIONS[1], id: 3, ...ANONYMOUS }, { ...QUESTIONS[2], id: 2, ...ANONYMOUS },
+    { ...QUESTIONS[2], id: 1, title: 'Docker: cum pornesc baza de date?', ...ANONYMOUS },
+  ] }),
+  similar: () => json(200, { questions: [{ id: 1, title: 'Docker: cum pornesc baza de date?', answerCount: 0, validated: false }] }),
+};
+async function openMerge(page, { choose = null, send = false } = {}) {
+  await page.click('#merge');
+  await page.waitForSelector('#into');
+  if (choose) await page.selectOption('#into', choose);
+  if (send) await page.click('.inline-form [type=submit]');
+}
+
 async function writeComment(page, { level = CLASSMATES, send = true } = {}) {
   await page.click('#staff-answers .actions button');
   if (level) {
@@ -280,6 +310,22 @@ const SCREENS = {
       'comment-sending': { question: () => question(ANONYMOUS), sendComment: never, act: (page) => writeComment(page) },
       'comment-error': { question: () => question(ANONYMOUS), sendComment: 'abort', act: (page) => writeComment(page) },
       'comment-staff': { course: () => course('professor'), question: () => question(ANONYMOUS), act: (page) => writeComment(page, { level: null, send: false }) },
+      merge: { ...MERGE, act: (page) => openMerge(page) },
+      'merge-missing': { ...MERGE, act: (page) => openMerge(page, { send: true }) },
+      'merge-error': { ...MERGE, merge: 'abort', act: (page) => openMerge(page, { choose: '1', send: true }) },
+      'merge-none': { ...MERGE, questions: () => json(200, { questions: [] }), similar: undefined, act: (page) => page.click('#merge') },
+      merged: { question: () => question(ANONYMOUS), votes: () => voteCounts(5), duplicates: () => duplicates(null, DUPLICATE, NO_ANSWERS) },
+      'merged-professor': {
+        course: () => course('professor'), question: () => question(by('Ioana Radu', CLASSMATES)), votes: () => voteCounts(5),
+        duplicates: () => duplicates(null, { ...DUPLICATE, ...by('Vlad Stan', CLASSMATES) }, NO_ANSWERS),
+      },
+      duplicate: { question: () => question(ANONYMOUS), votes: () => voteCounts(3, true), duplicates: EARLIER },
+      'duplicate-empty': { question: () => question(ANONYMOUS), answers: noAnswers, comments: noComments, votes: () => voteCounts(0), duplicates: EARLIER },
+      'duplicate-professor': { course: () => course('professor'), question: () => question(by('Ioana Radu', CLASSMATES)), duplicates: EARLIER },
+      'separate-error': {
+        course: () => course('professor'), question: () => question(by('Ioana Radu', CLASSMATES)), duplicates: EARLIER, merge: 'abort',
+        act: (page) => page.click('#separate'),
+      },
       empty: { question: () => question(ANONYMOUS), answers: noAnswers, comments: noComments, votes: () => voteCounts(0) },
       'empty-staff': { course: () => course('assistant'), question: () => question(ANONYMOUS), answers: noAnswers },
       missing: { question: () => question(ANONYMOUS), answers: noAnswers, act: (page) => page.click('#submit') },
@@ -329,6 +375,8 @@ async function shoot(browser, baseUrl, id, screen, state, theme, width, file) {
   await stub(page, '/api/courses/1/questions/1/answers/*', s.save, 'PUT');
   await stub(page, '/api/courses/1/questions/1/answers/*/source', s.source);
   await stub(page, '/api/courses/1/questions/1/vote', s.vote);
+  await stub(page, '/api/courses/1/questions/1/duplicates', s.duplicates ?? (() => duplicates(null)));
+  await stub(page, '/api/courses/1/questions/*/merge', s.merge);
   await stub(page, '/api/courses/1/questions/1/comments', s.comments ?? (() => comments()));
   await stub(page, '/api/courses/1/questions/1/answers/*/comments', s.sendComment);
   await stub(page, '/api/courses/1/questions/1/answers', s.answers ?? (() => answers()));

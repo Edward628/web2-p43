@@ -1,21 +1,24 @@
 // DS-p43-question: one question with its answers, comments and votes, from
 // GET /api/courses/:id (the folder's name) and its questions/:id, /answers,
-// /comments and vote-counts; a new answer with POST …/answers; my vote with PUT
-// and DELETE …/vote (C-001). The answers are in answers.js. Text is set with
-// textContent only.
-import { createAnswerCard } from './answers.js';
+// /comments, /duplicates and vote-counts; a new answer with POST …/answers; my
+// vote with PUT and DELETE …/vote (C-001). The answers are in answers.js, the merged
+// questions in merge.js. Text is set with textContent only.
+import { createAnswerList } from './answers.js';
 import { call } from './api.js';
 import { bodyError, sendPost, showErrors } from './compose.js';
 import { ROLE, formatCount } from './format.js';
 import { buildMarkdown } from './markdown.js';
+import { mergeOnClick, separateOnClick, showDuplicates, showMergedInto } from './merge.js';
 import { courseUrl, editUrl, hideAlert, idFromUrl, loadPage, showAlert } from './page.js';
 import { byline, icon } from './posts.js';
 
 const questionId = idFromUrl('question');
-const coursePath = `/api/courses/${idFromUrl('course')}`;
-const questionPath = `${coursePath}/questions/${questionId}`;
+const courseId = idFromUrl('course');
+const coursePath = `/api/courses/${courseId}`;
+const questionsPath = `${coursePath}/questions`;
+const questionPath = `${questionsPath}/${questionId}`;
 const answersPath = `${questionPath}/answers`;
-const commentsPath = `${questionPath}/comments`;
+const duplicatesPath = `${questionPath}/duplicates`;
 const byId = (id) => document.getElementById(id);
 const form = byId('form');
 const answerText = byId('answer');
@@ -24,19 +27,26 @@ const voteButton = byId('vote');
 
 const COPY = {
   vote: 'Și eu vreau să știu',
-  // On my own question, where I cannot vote.
+  // Where I cannot vote: on my own question or on a duplicate.
   votes: (count) => formatCount(count, 'persoană vrea să știe', 'persoane vor să știe'),
   missing: { answer: 'Scrie răspunsul.', anonymity: 'Alege cine îți vede numele.' },
   notVoted: ['Serverul nu răspunde acum.', 'Votul tău nu s-a schimbat. Încearcă din nou.'],
 };
 
-let role; // mine, in this course
+let list; // the answers (answers.js)
 let voted;
-const cards = new Map(); // answer id → its card (answers.js)
+let isMine;
+let isDuplicate;
+let answeredElsewhere; // a question merged into this one has answers
 
 function showVote({ count, mine }) {
   voted = mine;
   voteButton.setAttribute('aria-pressed', String(mine));
+  // A duplicate takes no new votes, but mine can be taken back (D-019).
+  const canVote = !isMine && (mine || !isDuplicate);
+  voteButton.hidden = !canVote;
+  byId('votes').hidden = canVote || !count;
+  byId('votes').textContent = COPY.votes(count);
   voteButton.replaceChildren(...(mine ? [icon('check')] : []), count ? `${COPY.vote} · ${count}` : COPY.vote);
 }
 
@@ -48,47 +58,36 @@ voteButton.addEventListener('click', async () => {
   voteButton.disabled = false;
   if (res?.status === 401) location.replace('/login.html');
   else if (answer) showVote(answer.vote);
+  else if (res?.status === 409 && await showMergedNow()) return;
   else showAlert(COPY.notVoted);
-  voteButton.focus({ preventScroll: true }); // it lost the focus while disabled
+  (voteButton.hidden ? byId('earlier') : voteButton).focus({ preventScroll: true }); // it lost the focus while disabled
 });
 
-function showAnswers({ answers }) {
-  for (const answer of answers) {
-    const known = cards.get(answer.id);
-    if (known) known.update(answer);
-    else cards.set(answer.id, createAnswerCard(answer, { path: `${answersPath}/${answer.id}`, role, onAnswer, onComment }));
-  }
-  const byStudents = answers.filter((answer) => answer.authorRole === 'student');
-  const byStaff = answers.filter((answer) => answer.authorRole !== 'student');
-  byId('staff-answers').replaceChildren(...byStaff.map(({ id }) => cards.get(id).card));
-  byId('student-answers').replaceChildren(...byStudents.map(({ id }) => cards.get(id).card));
+function showAnswers({ byStaff, byStudents }) {
+  byId('staff-answers').replaceChildren(...byStaff);
+  byId('student-answers').replaceChildren(...byStudents);
   byId('staff-section').hidden = !byStaff.length;
   byId('student-section').hidden = !byStudents.length;
-  byId('no-answers').hidden = answers.length > 0;
+  byId('no-answers').hidden = byStaff.length + byStudents.length > 0 || answeredElsewhere;
 }
 
-function showComments({ comments }) {
-  for (const [answerId, { setComments }] of cards) {
-    setComments(comments.filter((comment) => comment.answerId === answerId));
-  }
+// Someone merged this question after the page was loaded: shows the link to the
+// earlier one, if the server gives it. The text being written stays.
+async function showMergedNow() {
+  const res = await call(duplicatesPath);
+  const found = res?.ok ? await res.json().catch(() => null) : null;
+  if (!found?.mergedInto) return false;
+  showMergedInto(courseId, found.mergedInto);
+  byId('earlier').focus();
+  return true;
 }
 
-// After a post is sent or edited: gets the list again and moves to that post.
-async function refresh(path, show, newId) {
-  const res = await call(path);
-  const list = res?.ok ? await res.json().catch(() => null) : null;
-  if (!list) {
-    location.reload(); // the post is sent; loading the page says what is wrong now
-    return;
-  }
-  show(list);
-  byId(newId)?.focus();
-}
-
-const onAnswer = (id) => refresh(answersPath, showAnswers, `answer-${id}`);
-const onComment = (id) => refresh(commentsPath, showComments, `comment-${id}`);
-
-function showQuestion({ course }, { question }, answers, comments, { voteCounts }) {
+function showQuestion({ course }, { question }, answers, comments, { voteCounts }, { mergedInto, duplicates }) {
+  const { role } = course;
+  isMine = question.mine;
+  isDuplicate = mergedInto !== null;
+  answeredElsewhere = duplicates.some((duplicate) => duplicate.answers.length > 0);
+  showMergedInto(course.id, mergedInto);
   byId('back').textContent = `← ${course.name}`;
   byId('back').href = courseUrl(course.id);
   byId('folder').textContent = course.folders.find(({ id }) => id === question.folderId)?.name;
@@ -98,21 +97,27 @@ function showQuestion({ course }, { question }, answers, comments, { voteCounts 
 
   const vote = voteCounts.find((counts) => counts.questionId === question.id) ?? { count: 0, mine: false };
   showVote(vote);
-  voteButton.hidden = question.mine;
-  byId('votes').hidden = !question.mine || !vote.count;
-  byId('votes').textContent = COPY.votes(vote.count);
 
   byId('edit').hidden = !question.mine;
   byId('edit').href = editUrl(course.id, question.id);
 
-  role = course.role;
+  const isStaff = role !== 'student';
+  byId('merge').hidden = !isStaff || isDuplicate;
+  byId('separate').hidden = !isStaff || !isDuplicate;
+  if (isStaff && isDuplicate) separateOnClick(byId('separate'), questionPath);
+  else if (isStaff) mergeOnClick(byId('merge'), question, questionsPath);
+
+  byId('answer-section').hidden = isDuplicate;
+  byId('answer-below').hidden = isDuplicate;
   const isStudent = role === 'student';
   anonymity.hidden = !isStudent;
   byId('anonymous-hint').hidden = !isStudent;
   byId('staff-note').hidden = isStudent;
   byId('staff-role').textContent = ROLE[role];
-  showAnswers(answers);
-  showComments(comments);
+  list = createAnswerList({ path: questionPath, role, show: showAnswers });
+  list.showAnswers(answers);
+  list.showComments(comments);
+  showDuplicates(duplicates, { questionsPath, role });
 }
 
 form.addEventListener('submit', async (event) => {
@@ -125,8 +130,12 @@ form.addEventListener('submit', async (event) => {
   if (!valid) return;
   const created = await sendPost(form, answersPath, { body: answerText.value, anonymity: level || undefined });
   if (!created) return;
+  if (created.merged) {
+    if (!await showMergedNow()) form.querySelector('.not-sent').hidden = false;
+    return;
+  }
   form.reset(); // the level too: it is chosen for each post (D-013)
-  onAnswer(created.answer.id);
+  list.onAnswer(created.answer.id);
 });
 
-loadPage([coursePath, questionPath, answersPath, commentsPath, `${coursePath}/vote-counts`], showQuestion);
+loadPage([coursePath, questionPath, answersPath, `${questionPath}/comments`, `${coursePath}/vote-counts`, duplicatesPath], showQuestion);

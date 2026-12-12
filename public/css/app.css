@@ -325,6 +325,12 @@ fieldset.field { border: 0; padding: 0; min-width: 0; }
 .post .actions { margin-top: var(--space-3); }
 #question .actions { margin-top: var(--space-4); }
 .inline-form { margin-top: var(--space-4); }
+.duplicate { margin-top: var(--space-4); padding-top: var(--space-4); border-top: thin solid var(--color-border); }
+.duplicate > h3 { margin: 0; font: var(--text-md); font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
+.duplicate > .actions, .duplicate > .help { margin-top: var(--space-3); }
+.actions + [role=status] > .note { margin: var(--space-4) 0 0; }
+.merged-into > p:first-child { margin: 0; }
+.merged-into a { font: var(--text-md); font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
 .comments { list-style: none; margin: var(--space-4) 0 0; padding: 0 0 0 var(--space-4); }
 .comments li { padding: var(--space-2) 0; border-top: thin solid var(--color-border); overflow-wrap: anywhere; }
 .comments li > p:not(.byline) { margin: 0; white-space: pre-line; }

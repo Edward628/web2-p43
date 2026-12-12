@@ -32,6 +32,11 @@
 
     <div id="ready" hidden>
       <a class="back" id="back"></a>
+      <div class="note merged-into" id="merged-into" hidden>
+        <p>Întrebarea aceasta a fost unită cu una mai veche:</p>
+        <p><a id="earlier"></a></p>
+        <p>Poți răspunde și vota acolo.</p>
+      </div>
       <article id="question">
         <p class="help" id="folder"></p>
         <h1 id="title"></h1>
@@ -41,6 +46,12 @@
           <button class="button-secondary" id="vote" type="button"></button>
           <p class="help" id="votes"></p>
           <a class="button-secondary" id="edit">Modifică</a>
+          <!-- Staff only (D-019). -->
+          <button class="button-secondary" id="merge" type="button" hidden>Unește cu altă întrebare</button>
+          <button class="button-secondary" id="separate" type="button" hidden>Separă întrebarea</button>
+        </div>
+        <div role="status">
+          <p class="note" id="no-earlier" hidden>Nu există o întrebare mai veche cu care să o unești.</p>
         </div>
       </article>
 
@@ -56,11 +67,16 @@
         <h2>Răspunsuri</h2>
         <div class="empty">
           <p><strong>Încă nu a răspuns nimeni.</strong></p>
-          <p class="help">Dacă știi răspunsul, scrie-l mai jos.<span id="anonymous-hint"> Poți răspunde și anonim.</span></p>
+          <p class="help" id="answer-below">Dacă știi răspunsul, scrie-l mai jos.<span id="anonymous-hint"> Poți răspunde și anonim.</span></p>
         </div>
       </section>
 
-      <section class="section">
+      <section class="section" id="duplicates-section">
+        <h2>Întrebări unite cu aceasta</h2>
+        <div id="duplicates"></div>
+      </section>
+
+      <section class="section" id="answer-section">
         <h2>Răspunde</h2>
         <!-- novalidate: the script shows every missing field at once. -->
         <form id="form" novalidate>
@@ -145,6 +161,31 @@
         <div class="level-slot"></div>
         <div class="actions">
           <button class="button" type="submit">Salvează modificările</button>
+          <button class="button-secondary" type="button">Renunță</button>
+        </div>
+      </form>
+    </template>
+
+    <!-- For staff, to merge this question into an earlier one; merge.js adds the questions. -->
+    <template id="merge-template">
+      <form class="inline-form" novalidate>
+        <div class="alert not-sent" role="alert" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <p><strong>Serverul nu răspunde acum.</strong> <span>Întrebările nu s-au unit. Încearcă din nou.</span></p>
+        </div>
+        <div class="field">
+          <label for="into">Întrebarea mai veche</label>
+          <select id="into" aria-describedby="into-error" required>
+            <option value="">Alege o întrebare</option>
+          </select>
+          <p class="field-error" id="into-error" hidden></p>
+        </div>
+        <p class="note">Fiecare întrebare își păstrează răspunsurile și nivelul de anonimat. Le poți separa oricând.</p>
+        <div class="actions">
+          <button class="button" type="submit">Unește întrebările</button>
           <button class="button-secondary" type="button">Renunță</button>
         </div>
       </form>

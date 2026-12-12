@@ -38,7 +38,8 @@ function setBusy(form, submit, busy, label) {
 }
 
 // Sends a new post, or with PUT an edited one. Resolves to the server's answer
-// ({} for an edit, which has none); or to null, after showing
+// ({} for an edit, which has none), or { merged: true } when the question is a
+// duplicate by now (409); or to null, after showing
 // the form's .not-sent alert (or, for a lost session, the login page), with the
 // text kept.
 export async function sendPost(form, path, body, method = 'POST') {
@@ -51,6 +52,7 @@ export async function sendPost(form, path, body, method = 'POST') {
   const created = res?.status === 201 ? await res.json().catch(() => null) : null;
   setBusy(form, submit, false, label);
   if (res?.status === 204) return {};
+  if (res?.status === 409) return { merged: true };
   if (created) return created;
   if (res?.status === 401) {
     location.assign('/login.html'); // not replace: Back returns to the text
