@@ -58,4 +58,4 @@ designs:
     screens: docs/design/screens/DS-p43-question.{light,dark}.png, .{light,dark}.360.png
     built-in: PR 6 (question), PR 7 (answers), PR 8 (comments, votes), PR 9 (edit)
     states: [default, mine, professor, not-validated, voted, not-voted, comment, comment-missing, comment-sending, comment-error, empty, missing, sending, error, long, loading, load-error, not-found]
-    note: the state edit (PR 9) is only in the mock; not-voted, comment-missing and comment-error are built but not in the mock; not-validated and missing are not in the mock, approved as built on 2026-12-12
+    note: the state edit (PR 9) is only in the mock; not-voted, comment-missing and comment-error are not in the mock, approved as built on 2026-12-12; not-validated and missing are not in the mock, approved as built on 2026-12-12

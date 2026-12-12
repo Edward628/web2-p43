@@ -36,6 +36,8 @@ test('formatCount: Romanian counts, with "de" from 20 on', async () => {
     101: '101 voturi', 119: '119 voturi', 120: '120 de voturi', 12480: '12.480 de voturi', 1000001: '1.000.001 voturi',
   };
   for (const [n, expected] of Object.entries(counts)) assert.equal(formatCount(Number(n), 'vot', 'voturi'), expected);
+  const want = (n) => formatCount(n, 'persoană vrea să știe', 'persoane vor să știe');
+  assert.deepEqual([1, 3, 20].map(want), ['1 persoană vrea să știe', '3 persoane vor să știe', '20 de persoane vor să știe']);
 });
 
 test('bodyError: empty and too long texts are stopped before sending, with the same limit as the server', async () => {

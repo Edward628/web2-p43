@@ -25,7 +25,7 @@ const voteButton = byId('vote');
 const COPY = {
   vote: 'Și eu vreau să știu',
   // On my own question, where I cannot vote.
-  votes: (count) => (count === 1 ? '1 coleg vrea și el să știe' : `${formatCount(count, 'coleg', 'colegi')} vor și ei să știe`),
+  votes: (count) => formatCount(count, 'persoană vrea să știe', 'persoane vor să știe'),
   missing: { answer: 'Scrie răspunsul.', anonymity: 'Alege cine îți vede numele.' },
   notVoted: ['Serverul nu răspunde acum.', 'Votul tău nu s-a schimbat. Încearcă din nou.'],
 };

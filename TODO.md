@@ -5,7 +5,7 @@ Termene: [docs/PLAN-P43.md](docs/PLAN-P43.md). Actualizat: 2026-12-12.
 
 ## Acum
 - [ ] Auto-deploy-ul nu merge încă: Render nu primește evenimente de la GitHub, deci un merge în `main` nu ajunge singur pe live
-- [ ] Un singur Manual Deploy după PR 7, pentru PR 5, 6 și 7 împreună; pe live rulează acum `c9b60ae` (până la PR 4 inclusiv)
+- [ ] Un singur Manual Deploy după PR 8, pentru PR 5–8 împreună; pe live rulează acum `c9b60ae` (până la PR 4 inclusiv)
 - [ ] După deploy: `scripts/smoke.sh` pe live, apoi dovezile în REQUIREMENTS.md
 
 ## Q&A pentru pilot (twist, partea A)
