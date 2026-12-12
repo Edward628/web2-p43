@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DS-p43-course · Curs · machetă</title>
+<!--
+  Mock for DS-p43-course (status: approved). Tokens: docs/design/DESIGN.md.
+  The course page: its questions, newest first, with a folder filter. A non-member and a course that does not exist get the same message (404).
+  Mock controls (above the screen, not part of it): theme and state.
+  The same can be set in the URL: ?theme=light|dark|system&state=default|professor|filtered|empty|long|loading|load-error|not-found
+  data-in="a b" = shown only in states a and b (mock only). All names and posts are examples.
+-->
+<style>
+  /* ---- Tokens (DESIGN.md). The only place with raw values. ---- */
+  :root {
+    --color-bg: #FFFFFF;
+    --color-surface: #F4F6F9;
+    --color-text: #1A1F2B;
+    --color-text-muted: #4A5466;
+    --color-border: #7A8599;
+    --color-primary: #1D4ED8;
+    --color-primary-hover: #1E40AF;
+    --color-on-primary: #FFFFFF;
+    --color-danger: #B42318;
+    --color-danger-bg: #FEF3F2;
+    --color-focus: #1D4ED8;
+    --focus-ring-width: 2px;   /* color-focus: 2px ring */
+    --focus-ring-offset: 2px;  /* color-focus: 2px offset */
+
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --text-sm: 400 14px/20px var(--font-sans);
+    --text-md: 400 16px/24px var(--font-sans);
+    --text-lg: 600 20px/28px var(--font-sans);
+    --text-xl: 600 28px/36px var(--font-sans);
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --text-code: 400 14px/20px var(--font-mono);
+    --weight-semibold: 600;  /* text-md buttons and strong text (600) */
+
+    --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+    --space-6: 24px; --space-8: 32px; --space-12: 48px;
+
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --shadow-card: 0 1px 3px rgb(0 0 0 / .12);
+    --motion-fast: 120ms;
+    --motion-normal: 200ms;
+    --hit-target: 44px;
+
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --color-bg: #0F131A;
+    --color-surface: #1A202B;
+    --color-text: #E6E9EF;
+    --color-text-muted: #A9B1C1;
+    --color-border: #6E788C;
+    --color-primary: #8AB0FF;
+    --color-primary-hover: #A9C4FF;
+    --color-on-primary: #0B1020;
+    --color-danger: #FF9B8F;
+    --color-danger-bg: #2A1613;
+    --color-focus: #8AB0FF;
+    --shadow-card: none;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --color-bg: #0F131A;
+      --color-surface: #1A202B;
+      --color-text: #E6E9EF;
+      --color-text-muted: #A9B1C1;
+      --color-border: #6E788C;
+      --color-primary: #8AB0FF;
+      --color-primary-hover: #A9C4FF;
+      --color-on-primary: #0B1020;
+      --color-danger: #FF9B8F;
+      --color-danger-bg: #2A1613;
+      --color-focus: #8AB0FF;
+      --shadow-card: none;
+      color-scheme: dark;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --motion-fast: 0ms; --motion-normal: 0ms; }
+  }
+
+
+
+  /* ---- Screen ---- */
+  *, *::before, *::after { box-sizing: border-box; }
+  /* `hidden` must win over the display rules below (.alert, buttons). */
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body {
+    background: var(--color-bg);
+    color: var(--color-text);
+    font: var(--text-md);
+  }
+  :focus-visible, .mock-focus {
+    outline: var(--focus-ring-width) solid var(--color-focus);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-2) var(--space-4);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+  .app-name {
+    margin: 0;
+    font-weight: var(--weight-semibold);
+  }
+  .button-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    min-height: var(--hit-target);
+    padding: var(--space-2) var(--space-4);
+    font: inherit;
+    font-weight: var(--weight-semibold);
+    color: var(--color-primary);
+    background: transparent;
+    border: thin solid var(--color-primary);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: color var(--motion-fast), border-color var(--motion-fast);
+  }
+  .button-secondary:hover { color: var(--color-primary-hover); border-color: var(--color-primary-hover); }
+
+  .content {
+    width: 100%;
+    max-width: calc(var(--space-12) * 16);
+    margin: 0 auto;
+    padding: var(--space-8) var(--space-4);
+  }
+  .alert {
+    display: flex;
+    gap: var(--space-2);
+    align-items: flex-start;
+    margin: 0 0 var(--space-6);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    border: thin solid var(--color-danger);
+    background: var(--color-danger-bg);
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+  }
+  .alert svg {
+    flex: none;
+    width: var(--space-6);
+    height: var(--space-6);
+    color: var(--color-danger);
+  }
+  .alert p { margin: 0; }
+  .alert strong { color: var(--color-danger); font-weight: var(--weight-semibold); }
+
+
+  h1, h2, h3 { margin: 0; overflow-wrap: anywhere; }
+  h1 { font: var(--text-xl); }
+  h2 { font: var(--text-lg); }
+  a { color: var(--color-primary); }
+  a:hover { color: var(--color-primary-hover); }
+  .app-name a { display: inline-flex; align-items: center; min-height: var(--hit-target); color: var(--color-text); text-decoration: none; }
+  .app-name a:hover { color: var(--color-primary-hover); }
+  .muted { margin: 0; font: var(--text-sm); color: var(--color-text-muted); overflow-wrap: anywhere; }
+  .stack-gap > * + * { margin-top: var(--space-4); }
+  .back { display: inline-flex; align-items: center; min-height: var(--hit-target); font: var(--text-sm); }
+  .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-4); margin: 0 0 var(--space-6); }
+  .head > div { flex: 1 1 calc(var(--space-12) * 5); min-width: 0; }
+  .icon { flex: none; width: var(--space-4); height: var(--space-4); }
+
+  /* Buttons: .button is the login's; here it is as wide as its text. */
+  .button {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+    min-height: var(--hit-target); padding: var(--space-2) var(--space-4);
+    font: inherit; font-weight: var(--weight-semibold); text-decoration: none;
+    color: var(--color-on-primary); background: var(--color-primary);
+    border: 0; border-radius: var(--radius-md); cursor: pointer;
+    transition: background-color var(--motion-fast);
+  }
+  .button:hover:not(:disabled) { color: var(--color-on-primary); background: var(--color-primary-hover); }
+  .button:disabled, .button-secondary:disabled { cursor: progress; }
+  .button-secondary { gap: var(--space-2); text-decoration: none; }
+  .button-secondary[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+
+  /* Fields */
+  .field { margin: 0 0 var(--space-4); }
+  .field > label, .field legend { display: block; margin: 0 0 var(--space-1); padding: 0; font: var(--text-sm); color: var(--color-text-muted); }
+  .field input[type="text"], .field input[type="email"], .field input[type="password"], .field textarea, .field select {
+    display: block; width: 100%; min-height: var(--hit-target); padding: var(--space-2) var(--space-3);
+    font: inherit; color: var(--color-text); background: var(--color-bg);
+    border: thin solid var(--color-border); border-radius: var(--radius-sm);
+  }
+  .field textarea { min-height: calc(var(--space-12) * 4); resize: vertical; }
+  .field textarea.short { min-height: calc(var(--space-12) * 2); }
+  .field [aria-invalid="true"] { border-color: var(--color-danger); }
+  .field .muted { margin-top: var(--space-1); }
+  .field-error { margin: var(--space-1) 0 0; font: var(--text-sm); color: var(--color-danger); }
+  fieldset.field { border: 0; padding: 0; min-width: 0; }
+  .field > .choice { display: flex; margin: 0; font: var(--text-md); color: var(--color-text); gap: var(--space-3); padding: var(--space-3); border: thin solid var(--color-border); cursor: pointer; }
+  .choice:first-of-type { border-radius: var(--radius-md) var(--radius-md) 0 0; }
+  .choice:last-of-type { border-radius: 0 0 var(--radius-md) var(--radius-md); }
+  .choice + .choice { border-top: 0; }
+  .choice:has(input:checked) { background: var(--color-surface); }
+  .choice input { flex: none; width: var(--space-4); height: var(--space-4); margin: var(--space-1) 0 0; accent-color: var(--color-primary); }
+  .choice b { display: block; font-weight: var(--weight-semibold); }
+  .choice > span > span { display: block; font: var(--text-sm); color: var(--color-text-muted); }
+  .filter { display: flex; align-items: center; gap: var(--space-2); margin: 0; }
+  .filter > label { margin: 0; }
+  .filter select { width: auto; }
+
+  /* Lists: courses and questions */
+  .rows { list-style: none; margin: 0; padding: 0; border-top: thin solid var(--color-border); }
+  .rows li { border-bottom: thin solid var(--color-border); padding: var(--space-4) 0; }
+  .rows a { display: inline-block; font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
+  .rows .facts { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: var(--space-1) 0 0; font: var(--text-sm); color: var(--color-text-muted); }
+  .facts span { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
+  .facts .ok { color: var(--color-primary); font-weight: var(--weight-semibold); }
+  .empty { padding: var(--space-8) var(--space-4); text-align: center; background: var(--color-surface); border-radius: var(--radius-md); }
+  .empty > * + * { margin-top: var(--space-2); }
+  .empty .button { margin-top: var(--space-4); }
+
+  /* Posts */
+  .byline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin: 0; font: var(--text-sm); color: var(--color-text-muted); }
+  .byline b { color: var(--color-text); font-weight: var(--weight-semibold); overflow-wrap: anywhere; min-width: 0; }
+  .badge { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); border: thin solid var(--color-border); border-radius: var(--radius-sm); color: var(--color-text); }
+  .badge-ok { border-color: var(--color-primary); color: var(--color-primary); font-weight: var(--weight-semibold); }
+  .md { overflow-wrap: anywhere; }
+  .md > * { margin: var(--space-3) 0 0; }
+  .md ul, .md ol { padding-left: var(--space-6); }
+  .md code { font: var(--text-code); background: var(--color-surface); border-radius: var(--radius-sm); padding: 0 var(--space-1); }
+  .md pre { overflow-x: auto; padding: var(--space-3); background: var(--color-surface); border-radius: var(--radius-md); }
+  .md pre code { padding: 0; overflow-wrap: normal; }
+  .section { margin-top: var(--space-8); }
+  .post { margin-top: var(--space-4); padding: var(--space-4); border: thin solid var(--color-border); border-radius: var(--radius-md); }
+  .post-staff { background: var(--color-surface); border-color: transparent; box-shadow: var(--shadow-card); }
+  .post-staff .md pre, .post-staff .md code { background: var(--color-bg); }
+  .comments { list-style: none; margin: var(--space-4) 0 0; padding: 0 0 0 var(--space-4); }
+  .comments li { padding: var(--space-2) 0; border-top: thin solid var(--color-border); overflow-wrap: anywhere; }
+  .post .actions { margin-top: var(--space-3); }
+  .inline-form { margin-top: var(--space-4); }
+  .note { padding: var(--space-4); background: var(--color-surface); border-radius: var(--radius-md); font: var(--text-sm); }
+  .note p { margin: var(--space-1) 0 0; }
+  .page { min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: var(--space-12) var(--space-4); }
+  .panel { width: 100%; max-width: calc(var(--space-12) * 8); background: var(--color-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-card); padding: var(--space-8) var(--space-6); }
+  .panel .app-name { margin: 0 0 var(--space-2); font: var(--text-sm); color: var(--color-text-muted); }
+  .panel h1 { margin: 0 0 var(--space-6); }
+  .panel .button { width: 100%; margin-top: var(--space-2); }
+  .panel .note { margin: 0 0 var(--space-4); background: var(--color-bg); }
+  .skeleton + .skeleton { margin-top: var(--space-3); }
+  .sk-title { height: var(--space-8); width: 60%; }
+  .sk-row { height: var(--space-12); }
+
+  /* ---- Mock controls (not part of the screen) ---- */
+  .mock-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    padding: var(--space-2) var(--space-4);
+    border-bottom: thin dashed var(--color-border);
+    font: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .mock-bar label { margin: 0 var(--space-2) 0 0; }
+  .mock-bar select {
+    min-height: var(--hit-target);
+    font: inherit;
+    color: var(--color-text);
+    background: var(--color-bg);
+    border: thin solid var(--color-border);
+    border-radius: var(--radius-sm);
+  }
+</style>
+</head>
+<body>
+  <div class="mock-bar" role="region" aria-label="Controale machetă (nu fac parte din ecran)">
+    <span>DS-p43-course · machetă</span>
+    <span><label for="mock-theme">Temă</label>
+      <select id="mock-theme">
+        <option value="system">Sistem</option>
+        <option value="light">Luminoasă</option>
+        <option value="dark">Întunecată</option>
+      </select></span>
+    <span><label for="mock-state">Stare</label>
+      <select id="mock-state">
+        <option value="default">Implicită (student)</option>
+        <option value="professor">Profesor</option>
+        <option value="filtered">Filtru pe folder, fără rezultate</option>
+        <option value="empty">Nicio întrebare</option>
+        <option value="long">Text lung, multe</option>
+        <option value="loading">Se încarcă</option>
+        <option value="load-error">Nu s-a încărcat</option>
+        <option value="not-found">Curs inexistent sau fără acces</option>
+      </select></span>
+  </div>
+
+  <header class="topbar">
+    <p class="app-name"><a href="DS-p43-home.html">Q&amp;A de curs</a></p>
+    <button class="button-secondary" type="button">Ieși din cont</button>
+  </header>
+  <main class="content">
+    <a class="back" href="DS-p43-home.html">← Cursurile tale</a>
+    <div class="alert" role="alert" data-in="load-error"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><p><strong>Serverul nu răspunde acum.</strong> <span>Dacă n-a fost folosit de ceva vreme, pornirea poate dura până la un minut. Încearcă din nou.</span></p></div>
+    <button class="button-secondary" type="button" data-in="load-error">Încearcă din nou</button>
+    <div data-in="not-found" class="empty"><h1>Nu găsim cursul</h1><p class="muted">Linkul e greșit sau nu ești membru la acest curs.</p><a class="button" href="DS-p43-home.html">Vezi cursurile tale</a></div>
+    <div data-in="default professor filtered empty long">
+      <div class="head"><div><h1>Ingineria sistemelor de programare</h1><p class="muted">Rolul tău: <span data-in="default filtered empty long">student</span><span data-in="professor">profesor</span></p></div>
+        <a class="button" href="DS-p43-ask.html" data-in="default professor filtered long">Pune o întrebare</a></div>
+      <div data-in="default professor filtered long">
+        <div class="head"><h2>Întrebări</h2>
+          <p class="field filter"><label for="folder">Folder</label><select id="folder" data-in="default professor long"><option>Toate</option><option>Teme și laborator</option><option>Proiect</option><option>Examen</option><option>Logistică</option><option>Altele</option></select><select aria-label="Folder" data-in="filtered"><option>Logistică</option></select></p></div>
+      </div>
+      <ul class="rows" data-in="default"><li><a href="DS-p43-question.html">Cum pornim baza de date în Docker la laboratorul 5?</a><p class="facts"><span>Teme și laborator</span><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10 6.2A9 9 0 0 1 21 12a14 14 0 0 1-2.5 3.3M6.3 7.6A13 13 0 0 0 3 12a9.6 9.6 0 0 0 12.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Anonim</span><span>acum 10 minute</span><span>3 răspunsuri</span><span>3 vor să știe</span><span class=ok><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Răspuns validat</span></p></li><li><a href="DS-p43-question.html">Se poate prezenta proiectul și în altă săptămână?</a><p class="facts"><span>Proiect</span><span>Mihai Ionescu</span><span>ieri, 18:42</span><span>2 răspunsuri</span><span>6 vor să știe</span><span class=ok><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Răspuns validat</span></p></li><li><a href="DS-p43-question.html">Ce capitole intră la examen?</a><p class="facts"><span>Examen</span><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10 6.2A9 9 0 0 1 21 12a14 14 0 0 1-2.5 3.3M6.3 7.6A13 13 0 0 0 3 12a9.6 9.6 0 0 0 12.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Anonim</span><span>9 dec., 11:05</span><span>niciun răspuns</span><span>1 vrea să știe</span></p></li></ul>
+      <ul class="rows" data-in="professor"><li><a href="DS-p43-question.html">Cum pornim baza de date în Docker la laboratorul 5?</a><p class="facts"><span>Teme și laborator</span><span>Ioana Radu · anonim pentru colegi</span><span>acum 10 minute</span><span>3 răspunsuri</span><span>3 vor să știe</span><span class=ok><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Răspuns validat</span></p></li><li><a href="DS-p43-question.html">Se poate prezenta proiectul și în altă săptămână?</a><p class="facts"><span>Proiect</span><span>Mihai Ionescu</span><span>ieri, 18:42</span><span>2 răspunsuri</span><span>6 vor să știe</span><span class=ok><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Răspuns validat</span></p></li><li><a href="DS-p43-question.html">Ce capitole intră la examen?</a><p class="facts"><span>Examen</span><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10 6.2A9 9 0 0 1 21 12a14 14 0 0 1-2.5 3.3M6.3 7.6A13 13 0 0 0 3 12a9.6 9.6 0 0 0 12.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Anonim</span><span>9 dec., 11:05</span><span>niciun răspuns</span><span>1 vrea să știe</span></p></li></ul>
+      <ul class="rows" data-in="long"><li><a href="DS-p43-question.html">De ce primesc „ECONNREFUSED 127.0.0.1:5432 dupa_docker_compose_up_fara_wait_pe_un_calculator_lent” când rulez testele de integrare imediat după ce am pornit containerele, deși la colegul meu merge de fiecare dată?</a><p class="facts"><span>Teme și laborator</span><span>Alexandra-Maria Constantinescu-Popovici Wolfeschlegelsteinhausenbergerdorff</span><span>8 dec., 09:12</span><span>14 răspunsuri</span><span>27 vor să știe</span><span class=ok><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Răspuns validat</span></p></li><li><a href="DS-p43-question.html">Cum pornim baza de date în Docker la laboratorul 5?</a><p class="facts"><span>Teme și laborator</span><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10 6.2A9 9 0 0 1 21 12a14 14 0 0 1-2.5 3.3M6.3 7.6A13 13 0 0 0 3 12a9.6 9.6 0 0 0 12.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Anonim</span><span>acum 10 minute</span><span>3 răspunsuri</span><span>3 vor să știe</span><span class=ok><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Răspuns validat</span></p></li><li><a href="DS-p43-question.html">Se poate prezenta proiectul și în altă săptămână?</a><p class="facts"><span>Proiect</span><span>Mihai Ionescu</span><span>ieri, 18:42</span><span>2 răspunsuri</span><span>6 vor să știe</span><span class=ok><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Răspuns validat</span></p></li><li><a href="DS-p43-question.html">Ce capitole intră la examen?</a><p class="facts"><span>Examen</span><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10 6.2A9 9 0 0 1 21 12a14 14 0 0 1-2.5 3.3M6.3 7.6A13 13 0 0 0 3 12a9.6 9.6 0 0 0 12.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Anonim</span><span>9 dec., 11:05</span><span>niciun răspuns</span><span>1 vrea să știe</span></p></li><li><a href="DS-p43-question.html">De ce primesc „ECONNREFUSED 127.0.0.1:5432 dupa_docker_compose_up_fara_wait_pe_un_calculator_lent” când rulez testele de integrare imediat după ce am pornit containerele, deși la colegul meu merge de fiecare dată?</a><p class="facts"><span>Teme și laborator</span><span>Alexandra-Maria Constantinescu-Popovici Wolfeschlegelsteinhausenbergerdorff</span><span>8 dec., 09:12</span><span>14 răspunsuri</span><span>27 vor să știe</span><span class=ok><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Răspuns validat</span></p></li><li><a href="DS-p43-question.html">Se poate prezenta proiectul și în altă săptămână?</a><p class="facts"><span>Proiect</span><span>Mihai Ionescu</span><span>ieri, 18:42</span><span>2 răspunsuri</span><span>6 vor să știe</span><span class=ok><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Răspuns validat</span></p></li><li><a href="DS-p43-question.html">Ce capitole intră la examen?</a><p class="facts"><span>Examen</span><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10 6.2A9 9 0 0 1 21 12a14 14 0 0 1-2.5 3.3M6.3 7.6A13 13 0 0 0 3 12a9.6 9.6 0 0 0 12.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Anonim</span><span>9 dec., 11:05</span><span>niciun răspuns</span><span>1 vrea să știe</span></p></li><li><a href="DS-p43-question.html">Cum pornim baza de date în Docker la laboratorul 5?</a><p class="facts"><span>Teme și laborator</span><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10 6.2A9 9 0 0 1 21 12a14 14 0 0 1-2.5 3.3M6.3 7.6A13 13 0 0 0 3 12a9.6 9.6 0 0 0 12.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Anonim</span><span>acum 10 minute</span><span>3 răspunsuri</span><span>3 vor să știe</span><span class=ok><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Răspuns validat</span></p></li></ul>
+      <div class="empty" data-in="filtered"><p><strong>Nicio întrebare în Logistică.</strong></p><p class="muted">Alege alt folder sau pune tu prima întrebare.</p></div>
+      <div class="empty" data-in="empty"><p><strong>Nu există încă nicio întrebare.</strong></p><p class="muted">Întrebările puse la curs apar aici. Poți întreba și anonim.</p><a class="button" href="DS-p43-ask.html">Pune o întrebare</a></div>
+    </div>
+    <div role="status" aria-label="Se încarcă întrebările" data-in="loading"><span class="skeleton sk-title"></span><span class="skeleton sk-row"></span><span class="skeleton sk-row"></span><span class="skeleton sk-row"></span></div>
+  </main>
+
+<script>
+  // Mock only: switches theme and state.
+  (function () {
+    var root = document.documentElement;
+    var theme = document.getElementById('mock-theme');
+    var state = document.getElementById('mock-state');
+    function setTheme(value) {
+      if (value === 'light' || value === 'dark') root.setAttribute('data-theme', value);
+      else root.removeAttribute('data-theme');
+      theme.value = value === 'light' || value === 'dark' ? value : 'system';
+    }
+    function setState(value) {
+      state.value = value;
+      document.querySelectorAll('[data-in]').forEach(function (el) {
+        el.hidden = el.getAttribute('data-in').split(' ').indexOf(value) < 0;
+      });
+      document.querySelectorAll('[data-invalid-in]').forEach(function (el) {
+        if (el.getAttribute('data-invalid-in').split(' ').indexOf(value) >= 0) el.setAttribute('aria-invalid', 'true');
+        else el.removeAttribute('aria-invalid');
+      });
+      document.querySelectorAll('form input, form textarea, form select, form button').forEach(function (el) {
+        el.disabled = value === 'sending';
+      });
+    }
+    var params = new URLSearchParams(location.search);
+    setTheme(params.get('theme') || 'system');
+    setState(params.get('state') || 'default');
+    theme.addEventListener('change', function () { setTheme(theme.value); });
+    state.addEventListener('change', function () { setState(state.value); });
+    document.addEventListener('submit', function (e) { e.preventDefault(); });
+  })();
+</script>
+</body>
+</html>
