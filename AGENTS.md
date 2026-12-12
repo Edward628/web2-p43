@@ -83,7 +83,7 @@ P43 from the Web Avansat project catalog: a course Q&A platform plus a live offi
 hours queue, for one real course at ULBS. Students, assistants, the professor and an
 admin use it. It must run on a public HTTPS URL. Today: the deploy skeleton (health,
 login, sessions, sign-up from an invite link, courses with members and folders, the smoke test) and the
-start of the Q&A (questions, answers, validated answers, with their pages). Live on Render since
+start of the Q&A (questions, answers, comments, votes, with their pages). Live on Render since
 2026-12-11; what is live now: docs/REQUIREMENTS.md.
 
 ## 2. Stack and commands
