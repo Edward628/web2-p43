@@ -129,6 +129,8 @@ focus ring ≥ 3.4:1, in both themes.
 | text-md | font-sans | 16 / 24 px | 400 (buttons 600) | body, inputs, buttons |
 | text-lg | font-sans | 20 / 28 px | 600 | section titles |
 | text-xl | font-sans | 28 / 36 px | 600 | the one h1 |
+| font-mono | ui-monospace, SFMono-Regular, Menlo, Consolas, monospace | — | — | code |
+| text-code | font-mono | 14 / 20 px | 400 | code in posts, inline and blocks |
 
 ### Spacing
 | Token | Value |

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DS-p43-ask · Pune o întrebare · machetă</title>
 <!--
-  Mock for DS-p43-ask (status: draft). Tokens: docs/design/DESIGN.md.
+  Mock for DS-p43-ask (status: approved). Tokens: docs/design/DESIGN.md.
   The form for a new question; the same page edits an own question (state edit, PR 9). Nothing is preselected for the folder and the anonymity level. Staff have no level (D-013).
   Mock controls (above the screen, not part of it): theme and state.
   The same can be set in the URL: ?theme=light|dark|system&state=default|staff|missing|sending|unreachable|long|edit
@@ -33,8 +33,8 @@
     --text-md: 400 16px/24px var(--font-sans);
     --text-lg: 600 20px/28px var(--font-sans);
     --text-xl: 600 28px/36px var(--font-sans);
-    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;  /* new token, to approve */
-    --text-code: 400 14px/20px var(--font-mono);                              /* new token, to approve */
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --text-code: 400 14px/20px var(--font-mono);
     --weight-semibold: 600;  /* text-md buttons and strong text (600) */
 
     --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
@@ -329,13 +329,13 @@ Trebuie să mai aștept ceva?</textarea>
         <p class="muted">Poți folosi markdown: **îngroșat**, `cod`, liste. Pentru mai multe linii de cod, pune ``` pe linia dinainte și pe cea de după.</p></div>
       <div data-in="default missing unreachable long"><fieldset class="field"><legend>Cine îți vede numele?</legend>
         <label class="choice"><input type="radio" name="a" value="public" required><span><b>Public</b><span>Toți membrii cursului îți văd numele.</span></span></label>
-        <label class="choice"><input type="radio" name="a" value="classmates" required><span><b>Anonim pentru colegi</b><span>Colegii nu îți văd numele. Staff-ul cursului îl vede.</span></span></label>
+        <label class="choice"><input type="radio" name="a" value="classmates" required><span><b>Anonim pentru colegi</b><span>Colegii nu îți văd numele. Profesorul și asistenții îl văd.</span></span></label>
         <label class="choice"><input type="radio" name="a" value="staff" required><span><b>Anonim și pentru profesor</b><span>Nimeni nu îți vede numele în aplicație, nici profesorul.</span></span></label>
         <p class="field-error" data-in="missing">Alege cine îți vede numele.</p>
         <p class="muted">Nu scrie în text ceva după care poți fi recunoscut.</p></fieldset></div>
       <div data-in="sending edit"><fieldset class="field"><legend>Cine îți vede numele?</legend>
         <label class="choice"><input type="radio" name="b" value="public" required><span><b>Public</b><span>Toți membrii cursului îți văd numele.</span></span></label>
-        <label class="choice"><input type="radio" name="b" value="classmates" checked required><span><b>Anonim pentru colegi</b><span>Colegii nu îți văd numele. Staff-ul cursului îl vede.</span></span></label>
+        <label class="choice"><input type="radio" name="b" value="classmates" checked required><span><b>Anonim pentru colegi</b><span>Colegii nu îți văd numele. Profesorul și asistenții îl văd.</span></span></label>
         <label class="choice"><input type="radio" name="b" value="staff" required><span><b>Anonim și pentru profesor</b><span>Nimeni nu îți vede numele în aplicație, nici profesorul.</span></span></label>
         <p class="muted">Nu scrie în text ceva după care poți fi recunoscut.</p></fieldset></div>
       <p class="note" data-in="staff">Postezi ca profesor, cu numele tău. Doar studenții pot posta anonim.</p>
