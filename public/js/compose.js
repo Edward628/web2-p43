@@ -1,4 +1,4 @@
-// What the forms for a new post share: the checks before sending, and sending.
+// What the forms for a new or edited post share: the checks before sending, and sending.
 // The server checks everything again.
 import { postJson } from './api.js';
 import { formatCount } from './format.js';
@@ -37,18 +37,20 @@ function setBusy(form, submit, busy, label) {
   submit.textContent = label;
 }
 
-// Sends a new post. Resolves to the server's answer; or to null, after showing
+// Sends a new post, or with PUT an edited one. Resolves to the server's answer
+// ({} for an edit, which has none); or to null, after showing
 // the form's .not-sent alert (or, for a lost session, the login page), with the
 // text kept.
-export async function sendPost(form, path, body) {
+export async function sendPost(form, path, body, method = 'POST') {
   const submit = form.querySelector('[type=submit]');
   const notSent = form.querySelector('.not-sent');
   const label = submit.textContent;
   notSent.hidden = true;
   setBusy(form, submit, true, 'Se trimite…');
-  const res = await postJson(path, body);
+  const res = await postJson(path, body, method);
   const created = res?.status === 201 ? await res.json().catch(() => null) : null;
   setBusy(form, submit, false, label);
+  if (res?.status === 204) return {};
   if (created) return created;
   if (res?.status === 401) {
     location.assign('/login.html'); // not replace: Back returns to the text

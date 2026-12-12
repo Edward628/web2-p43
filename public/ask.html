@@ -25,14 +25,14 @@
     </div>
     <button class="button-secondary" id="retry" type="button" hidden>Încearcă din nou</button>
     <div class="empty" id="not-found" hidden>
-      <h1>Nu găsim cursul</h1>
+      <h1 id="not-found-title">Nu găsim cursul</h1>
       <p class="help">Linkul e greșit sau nu ești membru la acest curs.</p>
       <a class="button" href="/">Vezi cursurile tale</a>
     </div>
 
     <div id="ready" hidden>
       <a class="back" id="back"></a>
-      <div class="head"><h1>Pune o întrebare</h1></div>
+      <div class="head"><h1 id="heading">Pune o întrebare</h1></div>
       <!-- novalidate: the script shows every missing field at once. -->
       <form id="form" novalidate>
         <div class="alert not-sent" role="alert" hidden>
@@ -40,7 +40,7 @@
             <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
             <path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
           </svg>
-          <p><strong>Serverul nu răspunde acum.</strong> <span>Întrebarea nu s-a trimis. Textul tău a rămas aici; încearcă din nou.</span></p>
+          <p><strong>Serverul nu răspunde acum.</strong> <span id="not-sent-text">Întrebarea nu s-a trimis. Textul tău a rămas aici; încearcă din nou.</span></p>
         </div>
         <div class="field">
           <label for="title">Titlu</label>
@@ -70,6 +70,7 @@
           <p class="help" id="anonymity-help">Nu scrie în text ceva după care poți fi recunoscut.</p>
         </fieldset>
         <p class="note" id="staff-note" hidden>Postezi ca <span id="staff-role"></span>, cu numele tău. Doar studenții pot posta anonim.</p>
+        <p class="note" id="edit-note" hidden>Cine a citit deja întrebarea poate să țină minte numele tău, chiar dacă alegi acum un nivel mai anonim.</p>
         <div class="actions">
           <button class="button" id="submit" type="submit">Trimite întrebarea</button>
           <a class="button-secondary" id="cancel">Renunță</a>

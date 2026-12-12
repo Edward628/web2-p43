@@ -1,5 +1,6 @@
-// DS-p43-ask: a new question, with POST /api/courses/:id/questions (C-001).
-// Nothing is preselected for the folder or the anonymity level; staff have no
+// DS-p43-ask: a new question, with POST /api/courses/:id/questions (C-001), or
+// with ?question=<id> editing my own one, with PUT …/questions/:id. Nothing is
+// preselected for a new question's folder and anonymity level; staff have no
 // level (D-013). Once sent → the question's page; else the text stays here.
 // Text is set with textContent only.
 import { courseUrl, idFromUrl, loadPage, questionUrl } from './page.js';
@@ -8,6 +9,10 @@ import { ROLE } from './format.js';
 import { textElement } from './posts.js';
 
 const courseId = idFromUrl('course');
+const questionId = idFromUrl('question'); // 0 for a new question
+const isNew = questionId === 0;
+const coursePath = `/api/courses/${courseId}`;
+const questionPath = `${coursePath}/questions/${questionId}`;
 const byId = (id) => document.getElementById(id);
 const form = byId('form');
 const title = byId('title');
@@ -19,7 +24,15 @@ const COPY = {
   missing: {
     title: 'Scrie un titlu.', folder: 'Alege un folder.', body: 'Scrie întrebarea.', anonymity: 'Alege cine îți vede numele.',
   },
+  edit: {
+    'not-found-title': 'Nu găsim întrebarea',
+    heading: 'Modifică întrebarea',
+    submit: 'Salvează modificările',
+    'not-sent-text': 'Modificările nu s-au salvat. Textul tău a rămas aici; încearcă din nou.',
+  },
 };
+
+let oldLevel; // of the question being edited
 
 function showForm({ course }) {
   byId('back').textContent = `← ${course.name}`;
@@ -35,6 +48,18 @@ function showForm({ course }) {
   byId('staff-role').textContent = ROLE[course.role];
 }
 
+function showQuestion(answer, { question }, { source }) {
+  showForm(answer);
+  byId('cancel').href = questionUrl(courseId, questionId);
+  title.value = question.title;
+  folder.value = question.folderId;
+  body.value = source;
+  oldLevel = question.anonymity;
+  form.elements.anonymity.value = oldLevel;
+  byId('staff-note').hidden = true; // an old question of theirs may be anonymous
+  byId('edit-note').hidden = anonymity.hidden;
+}
+
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const level = form.elements.anonymity.value; // '' when none is chosen
@@ -46,10 +71,21 @@ form.addEventListener('submit', async (event) => {
   });
   if (!valid) return;
 
-  const created = await sendPost(form, `/api/courses/${courseId}/questions`, {
-    title: title.value, folderId: Number(folder.value), body: body.value, anonymity: level || undefined,
-  });
-  if (created) location.replace(questionUrl(courseId, created.question.id)); // Back does not return to the sent form
+  // An unchanged level is not sent: this page may be older than the question, and
+  // must not bring back a name hidden since then.
+  const post = {
+    title: title.value, folderId: Number(folder.value), body: body.value, anonymity: level && level !== oldLevel ? level : undefined,
+  };
+  const sent = isNew
+    ? await sendPost(form, `${coursePath}/questions`, post)
+    : await sendPost(form, questionPath, post, 'PUT');
+  if (sent) location.replace(questionUrl(courseId, sent.question?.id ?? questionId)); // Back does not return to the sent form
 });
 
-loadPage([`/api/courses/${courseId}`], showForm);
+if (isNew) {
+  loadPage([coursePath], showForm);
+} else {
+  document.title = document.title.replace(byId('heading').textContent, COPY.edit.heading);
+  for (const [id, text] of Object.entries(COPY.edit)) byId(id).textContent = text;
+  loadPage([coursePath, questionPath, `${questionPath}/source`], showQuestion);
+}

@@ -40,6 +40,7 @@
         <div class="actions">
           <button class="button-secondary" id="vote" type="button"></button>
           <p class="help" id="votes"></p>
+          <a class="button-secondary" id="edit">Modifică</a>
         </div>
       </article>
 
@@ -93,7 +94,7 @@
       </section>
     </div>
 
-    <!-- One copy under each answer being commented on; the script gives the ids. -->
+    <!-- For a new comment or an edited one; inline-form.js makes the copies and gives the ids. -->
     <template id="comment-template">
       <form class="inline-form" novalidate>
         <div class="alert not-sent" role="alert" hidden>
@@ -121,6 +122,29 @@
         </div>
         <div class="actions">
           <button class="button" type="submit">Trimite comentariul</button>
+          <button class="button-secondary" type="button">Renunță</button>
+        </div>
+      </form>
+    </template>
+
+    <!-- For editing my answer. The level is a copy of #anonymity. -->
+    <template id="answer-template">
+      <form class="inline-form" novalidate>
+        <div class="alert not-sent" role="alert" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <p><strong>Serverul nu răspunde acum.</strong> <span>Comentariul nu s-a trimis. Textul tău a rămas aici; încearcă din nou.</span></p>
+        </div>
+        <div class="field">
+          <label>Răspunsul tău</label>
+          <textarea class="short" required></textarea>
+          <p class="field-error" hidden></p>
+        </div>
+        <div class="level-slot"></div>
+        <div class="actions">
+          <button class="button" type="submit">Salvează modificările</button>
           <button class="button-secondary" type="button">Renunță</button>
         </div>
       </form>

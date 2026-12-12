@@ -8,7 +8,7 @@ import { call } from './api.js';
 import { bodyError, sendPost, showErrors } from './compose.js';
 import { ROLE, formatCount } from './format.js';
 import { buildMarkdown } from './markdown.js';
-import { courseUrl, hideAlert, idFromUrl, loadPage, showAlert } from './page.js';
+import { courseUrl, editUrl, hideAlert, idFromUrl, loadPage, showAlert } from './page.js';
 import { byline, icon } from './posts.js';
 
 const questionId = idFromUrl('question');
@@ -56,7 +56,7 @@ function showAnswers({ answers }) {
   for (const answer of answers) {
     const known = cards.get(answer.id);
     if (known) known.update(answer);
-    else cards.set(answer.id, createAnswerCard(answer, { path: `${answersPath}/${answer.id}`, role, onComment }));
+    else cards.set(answer.id, createAnswerCard(answer, { path: `${answersPath}/${answer.id}`, role, onAnswer, onComment }));
   }
   const byStudents = answers.filter((answer) => answer.authorRole === 'student');
   const byStaff = answers.filter((answer) => answer.authorRole !== 'student');
@@ -73,7 +73,7 @@ function showComments({ comments }) {
   }
 }
 
-// After a post is sent: gets the list again and moves to the new post.
+// After a post is sent or edited: gets the list again and moves to that post.
 async function refresh(path, show, newId) {
   const res = await call(path);
   const list = res?.ok ? await res.json().catch(() => null) : null;
@@ -85,6 +85,7 @@ async function refresh(path, show, newId) {
   byId(newId)?.focus();
 }
 
+const onAnswer = (id) => refresh(answersPath, showAnswers, `answer-${id}`);
 const onComment = (id) => refresh(commentsPath, showComments, `comment-${id}`);
 
 function showQuestion({ course }, { question }, answers, comments, { voteCounts }) {
@@ -100,6 +101,9 @@ function showQuestion({ course }, { question }, answers, comments, { voteCounts 
   voteButton.hidden = question.mine;
   byId('votes').hidden = !question.mine || !vote.count;
   byId('votes').textContent = COPY.votes(vote.count);
+
+  byId('edit').hidden = !question.mine;
+  byId('edit').href = editUrl(course.id, question.id);
 
   role = course.role;
   const isStudent = role === 'student';
@@ -122,7 +126,7 @@ form.addEventListener('submit', async (event) => {
   const created = await sendPost(form, answersPath, { body: answerText.value, anonymity: level || undefined });
   if (!created) return;
   form.reset(); // the level too: it is chosen for each post (D-013)
-  refresh(answersPath, showAnswers, `answer-${created.answer.id}`);
+  onAnswer(created.answer.id);
 });
 
 loadPage([coursePath, questionPath, answersPath, commentsPath, `${coursePath}/vote-counts`], showQuestion);

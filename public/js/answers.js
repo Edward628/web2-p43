@@ -1,18 +1,19 @@
 // The answers of DS-p43-question with their comments: one card for each answer.
-// A card is updated in place, never rebuilt, so that a comment being written is
-// not lost when an answer is sent or validated.
+// Cards and comments are updated in place, never rebuilt, so that a text being
+// written is not lost when something else is sent or validated.
 import { call } from './api.js';
-import { sendPost, showErrors } from './compose.js';
+import { openForm } from './inline-form.js';
 import { buildMarkdown } from './markdown.js';
 import { hideAlert, showAlert } from './page.js';
 import { byline, textElement } from './posts.js';
 
 const COPY = {
   comment: 'Comentează',
+  edit: 'Modifică',
   validate: 'Marchează ca validat',
   unvalidate: 'Retrage validarea',
-  missing: { text: 'Scrie comentariul.', level: 'Alege cine îți vede numele.' },
   notValidated: ['Serverul nu răspunde acum.', 'Validarea nu s-a schimbat. Încearcă din nou.'],
+  notOpened: ['Serverul nu răspunde acum.', 'Nu am putut deschide răspunsul tău. Încearcă din nou.'],
 };
 
 function secondaryButton(text) {
@@ -21,39 +22,77 @@ function secondaryButton(text) {
   return button;
 }
 
-function commentItem(comment) {
+// path: the comment in the API.
+function createCommentItem(comment, { path, role, onComment }) {
   const item = document.createElement('li');
   item.id = `comment-${comment.id}`;
   item.tabIndex = -1; // takes the focus after it is sent
-  item.append(byline(comment), textElement('p', comment.body));
-  return item;
+  const text = textElement('p', '');
+  item.append(byline(comment), text);
+  let current;
+  function update(latest) {
+    current = latest;
+    item.firstElementChild.replaceWith(byline(latest));
+    text.textContent = latest.body;
+  }
+  update(comment);
+
+  if (comment.mine) {
+    const editButton = secondaryButton(COPY.edit);
+    const actions = textElement('div', '', 'actions');
+    actions.append(editButton);
+    item.append(actions);
+    const showText = (shown) => { text.hidden = actions.hidden = !shown; };
+    editButton.addEventListener('click', () => {
+      const { form, focus } = openForm({
+        template: 'comment-template',
+        key: `comment-${comment.id}`,
+        path,
+        old: { text: current.body, level: current.anonymity },
+        asksLevel: role === 'student',
+        onSent: () => { showText(true); onComment(comment.id); },
+        onCancel: () => { showText(true); editButton.focus(); },
+      });
+      showText(false);
+      item.append(form);
+      focus();
+    });
+  }
+  return { item, update };
 }
 
-// path: the answer in the API. role: the viewer's, in the course. onComment(id)
-// runs after a comment is sent.
-export function createAnswerCard(answer, { path, role, onComment }) {
+// path: the answer in the API. role: the viewer's, in the course. onAnswer(id)
+// runs after the answer is edited, onComment(id) after a comment is sent or edited.
+export function createAnswerCard(answer, { path, role, onAnswer, onComment }) {
   const card = textElement('article', '', answer.authorRole === 'student' ? 'post' : 'post post-staff');
   card.id = `answer-${answer.id}`;
   card.tabIndex = -1; // takes the focus after it is sent
   const body = textElement('div', '', 'md');
-  body.append(...buildMarkdown(answer.body));
   const comments = textElement('ul', '', 'comments');
   const actions = textElement('div', '', 'actions');
   const commentButton = secondaryButton(COPY.comment);
+  const editButton = answer.mine ? secondaryButton(COPY.edit) : null;
   const validateButton = role === 'professor' ? secondaryButton('') : null;
-  actions.append(commentButton, ...(validateButton ? [validateButton] : []));
+  actions.append(...[commentButton, editButton, validateButton].filter(Boolean));
   card.append(byline(answer), body, comments, actions);
 
-  let validated;
+  let current;
   function update(latest) {
-    validated = latest.validated;
+    current = latest;
     card.firstElementChild.replaceWith(byline(latest));
-    if (validateButton) validateButton.textContent = validated ? COPY.unvalidate : COPY.validate;
+    body.replaceChildren(...buildMarkdown(latest.body));
+    if (validateButton) validateButton.textContent = latest.validated ? COPY.unvalidate : COPY.validate;
   }
   update(answer);
 
+  const items = new Map(); // comment id → its item
   function setComments(list) {
-    comments.replaceChildren(...list.map(commentItem));
+    for (const comment of list) {
+      const known = items.get(comment.id);
+      if (known) known.update(comment);
+      else items.set(comment.id, createCommentItem(comment, { path: `${path}/comments/${comment.id}`, role, onComment }));
+    }
+    comments.replaceChildren(...list.map(({ id }) => items.get(id).item));
     comments.hidden = !list.length;
   }
   setComments([]);
@@ -61,50 +100,53 @@ export function createAnswerCard(answer, { path, role, onComment }) {
   validateButton?.addEventListener('click', async () => {
     validateButton.disabled = true;
     hideAlert();
+    const { validated } = current;
     const res = await call(`${path}/validation`, { method: validated ? 'DELETE' : 'PUT' });
     validateButton.disabled = false;
     if (res?.status === 401) location.replace('/login.html');
-    else if (res?.ok) update({ ...answer, validated: !validated });
+    else if (res?.ok) update({ ...current, validated: !validated });
     else showAlert(COPY.notValidated);
     validateButton.focus({ preventScroll: true }); // it lost the focus while disabled
   });
 
   commentButton.addEventListener('click', () => {
-    const form = document.getElementById('comment-template').content.cloneNode(true).firstElementChild;
-    const text = form.querySelector('textarea');
-    const level = form.querySelector('select');
-    for (const [field, id] of [[text, `text-${answer.id}`], [level, `level-${answer.id}`]]) {
-      field.id = id;
-      field.parentElement.querySelector('label').htmlFor = id;
-      field.parentElement.querySelector('.field-error').id = `${id}-error`;
-      field.setAttribute('aria-describedby', `${id}-error`);
-    }
-    const isStudent = role === 'student';
-    level.parentElement.hidden = !isStudent;
-
-    function close() {
-      form.remove();
-      commentButton.hidden = false;
-    }
-    form.querySelector('[type=button]').addEventListener('click', () => {
-      close();
-      commentButton.focus();
-    });
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const valid = showErrors({
-        [text.id]: text.value.trim() ? null : COPY.missing.text,
-        [level.id]: level.value || !isStudent ? null : COPY.missing.level,
-      });
-      if (!valid) return;
-      const created = await sendPost(form, `${path}/comments`, { body: text.value, anonymity: level.value || undefined });
-      if (!created) return;
-      close();
-      onComment(created.comment.id);
+    const { form, focus } = openForm({
+      template: 'comment-template',
+      key: `${answer.id}`,
+      path: `${path}/comments`,
+      asksLevel: role === 'student',
+      onSent: (created) => { commentButton.hidden = false; onComment(created.comment.id); },
+      onCancel: () => { commentButton.hidden = false; commentButton.focus(); },
     });
     commentButton.hidden = true;
     card.append(form);
-    text.focus();
+    focus();
+  });
+
+  editButton?.addEventListener('click', async () => {
+    editButton.disabled = true;
+    hideAlert();
+    const res = await call(`${path}/source`);
+    const found = res?.ok ? await res.json().catch(() => null) : null;
+    editButton.disabled = false;
+    if (res?.status === 401) return location.replace('/login.html');
+    if (!found) {
+      showAlert(COPY.notOpened);
+      return editButton.focus({ preventScroll: true });
+    }
+    const showText = (shown) => { body.hidden = actions.hidden = !shown; };
+    const { form, focus } = openForm({
+      template: 'answer-template',
+      key: `answer-${answer.id}`,
+      path,
+      old: { text: found.source, level: current.anonymity },
+      asksLevel: role === 'student' && answer.authorRole === 'student',
+      onSent: () => { showText(true); onAnswer(answer.id); },
+      onCancel: () => { showText(true); editButton.focus(); },
+    });
+    showText(false);
+    body.after(form);
+    focus();
   });
 
   return { card, update, setComments };
