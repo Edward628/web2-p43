@@ -94,6 +94,20 @@ const validationCases = () => Object.entries(questions).flatMap(([level, id]) =>
 
 const voteCases = () => [...Object.values(questions), ...BAD_IDS].map((id) => ({ path: inCourse(`/questions/${id}/vote`) }));
 
+// Edits of other people's posts, good and malformed, at each level.
+const editCases = (suffix, body) => () => Object.keys(AUTHORS).flatMap((level) => {
+  const ids = { question: questions[level], answer: answers[level], comment: comments[level] };
+  const path = inCourse(suffix.replace(/:(\w+)/g, (_, kind) => ids[kind]));
+  return [
+    ...badBodies(path), { path, body: { ...body(), anonymity: level } }, { path, body: body() },
+    ...BAD_IDS.map((id) => ({ path: path.replace(/\d+$/, id), body: body() })),
+  ];
+});
+const sourceCases = (suffix) => () => Object.keys(AUTHORS).flatMap((level) => (
+  [`/questions/${questions[level]}${suffix(answers[level])}/source`, ...BAD_IDS.map((id) => `/questions/${id}${suffix(id)}/source`)]
+    .map((path) => ({ path: inCourse(path) }))
+));
+
 // Every route → the requests to make. A request with `freshLogin` gets its own
 // session, because it ends or replaces the one it is sent with.
 const CASES = {
@@ -148,6 +162,12 @@ const CASES = {
     }),
     ...BAD_IDS.map((id) => ({ path: inCourse(`/questions/${questions.public}/answers/${id}/comments`), body: { body: 'B', anonymity: 'public' } })),
   ],
+  'PUT /api/courses/:courseId/questions/:questionId': editCases('/questions/:question', () => ({ title: 'T', body: 'B', folderId })),
+  'PUT /api/courses/:courseId/questions/:questionId/answers/:answerId': editCases('/questions/:question/answers/:answer', () => ({ body: 'B' })),
+  'PUT /api/courses/:courseId/questions/:questionId/answers/:answerId/comments/:commentId':
+    editCases('/questions/:question/answers/:answer/comments/:comment', () => ({ body: 'B' })),
+  'GET /api/courses/:courseId/questions/:questionId/source': sourceCases(() => ''),
+  'GET /api/courses/:courseId/questions/:questionId/answers/:answerId/source': sourceCases((id) => `/answers/${id}`),
   'GET /api/courses/:courseId/vote-counts': () => [{ path: inCourse('/vote-counts') }],
   'PUT /api/courses/:courseId/questions/:questionId/vote': voteCases,
   'DELETE /api/courses/:courseId/questions/:questionId/vote': voteCases,
