@@ -115,6 +115,7 @@ dacă o rută nouă nu are un caz în test sau lipsește din lista aceasta.
 - `PUT /api/courses/:courseId/questions/:questionId/answers/:answerId`
 - `PUT /api/courses/:courseId/questions/:questionId/answers/:answerId/comments/:commentId`
 - `GET /api/courses/:courseId/questions/:questionId/source`
+- `POST /api/courses/:courseId/questions/similar`
 - `GET /api/courses/:courseId/questions/:questionId/answers/:answerId/source`
 
 Paginile din `public/` sunt fișiere statice, la fel pentru toți, fără date din baza de date.
