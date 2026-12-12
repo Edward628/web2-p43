@@ -10,6 +10,7 @@ import { loadUser } from './auth/require-role.js';
 import { requireMember } from './auth/require-member.js';
 import { healthRouter } from './routes/health.js';
 import { authRouter, SESSION_COOKIE, SESSION_COOKIE_OPTIONS } from './routes/auth.js';
+import { registerRouter } from './routes/register.js';
 import { coursesRouter } from './routes/courses.js';
 
 const PgStore = connectPgSimple(session);
@@ -50,6 +51,7 @@ export function createApp(config) {
   );
   app.use(loadUser(pool));
   app.use(authRouter(pool));
+  app.use(registerRouter(pool));
   app.use('/api/courses/:courseId', requireMember(pool));
   app.use(coursesRouter(pool));
 

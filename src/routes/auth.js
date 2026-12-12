@@ -14,6 +14,16 @@ export const SESSION_COOKIE_OPTIONS = {
 // Verified when the email is unknown, so both failures take about the same time.
 const dummyHash = hashPassword('not-a-real-password');
 
+// Signs the user in and answers with them. A new session id every time (no
+// session fixation).
+export function startSession(req, res, next, status, row) {
+  req.session.regenerate((err) => {
+    if (err) return next(err);
+    req.session.userId = row.id;
+    res.status(status).json({ user: toPublicUser(row) });
+  });
+}
+
 export function authRouter(pool) {
   const router = Router();
 
@@ -38,12 +48,7 @@ export function authRouter(pool) {
         await recordLoginFailure(pool, key, req.ip);
         return res.status(401).json({ error: 'invalid_credentials' });
       }
-      // A new session id on login (no session fixation).
-      req.session.regenerate((err) => {
-        if (err) return next(err);
-        req.session.userId = row.id;
-        res.json({ user: toPublicUser(row) });
-      });
+      startSession(req, res, next, 200, row);
     } catch (err) {
       next(err);
     }
