@@ -46,13 +46,13 @@ Platformă de întrebări și răspunsuri per curs, cu răspunsuri validate de p
 ## Variabilele mele
 | Variabilă | Valoare | Unde se decide |
 |---|---|---|
-| Cursul real și profesorul | încă nestabilit | Q-001 |
-| Regula de prioritate din coadă | încă nestabilită (negociată cu profesorul) | Q-003 |
+| Cursul real și profesorul | Ingineria sistemelor de programare, prof. Alex Dorobantiu (ULBS); consultații miercuri și joi, 9:00–13:00, fizic și online | D-009 |
+| Regula de prioritate din coadă | parțial, de la profesor: întrebările scurte trec în față, fără să-i întârzie pe cei din urmă; detaliile sunt încă deschise | Q-003 |
 | Pragul de similaritate | se calibrează pe întrebările din pilot | Q-005 |
-| SLA-ul de răspuns | încă nestabilit | Q-004 |
+| SLA-ul de răspuns | încă nestabilit (profesorul: „Depinde de intrebare”) | Q-004 |
 
 ## Input uman
-- INTERVIEW.md: 5 colegi (2026-12-07 – 2026-12-10). Interviul cu profesorul urmează.
+- INTERVIEW.md: 5 colegi (2026-12-07 – 2026-12-10) și profesorul (2026-12-11), care a acceptat pilotul pe cursul lui (D-009). Feedback-ul după demo urmează.
 - PILOT.md: va fi creat la pornirea pilotului.
 
 ## Stack

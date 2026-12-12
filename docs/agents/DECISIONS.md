@@ -18,6 +18,10 @@
 - D-009 · Pilot course: Ingineria sistemelor de programare, office hours Wed and Thu 9–13
 - D-010 · An anonymous post never reveals its author to the roles it is hidden from
 - D-011 · DATABASE_URL on Render is Neon's direct connection string, with sslmode=verify-full
+- D-012 · Classmates join the pilot course by invite link
+- D-013 · Every question, answer and comment by a student has an anonymity level; staff posts are always named
+- D-014 · Test accounts live only in a separate test course
+- D-015 · Markdown reaches the page as a tree of allowed elements, never as HTML
 
 ---
 
@@ -130,3 +134,45 @@
 - **Rejected:** the pooled string (migrations take a session lock); a second URL just for migrations (one more variable, not needed at this scale); relying only on `sslmode` in the URL (one copy mistake breaks the deploy).
 - **Evidence:** https://neon.com/docs/connect/connection-pooling; https://neon.com/docs/connect/connect-securely; docs/DEPLOY.md; src/db.js (`connectionOptions`); scripts/migrate.js; test/db-tls.test.js
 - **Source:** user, from the Part 3 plan; the TLS rule added after the first deploy failed · confidence high
+- **Confirmed:** 2026-12-12
+
+## D-012 · Classmates join the pilot course by invite link
+- **Status:** approved
+- **Date:** 2026-12-12
+- **Rule:** An account is created only from an invite link made by the owner with a script, which also creates the pilot course and its folders. An invite belongs to one course and one role, has an expiry and a maximum number of uses, and can be revoked. The role comes from the invite, never from the request. The token is random (256 bits), only its hash is stored, and it travels after `#` in the link, so it never reaches the server logs. Staff get a separate single-use link. The classmates' link is sent only once answers work (PR 7 of the pilot plan).
+- **Why:** One tap from WhatsApp or Classroom, and it cannot be guessed. There is no email provider yet. The link waits for answers because A.P. would quit without them: „As renunta daca proful nu raspunde” (INTERVIEW.md, A.P. 13).
+- **Rejected:** a join code (short, so guessable; it needs its own rate limit while a classroom can share one IP); an admin page for the pilot (more screens, delays the start; its own plan later).
+- **Evidence:** INTERVIEW.md, A.P. 13; not built yet
+- **Source:** user, pilot Q&A plan (B1, B7) · confidence high
+- **Confirmed:** 2026-12-12
+- **Owner note:** A link does not prove who someone is or that their email is real. Anyone it is forwarded to can join until it expires, is used up or is revoked.
+
+## D-013 · Every question, answer and comment by a student has an anonymity level; staff posts are always named
+- **Status:** approved
+- **Date:** 2026-12-12
+- **Rule:** Questions, answers and comments carry one of the three levels, chosen each time by the student (nothing preselected). Public: every member sees the author. Anonymous to classmates: only staff (assistants and the professor) see the author. Anonymous to the professor too: no one sees the author (D-010). Authors always recognise their own posts. Staff cannot post anonymously. One place on the server decides who sees an author, and an unknown level counts as hidden. No course response contains a user's id or email. The join page tells classmates that the app never reveals an anonymous author, but that the database stores it and the project's owner has access to the database.
+- **Why:** The twist covers anonymous answers, not only questions. Without a level on comments, an anonymous asker could not reply without showing their name. With one professor, an anonymous staff post would already name the person.
+- **Rejected:** a level on questions only; anonymous staff posts; keeping quiet about the owner's database access.
+- **Evidence:** README.md (Twist); CONTEXT.md (Staff, Anonymity level); INTERVIEW.md, S.M. 6, P.F. 6, A.P. 6; not built yet
+- **Source:** user, pilot Q&A plan (B2, B3, B4, B9) · confidence high
+- **Confirmed:** 2026-12-12
+
+## D-014 · Test accounts live only in a separate test course
+- **Status:** approved
+- **Date:** 2026-12-12
+- **Rule:** The seeded test accounts and the test course are marked `is_test`. Test accounts are members of the test course only, never of the pilot course. The seed writes only `is_test` rows, and stops without writing anything if a test email belongs to a real account.
+- **Why:** The test passwords may be given to evaluators; in the pilot course, the test professor would see classmates' names. The seed runs at every start on Render, next to real pilot data.
+- **Rejected:** test accounts in the pilot course.
+- **Evidence:** docs/DEPLOY.md (the seed is in the start command); not built yet
+- **Source:** user, pilot Q&A plan (B6); the user confirmed that live held only the 4 seeded accounts on 2026-12-12 · confidence high
+- **Confirmed:** 2026-12-12
+
+## D-015 · Markdown reaches the page as a tree of allowed elements, never as HTML
+- **Status:** approved
+- **Date:** 2026-12-12
+- **Rule:** The database keeps the markdown source. The server parses it (`mdast-util-from-markdown`) into a small tree of allowed elements, and the page builds it with `createElement` and `textContent`. Raw HTML is shown as plain text, links work only with http, https and mailto, and images become links.
+- **Why:** With no HTML anywhere, a post cannot inject a script; the CSP and the "no innerHTML" test stay as they are. An external image would also tell its server who read the post.
+- **Rejected:** `markdown-it` with `sanitize-html` (needs `innerHTML` in the page, so a weaker test).
+- **Evidence:** test/pages.test.js (no innerHTML); not built yet
+- **Source:** user, pilot Q&A plan · confidence high
+- **Confirmed:** 2026-12-12

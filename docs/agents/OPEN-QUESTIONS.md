@@ -114,6 +114,7 @@
 - **Status:** open
 - **Blocks:** seeding the assistant role on the pilot course; what an assistant may do compared with the professor.
 - **Who answers:** the professor. In the interview: „Nu pot sa raspund la intrebare” (INTERVIEW.md, professor 2).
+- **Note (2026-12-12):** the user: the pilot starts with the professor only. An assistant, if there is one, sees authors like the professor does (D-013).
 
 ## Q-015 · Should the login page send a logged-in user to home?
 - **Status:** open
