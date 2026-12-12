@@ -24,7 +24,7 @@
 - Q-013 · Who gets the digest, given that the professor does not want summaries?
 - Q-014 · Who is staff on the pilot course besides the professor?
 - Q-015 · Should the login page send a logged-in user to home?
-- Q-016 · Does an answer stay validated after its author changes the text? · _investigating_
+- Q-016 · Does an answer stay validated after its author changes the text? · _answered_
 
 ---
 
@@ -124,8 +124,8 @@
 - **Recorded:** 2026-12-11, from the Part 3 plan (no mock showed it).
 
 ## Q-016 · Does an answer stay validated after its author changes the text?
-- **Status:** investigating
-- **Blocks:** nothing; PR 9 is built on the proposed answer (src/routes/answers.js).
+- **Status:** answered 2026-12-12
+- **Blocks:** nothing.
 - **Who answers:** user.
-- **Proposed answer:** no. A new text takes the validation back, because the professor validated the old text; changing only the anonymity level keeps it.
-- **Recorded:** 2026-12-12, while building PR 9 (neither the plan nor the mocks say).
+- **Answer:** no. A changed text loses the validation; changing only the anonymity level keeps it.
+- **Recorded as:** D-017

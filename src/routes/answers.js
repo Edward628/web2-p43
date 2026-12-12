@@ -93,7 +93,7 @@ export function answersRouter(pool) {
   });
 
   // The author edits their answer. Nothing says that it was edited, but a new
-  // text loses the validation, which was for the old one (Q-016).
+  // text loses the validation, which was for the old one (D-017).
   router.put(`${ANSWERS}/:answerId`, async (req, res, next) => {
     const { body, anonymity: level } = req.body ?? {};
     if (!isBody(body)) return res.status(400).json({ error: 'bad_request' });

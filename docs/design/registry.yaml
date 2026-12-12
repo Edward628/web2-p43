@@ -48,7 +48,7 @@ designs:
     code: public/ask.html, public/js/ask.js, public/js/compose.js, public/js/page.js, public/css/app.css
     screens: docs/design/screens/DS-p43-ask.{light,dark}.png, .{light,dark}.360.png
     states: [default, staff, missing, sending, unreachable, long, edit, edit-error, edit-staff, edit-not-found, loading, load-error, not-found]
-    note: edit-error, edit-staff and edit-not-found are built but not in the mock; loading, load-error and not-found are the ones of DS-p43-course
+    note: edit-error, edit-staff and edit-not-found are not in the mock, approved as built on 2026-12-12; loading, load-error and not-found are the ones of DS-p43-course
   - id: DS-p43-question
     kind: screen
     name: Întrebare (question, answers, comments, votes)
@@ -58,4 +58,4 @@ designs:
     screens: docs/design/screens/DS-p43-question.{light,dark}.png, .{light,dark}.360.png
     built-in: PR 6 (question), PR 7 (answers), PR 8 (comments, votes), PR 9 (edit)
     states: [default, mine, professor, not-validated, voted, not-voted, comment, comment-missing, comment-sending, comment-error, edit, edit-missing, edit-error, edit-not-opened, edit-comment, empty, missing, sending, error, long, loading, load-error, not-found]
-    note: edit-missing, edit-error, edit-not-opened and edit-comment are built but not in the mock; not-voted, comment-missing and comment-error are not in the mock, approved as built on 2026-12-12; not-validated and missing are not in the mock, approved as built on 2026-12-12
+    note: edit-missing, edit-error, edit-not-opened and edit-comment are not in the mock, approved as built on 2026-12-12; not-voted, comment-missing and comment-error are not in the mock, approved as built on 2026-12-12; not-validated and missing are not in the mock, approved as built on 2026-12-12

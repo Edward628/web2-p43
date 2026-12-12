@@ -201,7 +201,7 @@ test('the markdown source of a question or an answer is only for its author', as
   }
 });
 
-test('a new text takes the validation back; a new level alone does not (Q-016)', async () => {
+test('a new text takes the validation back; a new level alone does not (D-017)', async () => {
   const validated = async () => (await see('answer', 'ana')).validated;
   await send('PUT', `${paths.answer}/validation`, 'professor');
   assert.equal((await send('PUT', paths.answer, 'ana', { body: 'Text *vechi*', anonymity: 'anonymous_to_professor' })).status, 204);
