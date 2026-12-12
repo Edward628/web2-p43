@@ -6,9 +6,10 @@
 <title>DS-p43-home · Acasă · machetă</title>
 <!--
   Mock for DS-p43-home (status: draft). Tokens: docs/design/DESIGN.md.
-  Shows the display name, the role and a logout button, nothing else.
+  CHANGED for the pilot: adds the list of my courses; the role moves from the account to each course (D-006). Only an admin still sees "Rol: admin".
   Mock controls (above the screen, not part of it): theme and state.
-  The same can be set in the URL: ?theme=light|dark|system&state=default|long|loading|load-error|logout-error
+  The same can be set in the URL: ?theme=light|dark|system&state=default|long|empty|admin|loading|load-error|logout-error
+  data-in="a b" = shown only in states a and b (mock only). All names and posts are examples.
 -->
 <style>
   /* ---- Tokens (DESIGN.md). The only place with raw values. ---- */
@@ -32,6 +33,8 @@
     --text-md: 400 16px/24px var(--font-sans);
     --text-lg: 600 20px/28px var(--font-sans);
     --text-xl: 600 28px/36px var(--font-sans);
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;  /* new token, to approve */
+    --text-code: 400 14px/20px var(--font-mono);                              /* new token, to approve */
     --weight-semibold: 600;  /* text-md buttons and strong text (600) */
 
     --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
@@ -81,6 +84,7 @@
   @media (prefers-reduced-motion: reduce) {
     :root { --motion-fast: 0ms; --motion-normal: 0ms; }
   }
+
 
 
   /* ---- Screen ---- */
@@ -156,23 +160,103 @@
   .alert p { margin: 0; }
   .alert strong { color: var(--color-danger); font-weight: var(--weight-semibold); }
 
-  h1 {
-    margin: 0 0 var(--space-2);
-    font: var(--text-xl);
-    overflow-wrap: anywhere;
+
+  h1, h2, h3 { margin: 0; overflow-wrap: anywhere; }
+  h1 { font: var(--text-xl); }
+  h2 { font: var(--text-lg); }
+  a { color: var(--color-primary); }
+  a:hover { color: var(--color-primary-hover); }
+  .app-name a { display: inline-flex; align-items: center; min-height: var(--hit-target); color: var(--color-text); text-decoration: none; }
+  .app-name a:hover { color: var(--color-primary-hover); }
+  .muted { margin: 0; font: var(--text-sm); color: var(--color-text-muted); overflow-wrap: anywhere; }
+  .stack-gap > * + * { margin-top: var(--space-4); }
+  .back { display: inline-flex; align-items: center; min-height: var(--hit-target); font: var(--text-sm); }
+  .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-4); margin: 0 0 var(--space-6); }
+  .head > div { flex: 1 1 calc(var(--space-12) * 5); min-width: 0; }
+  .icon { flex: none; width: var(--space-4); height: var(--space-4); }
+
+  /* Buttons: .button is the login's; here it is as wide as its text. */
+  .button {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+    min-height: var(--hit-target); padding: var(--space-2) var(--space-4);
+    font: inherit; font-weight: var(--weight-semibold); text-decoration: none;
+    color: var(--color-on-primary); background: var(--color-primary);
+    border: 0; border-radius: var(--radius-md); cursor: pointer;
+    transition: background-color var(--motion-fast);
   }
-  .role {
-    margin: 0;
-    font: var(--text-sm);
-    color: var(--color-text-muted);
+  .button:hover:not(:disabled) { color: var(--color-on-primary); background: var(--color-primary-hover); }
+  .button:disabled, .button-secondary:disabled { cursor: progress; }
+  .button-secondary { gap: var(--space-2); text-decoration: none; }
+  .button-secondary[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+
+  /* Fields */
+  .field { margin: 0 0 var(--space-4); }
+  .field > label, .field legend { display: block; margin: 0 0 var(--space-1); padding: 0; font: var(--text-sm); color: var(--color-text-muted); }
+  .field input[type="text"], .field input[type="email"], .field input[type="password"], .field textarea, .field select {
+    display: block; width: 100%; min-height: var(--hit-target); padding: var(--space-2) var(--space-3);
+    font: inherit; color: var(--color-text); background: var(--color-bg);
+    border: thin solid var(--color-border); border-radius: var(--radius-sm);
   }
-  .skeleton {
-    display: block;
-    background: var(--color-surface);
-    border-radius: var(--radius-sm);
-  }
-  .skeleton-h1 { height: var(--space-8); width: calc(var(--space-12) * 6); max-width: 100%; margin: var(--space-1) 0 var(--space-3); }
-  .skeleton-role { height: var(--space-4); width: calc(var(--space-12) * 2); margin: var(--space-1) 0; }
+  .field textarea { min-height: calc(var(--space-12) * 4); resize: vertical; }
+  .field textarea.short { min-height: calc(var(--space-12) * 2); }
+  .field [aria-invalid="true"] { border-color: var(--color-danger); }
+  .field .muted { margin-top: var(--space-1); }
+  .field-error { margin: var(--space-1) 0 0; font: var(--text-sm); color: var(--color-danger); }
+  fieldset.field { border: 0; padding: 0; min-width: 0; }
+  .field > .choice { display: flex; margin: 0; font: var(--text-md); color: var(--color-text); gap: var(--space-3); padding: var(--space-3); border: thin solid var(--color-border); cursor: pointer; }
+  .choice:first-of-type { border-radius: var(--radius-md) var(--radius-md) 0 0; }
+  .choice:last-of-type { border-radius: 0 0 var(--radius-md) var(--radius-md); }
+  .choice + .choice { border-top: 0; }
+  .choice:has(input:checked) { background: var(--color-surface); }
+  .choice input { flex: none; width: var(--space-4); height: var(--space-4); margin: var(--space-1) 0 0; accent-color: var(--color-primary); }
+  .choice b { display: block; font-weight: var(--weight-semibold); }
+  .choice > span > span { display: block; font: var(--text-sm); color: var(--color-text-muted); }
+  .filter { display: flex; align-items: center; gap: var(--space-2); margin: 0; }
+  .filter > label { margin: 0; }
+  .filter select { width: auto; }
+
+  /* Lists: courses and questions */
+  .rows { list-style: none; margin: 0; padding: 0; border-top: thin solid var(--color-border); }
+  .rows li { border-bottom: thin solid var(--color-border); padding: var(--space-4) 0; }
+  .rows a { display: inline-block; font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
+  .rows .facts { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: var(--space-1) 0 0; font: var(--text-sm); color: var(--color-text-muted); }
+  .facts span { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
+  .facts .ok { color: var(--color-primary); font-weight: var(--weight-semibold); }
+  .empty { padding: var(--space-8) var(--space-4); text-align: center; background: var(--color-surface); border-radius: var(--radius-md); }
+  .empty > * + * { margin-top: var(--space-2); }
+  .empty .button { margin-top: var(--space-4); }
+
+  /* Posts */
+  .byline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin: 0; font: var(--text-sm); color: var(--color-text-muted); }
+  .byline b { color: var(--color-text); font-weight: var(--weight-semibold); overflow-wrap: anywhere; min-width: 0; }
+  .badge { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); border: thin solid var(--color-border); border-radius: var(--radius-sm); color: var(--color-text); }
+  .badge-ok { border-color: var(--color-primary); color: var(--color-primary); font-weight: var(--weight-semibold); }
+  .md { overflow-wrap: anywhere; }
+  .md > * { margin: var(--space-3) 0 0; }
+  .md ul, .md ol { padding-left: var(--space-6); }
+  .md code { font: var(--text-code); background: var(--color-surface); border-radius: var(--radius-sm); padding: 0 var(--space-1); }
+  .md pre { overflow-x: auto; padding: var(--space-3); background: var(--color-surface); border-radius: var(--radius-md); }
+  .md pre code { padding: 0; overflow-wrap: normal; }
+  .section { margin-top: var(--space-8); }
+  .post { margin-top: var(--space-4); padding: var(--space-4); border: thin solid var(--color-border); border-radius: var(--radius-md); }
+  .post-staff { background: var(--color-surface); border-color: transparent; box-shadow: var(--shadow-card); }
+  .post-staff .md pre, .post-staff .md code { background: var(--color-bg); }
+  .comments { list-style: none; margin: var(--space-4) 0 0; padding: 0 0 0 var(--space-4); }
+  .comments li { padding: var(--space-2) 0; border-top: thin solid var(--color-border); overflow-wrap: anywhere; }
+  .post .actions { margin-top: var(--space-3); }
+  .inline-form { margin-top: var(--space-4); }
+  .note { padding: var(--space-4); background: var(--color-surface); border-radius: var(--radius-md); font: var(--text-sm); }
+  .note p { margin: var(--space-1) 0 0; }
+  .page { min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: var(--space-12) var(--space-4); }
+  .panel { width: 100%; max-width: calc(var(--space-12) * 8); background: var(--color-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-card); padding: var(--space-8) var(--space-6); }
+  .panel .app-name { margin: 0 0 var(--space-2); font: var(--text-sm); color: var(--color-text-muted); }
+  .panel h1 { margin: 0 0 var(--space-6); }
+  .panel .button { width: 100%; margin-top: var(--space-2); }
+  .panel .note { margin: 0 0 var(--space-4); background: var(--color-bg); }
+  .skeleton + .skeleton { margin-top: var(--space-3); }
+  .sk-title { height: var(--space-8); width: 60%; }
+  .sk-row { height: var(--space-12); }
 
   /* ---- Mock controls (not part of the screen) ---- */
   .mock-bar {
@@ -208,6 +292,8 @@
       <select id="mock-state">
         <option value="default">Implicită</option>
         <option value="long">Nume lung</option>
+        <option value="empty">Niciun curs</option>
+        <option value="admin">Admin</option>
         <option value="loading">Se încarcă</option>
         <option value="load-error">Datele contului nu s-au încărcat</option>
         <option value="logout-error">Ieșirea din cont a eșuat</option>
@@ -215,107 +301,56 @@
   </div>
 
   <header class="topbar">
-    <p class="app-name">Q&amp;A de curs</p>
-    <button class="button-secondary" id="logout" type="button">Ieși din cont</button>
+    <p class="app-name"><a href="DS-p43-home.html">Q&amp;A de curs</a></p>
+    <button class="button-secondary" type="button">Ieși din cont</button>
   </header>
-
-  <main class="content" id="content">
-    <div class="alert" id="alert" role="alert" hidden>
-      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-        <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
-        <path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-      </svg>
-      <p><strong id="alert-title"></strong> <span id="alert-text"></span></p>
-    </div>
-
-    <!-- load-error only: GET /api/me failed (5xx or no network); reloads the page. -->
-    <button class="button-secondary" id="retry" type="button" hidden>Încearcă din nou</button>
-
-    <div id="user">
-      <h1 id="display-name"></h1>
-      <p class="role">Rol: <span id="role"></span></p>
-    </div>
-
-    <div id="loading" role="status" aria-label="Se încarcă datele contului" hidden>
-      <span class="skeleton skeleton-h1" aria-hidden="true"></span>
-      <span class="skeleton skeleton-role" aria-hidden="true"></span>
-    </div>
+  <main class="content">
+    <div class="alert" role="alert" data-in="load-error"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><p><strong>Serverul nu răspunde acum.</strong> <span>Dacă n-a fost folosit de ceva vreme, pornirea poate dura până la un minut. Încearcă din nou.</span></p></div>
+    <button class="button-secondary" type="button" data-in="load-error">Încearcă din nou</button>
+    <div class="alert" role="alert" data-in="logout-error"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><p><strong>Nu am putut ieși din cont.</strong> <span>Verifică conexiunea la internet și încearcă din nou.</span></p></div>
+    <h1 data-in="default empty logout-error">Ana Popescu</h1>
+    <h1 data-in="admin">Admin de test</h1>
+    <h1 data-in="long">Alexandra-Maria Constantinescu-Popovici Wolfeschlegelsteinhausenbergerdorff</h1>
+    <p class="muted" data-in="admin">Rol: admin</p>
+    <section class="section" data-in="default long empty admin logout-error">
+      <h2 style="margin-bottom: var(--space-3)">Cursurile tale</h2>
+      <ul class="rows" data-in="default logout-error"><li><a href="DS-p43-course.html">Ingineria sistemelor de programare</a><p class="facts"><span>Rolul tău: student</span></p></li></ul>
+      <ul class="rows" data-in="long"><li><a href="DS-p43-course.html">Ingineria sistemelor de programare</a><p class="facts"><span>Rolul tău: profesor</span></p></li><li><a href="DS-p43-course.html">Metode și instrumente pentru proiectarea, verificarea și întreținerea sistemelor informatice de dimensiuni mari</a><p class="facts"><span>Rolul tău: student</span></p></li><li><a href="DS-p43-course.html">Curs de test</a><p class="facts"><span>Rolul tău: asistent</span></p></li></ul>
+      <div class="empty" data-in="empty admin"><p><strong>Nu ești membru la niciun curs.</strong></p><p class="muted">Cursul apare aici după ce intri cu un link de invitație.</p></div>
+    </section>
+    <div role="status" aria-label="Se încarcă datele contului" data-in="loading"><span class="skeleton sk-title"></span><span class="skeleton sk-row"></span></div>
   </main>
 
 <script>
-  // Mock only: switches theme and state. Text is set with textContent only.
+  // Mock only: switches theme and state.
   (function () {
     var root = document.documentElement;
     var theme = document.getElementById('mock-theme');
     var state = document.getElementById('mock-state');
-    var content = document.getElementById('content');
-    var alertBox = document.getElementById('alert');
-    var user = document.getElementById('user');
-    var loading = document.getElementById('loading');
-    var displayName = document.getElementById('display-name');
-    var role = document.getElementById('role');
-    var logout = document.getElementById('logout');
-    var alertTitle = document.getElementById('alert-title');
-    var alertText = document.getElementById('alert-text');
-    var retry = document.getElementById('retry');
-
-    // load-error reuses the login screen's "server unreachable" copy.
-    var COPY = {
-      loadError: ['Serverul nu răspunde acum.',
-                  'Dacă n-a fost folosit de ceva vreme, pornirea poate dura până la un minut. Încearcă din nou.'],
-      logoutError: ['Nu am putut ieși din cont.',
-                    'Verifică conexiunea la internet și încearcă din nou.']
-    };
-
-    function showAlert(copy) {
-      alertTitle.textContent = copy[0];
-      alertText.textContent = copy[1];
-      alertBox.hidden = false;
-    }
-
-    // Role labels in Romanian (README: student, asistent, profesor, admin).
-    var ROLE = { student: 'student', assistant: 'asistent', professor: 'profesor', admin: 'admin' };
-
     function setTheme(value) {
       if (value === 'light' || value === 'dark') root.setAttribute('data-theme', value);
       else root.removeAttribute('data-theme');
       theme.value = value === 'light' || value === 'dark' ? value : 'system';
     }
-
     function setState(value) {
-      alertBox.hidden = true;
-      retry.hidden = true;
-      loading.hidden = true;
-      user.hidden = false;
-      content.removeAttribute('aria-busy');
-
-      if (value === 'loading') {
-        user.hidden = true;
-        loading.hidden = false;
-        content.setAttribute('aria-busy', 'true');
-      } else if (value === 'load-error') {
-        user.hidden = true;
-        showAlert(COPY.loadError);
-        retry.hidden = false;
-      } else if (value === 'long') {
-        displayName.textContent = 'Alexandra-Maria Constantinescu-Popovici Wolfeschlegelsteinhausenbergerdorff';
-        role.textContent = ROLE.professor;
-      } else {
-        displayName.textContent = 'Ana Popescu';
-        role.textContent = ROLE.student;
-        if (value === 'logout-error') showAlert(COPY.logoutError);
-      }
       state.value = value;
+      document.querySelectorAll('[data-in]').forEach(function (el) {
+        el.hidden = el.getAttribute('data-in').split(' ').indexOf(value) < 0;
+      });
+      document.querySelectorAll('[data-invalid-in]').forEach(function (el) {
+        if (el.getAttribute('data-invalid-in').split(' ').indexOf(value) >= 0) el.setAttribute('aria-invalid', 'true');
+        else el.removeAttribute('aria-invalid');
+      });
+      document.querySelectorAll('form input, form textarea, form select, form button').forEach(function (el) {
+        el.disabled = value === 'sending';
+      });
     }
-
     var params = new URLSearchParams(location.search);
     setTheme(params.get('theme') || 'system');
     setState(params.get('state') || 'default');
-
     theme.addEventListener('change', function () { setTheme(theme.value); });
     state.addEventListener('change', function () { setState(state.value); });
-    logout.addEventListener('click', function () { setState('logout-error'); });
-    retry.addEventListener('click', function () { setState('default'); });
+    document.addEventListener('submit', function (e) { e.preventDefault(); });
   })();
 </script>
 </body>
