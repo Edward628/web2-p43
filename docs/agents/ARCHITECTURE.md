@@ -28,7 +28,9 @@ GitHub Actions schedule ──────────────────�
 | App factory | src/app.js | helmet, static files, JSON body, sessions, routes, error handler | everything below |
 | Database pool | src/db.js | One `pg` pool per app, 5 s connection timeout | Postgres |
 | Auth | src/auth/ | argon2id hashing, login rate limit, loading the user, and the one membership check for every path under `/api/courses/:courseId` (`require-member.js`) | Postgres |
-| Routes | src/routes/ | `/health`, `/api/auth/*`, `/api/register`, `/api/me`, `/api/courses`, `/api/courses/:courseId` | src/auth/, Postgres |
+| Routes | src/routes/ | `/health`, `/api/auth/*`, `/api/register`, `/api/me`, `/api/courses`, `/api/courses/:courseId`, questions under it | src/auth/, Postgres |
+| Authorship | src/authorship.js | The one place that decides who sees the author of a post; reads only the names that may be shown (D-010, D-013) | Postgres |
+| Markdown | src/markdown.js | Markdown → a tree of allowed elements, never HTML; nesting limited to 20 levels (D-015) | – |
 | Pages | public/ | Login (`/login.html`), join (`/join.html#<token>`) and home (`/`); one module script per page, `textContent` only, no inline code (CSP) | C-001 over fetch |
 | Migrations | migrations/ | Versioned schema (node-pg-migrate), run before every start | Postgres |
 | Seed | scripts/seed-test-accounts.js | Idempotent upsert of one test account per role from env vars, and the test course; writes only `is_test` rows (D-014) | Postgres |
@@ -44,12 +46,14 @@ user lookup by lower-cased email → argon2 verify → on failure a row in
 Sign-up: `POST /api/register` → the invite is valid → password and email checks →
 argon2 hash → one transaction: take a place on the invite, create the user, create the
 membership → new session.
+Reading posts: the route selects the rows of `req.course` → `describeAuthors` gives each
+post its author fields for this viewer → the body goes through `renderMarkdown`.
 Every later request: the session store loads `session`, `loadUser` reads the user
 from `users`. Under `/api/courses/:courseId`, `requireMember` reads my role from
 `course_members` and refuses anyone else (401 without a session, 404 for a non-member).
 
 ## Database schema
-The schema after the migrations in `migrations/` (2026-12-12). Planned tables are not
+The schema after the migrations in `migrations/`. Planned tables are not
 shown. No foreign key has ON DELETE CASCADE.
 
 ```mermaid
@@ -58,6 +62,9 @@ erDiagram
     courses ||--o{ course_members : "has members"
     courses ||--o{ folders : "has folders"
     courses ||--o{ course_invites : "has invites"
+    courses ||--o{ questions : "has questions"
+    folders ||--o{ questions : "groups (same course)"
+    users ||--o{ questions : "writes"
     users |o..o{ session : "userId inside sess (no FK)"
     users |o..o{ login_attempts : "same email (no FK)"
 
@@ -87,6 +94,16 @@ erDiagram
         integer course_id FK "unique with name"
         text name
         integer position
+    }
+    questions {
+        integer id PK
+        integer course_id FK
+        integer folder_id FK "with course_id"
+        integer author_id FK "shown only by src/authorship.js"
+        text anonymity "public, anonymous_to_classmates, anonymous_to_professor"
+        text title "1 to 150"
+        text body "markdown, 1 to 10000"
+        timestamptz created_at
     }
     course_invites {
         integer id PK
@@ -119,6 +136,7 @@ node-pg-migrate also keeps its own `pgmigrations` table.
 |---|---|---|---|
 | Users | Postgres `users` | src/routes/auth.js, seed | email stored lower-cased, unique; argon2id hash; role `user` or `admin` (D-006; the old course roles stay valid in the CHECK for rollbacks); `is_test` (D-014) |
 | Courses, members, folders | Postgres `courses`, `course_members`, `folders` | src/routes/courses.js, seed | course role CHECK in `course_members`; at most one test course; no ON DELETE CASCADE |
+| Questions | Postgres `questions` | src/routes/questions.js | markdown source; level CHECK; a foreign key keeps the folder in the same course |
 | Invites | Postgres `course_invites` | src/routes/register.js, scripts/course-admin.js | only the SHA-256 of the token; a place is taken in the same transaction that creates the account; staff invites single-use (CHECK) |
 | Sessions | Postgres `session` | express-session + connect-pg-simple | 7 days, rolling; expired rows pruned by the store |
 | Failed logins | Postgres `login_attempts` | src/auth/rate-limit.js | rows older than 60 s deleted on each login |
@@ -155,4 +173,4 @@ Nothing is written to the Render filesystem (D-003).
 - A non-member gets no course data; the check sits in src/app.js, in front of all course routes.
 - `trust proxy 1`: the client IP and HTTPS come from Render's one proxy hop.
 - Security headers come from helmet only; CSP allows no inline scripts or styles.
-- Anonymity is enforced on the server on every path (D-010, D-013); not built yet.
+- Anonymity is enforced on the server: names of authors come only from src/authorship.js, and test/no-leak.test.js calls every route (D-010, D-013).

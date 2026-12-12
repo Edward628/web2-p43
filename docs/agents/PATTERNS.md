@@ -8,6 +8,7 @@
 ## Index
 - PATTERN-001 · HTTP tests run the real app against a real Postgres · approved
 - PATTERN-002 · Page scripts: elements by id, text by textContent, no inline code · approved
+- PATTERN-003 · Posts get their author fields only from describeAuthors, and every route has a no-leak case · candidate
 
 ---
 
@@ -26,3 +27,10 @@
 - **Example:** public/login.html + public/js/login.js; public/index.html + public/js/home.js
 - **Source:** agent (deploy skeleton Part 3 build) · confidence medium
 - **Confirmed:** 2026-12-12
+
+## PATTERN-003 · Posts get their author fields only from describeAuthors, and every route has a no-leak case
+- **Status:** candidate
+- **Date:** 2026-12-12
+- **How:** A route that answers with posts selects `author_id` and `anonymity`, passes the rows to `describeAuthors(pool, viewer, rows)` and spreads the result into an answer built field by field (never `...row`). No other course code reads names, emails or the `users` table. A new route gets a case in `CASES` (test/no-leak.test.js) and a line in README.md; the test reads the routes from the running app and fails without them. Before relying on the test, break the rule on purpose and see it fail.
+- **Example:** src/routes/questions.js; src/authorship.js; test/no-leak.test.js
+- **Source:** agent (pilot Q&A, PR 5) · confidence medium

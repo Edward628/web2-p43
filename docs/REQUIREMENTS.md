@@ -13,7 +13,7 @@ Actualizat: 2026-12-12.
 | ID | Cerință | Status | Cod | Test | Dovadă live |
 |---|---|---|---|---|---|
 | M-01 | Cursuri cu membri (student, asistent, profesor), foldere / etichete, anunțuri | todo | Parțial: cursuri, membri, foldere: `src/routes/courses.js:8`, `src/auth/require-member.js:16`; înscriere prin link: `src/routes/register.js:65`. Lipsesc anunțurile | `test/courses.test.js:27`, `:67`, `:80`; `test/register.test.js:44` | în așteptarea deploy-ului |
-| M-02 | Întrebări: markdown + cod, atașamente, 3 niveluri de anonimat, urmărire | todo | – (machete: `docs/design/mocks/`) | – | – |
+| M-02 | Întrebări: markdown + cod, atașamente, 3 niveluri de anonimat, urmărire | todo | Parțial, pe server: întrebări cu markdown și cele 3 niveluri: `src/routes/questions.js`, `src/markdown.js`. Lipsesc paginile, atașamentele, urmărirea | `test/questions.test.js`, `test/markdown.test.js` | – |
 | M-03 | Răspunsuri student și staff separate vizual, „răspuns validat”, comentarii, voturi „și eu vreau să știu” | todo | – (machetă: DS-p43-question) | – | – |
 | M-04 | Întrebări similare la scriere + fuziune de duplicate, cu păstrarea răspunsurilor | todo | – | – | – |
 | M-05 | Căutare full-text cu filtre; pagina „întrebări fără răspuns” cu SLA și indicator | todo | – | – | – |
@@ -25,7 +25,7 @@ Actualizat: 2026-12-12.
 ## Cerințe tehnice specifice
 | ID | Cerință | Status | Cod | Test | Dovadă live |
 |---|---|---|---|---|---|
-| T-01 | Anonimat pe server în API, export, notificări, căutare + test de ne-scurgere pe toate rutele | todo | – (reguli: D-010, D-013) | – | – |
+| T-01 | Anonimat pe server în API, export, notificări, căutare + test de ne-scurgere pe toate rutele | todo | Parțial, API-ul de acum: `src/authorship.js` (D-010, D-013). Lipsesc exportul, notificările, căutarea | `test/no-leak.test.js` (toate rutele de acum), `test/authorship.test.js` | – |
 | T-02 | Similaritate pe text normalizat, cu prag, testată pe întrebările reale din pilot | todo | – | – | – |
 | T-03 | Coada în timp real (SSE / WebSocket), corectă la înscrieri / retrageri simultane | todo | – | – | – |
 | T-04 | Digest dintr-un job, cu grupare, fără duplicate | todo | – (D-004) | – | – |
@@ -37,14 +37,14 @@ Actualizat: 2026-12-12.
 | W-02 | Poziție stabilă și explicabilă | todo | – | – | – |
 | W-03 | Timp estimat învățat din duratele reale | todo | – | – | – |
 | W-04 | O postare anonimă editată, citată, exportată sau trimisă în digest nu dezvăluie autorul | todo | – | – | – |
-| W-05 | Staff-ul vede autorul doar la nivelul permis | todo | – (D-013) | – | – |
+| W-05 | Staff-ul vede autorul doar la nivelul permis | todo | Pentru întrebări: `src/authorship.js` (D-013) | `test/authorship.test.js`, `test/no-leak.test.js` | – |
 | W-06 | Fuziunea păstrează anonimatul fiecărei întrebări | todo | – | – | – |
 
 ## Definition of Done
 | ID | Cerință | Status | Dovadă |
 |---|---|---|---|
 | DoD-1 | Pilot ≥ 2 săptămâni, ≥ 20 de întrebări reale, ≥ 15 colegi (PILOT.md) | todo | – (pilotul nu a pornit) |
-| DoD-2 | Testul de ne-scurgere acoperă toate rutele (lista în README) | todo | – |
+| DoD-2 | Testul de ne-scurgere acoperă toate rutele (lista în README) | todo | Parțial: rutele de acum sunt acoperite (`test/no-leak.test.js`) și listate în README |
 | DoD-3 | Detecția de similare prinde ≥ 3 duplicate reale din pilot | todo | – |
 | DoD-4 | Coada stabilă și explicabilă (teste), rulată la o sesiune reală, dacă a existat | todo | – |
 | DoD-5 | Profesorul a validat statisticile; feedback în INTERVIEW.md | todo | – (interviul inițial: 2026-12-11) |
@@ -53,17 +53,17 @@ Actualizat: 2026-12-12.
 | ID | Cerință | Status | Cod / document | Test | Dovadă |
 |---|---|---|---|---|---|
 | COM-01 | API documentat + contract C- | done | `docs/API.md`; C-001 în `docs/agents/CONTRACTS.md` | testele HTTP din `test/` | – |
-| COM-02 | ≥ 6 tabele cu relații reale | todo | 7 tabele ale aplicației: `migrations/`; diagrama: `docs/agents/ARCHITECTURE.md` | `test/migrations.test.js:18` | în așteptarea deploy-ului |
+| COM-02 | ≥ 6 tabele cu relații reale | todo | 8 tabele ale aplicației: `migrations/`; diagrama: `docs/agents/ARCHITECTURE.md` | `test/migrations.test.js:18` | în așteptarea deploy-ului |
 | COM-03 | Migrări versionate, rulate la deploy | done | `migrations/`, `scripts/migrate.js` | `test/migrations.test.js:18`, `:45` | login-ul pe live merge pe schema creată de prima migrare (2026-12-11) |
 | COM-04 | Seed real | todo | Doar conturile și cursul de test: `scripts/seed-test-accounts.js` | `test/seed.test.js` | – |
 | COM-05 | Docker Compose | done | `docker-compose.yml` (baza de date locală) | rulează sub toate testele locale | – |
 | COM-06 | ≥ 2 roluri | done | `src/auth/require-role.js` | `test/roles.test.js` | `scripts/smoke.sh`, login cu 4 roluri, 2026-12-11 |
 | COM-07 | Validarea datelor de intrare | todo | Pentru rutele de acum: `src/routes/auth.js:30`, `src/routes/register.js:14` | `test/auth.test.js:55`; `test/register.test.js:138` | – |
-| COM-08 | ≥ 10 teste, ≥ 4 pe twist | todo | 95 de teste, niciunul pe twist încă | `npm test` | – |
+| COM-08 | ≥ 10 teste, ≥ 4 pe twist | todo | 197 de teste; pe twist, partea A: `test/authorship.test.js`, `test/no-leak.test.js` | `npm test` | – |
 | COM-09 | CI pe Postgres real | done | `.github/workflows/ci.yml` | – | [rularea de pe `main`, 2026-12-12](https://github.com/Edward628/web2-p43/actions/runs/48941270110) |
 | COM-10 | Live, cu HTTPS | done | `docs/DEPLOY.md` | `test/health.test.js` | https://web2-p43.onrender.com/health: 200 |
 | COM-11 | ≥ 25 de commit-uri pe ≥ 8 zile | todo | 44 de commit-uri (fără merge-uri) pe 3 zile | – | `git log` pe `main`, 2026-12-12 |
-| COM-12 | README | todo | `README.md`; lipsește lista rutelor acoperite de testul de anonimat | – | – |
+| COM-12 | README | todo | `README.md`; lista rutelor din testul de anonimat există; starea proiectului se completează la livrare | – | – |
 | COM-13 | SUBMISSION.md | todo | – | – | – |
 | COM-14 | ≥ 8 decizii D- | done | 15 aprobate: `docs/agents/DECISIONS.md` | `ledger-lint.py` în CI | – |
 | COM-15 | ≥ 10 intrări în AI_LOG.md | todo | 4 intrări | – | – |
