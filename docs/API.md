@@ -33,8 +33,8 @@ Body: `{"email": string, "password": string}`. The email is case-insensitive. An
 other field (e.g. `role`) is ignored.
 - `200 {"user":{"id":number,"email":string,"displayName":string,"role":string}}` and
   a new session cookie.
-- `400 {"error":"bad_request"}`: body not JSON, or email / password missing, empty or
-  not a string.
+- `400 {"error":"bad_request"}`: body not JSON, email / password missing, empty or
+  not a string, or a NUL character in the email.
 - `401 {"error":"invalid_credentials"}`: wrong password or unknown email (same body).
 - `429 {"error":"too_many_attempts"}`: 10 failed logins for this email from this IP in
   the last 60 s. Same body whether or not the account exists. A successful login does
