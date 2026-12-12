@@ -85,6 +85,7 @@
 - **Why:** Login with 4 roles is required for Lab 2 · A; courses are out of scope for the deploy skeleton. CONTEXT.md defines student / assistant / professor as course roles.
 - **Evidence:** migrations/1796916710518_init.js and migrations/1797055519137_courses.js (CHECK on users.role, course_members.role); src/auth/require-role.js; src/auth/require-member.js; test/auth.test.js (role in the login body ignored); test/roles.test.js; test/courses.test.js
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-12
 
 ## D-007 · UI copy is in Romanian; login by email and password
 - **Status:** approved
@@ -143,6 +144,7 @@
 - **Rejected:** a join code (short, so guessable; it needs its own rate limit while a classroom can share one IP); an admin page for the pilot (more screens, delays the start; its own plan later).
 - **Evidence:** INTERVIEW.md, A.P. 13; scripts/course-admin.js; src/routes/register.js; migrations/1797056063306_course-invites.js; test/register.test.js; test/course-admin.test.js
 - **Source:** user, pilot Q&A plan (B1, B7) · confidence high
+- **Confirmed:** 2026-12-12
 - **Owner note:** A link does not prove who someone is or that their email is real. Anyone it is forwarded to can join until it expires, is used up or is revoked.
 
 ## D-013 · Every question, answer and comment by a student has an anonymity level; staff posts are always named
@@ -163,6 +165,7 @@
 - **Rejected:** test accounts in the pilot course.
 - **Evidence:** docs/DEPLOY.md (the seed is in the start command); scripts/seed-test-accounts.js; migrations/1797055519137_courses.js; test/seed.test.js
 - **Source:** user, pilot Q&A plan (B6); the user confirmed that live held only the 4 seeded accounts on 2026-12-12 · confidence high
+- **Confirmed:** 2026-12-12
 
 ## D-015 · Markdown reaches the page as a tree of allowed elements, never as HTML
 - **Status:** approved
