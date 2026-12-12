@@ -68,7 +68,7 @@ Actualizat: 2026-12-12.
 | COM-11 | ≥ 25 de commit-uri pe ≥ 8 zile | todo | 44 de commit-uri (fără merge-uri) pe 3 zile | – | `git log` pe `main`, 2026-12-12 |
 | COM-12 | README | todo | `README.md`; lista rutelor din testul de anonimat există; starea proiectului se completează la livrare | – | – |
 | COM-13 | SUBMISSION.md | todo | – | – | – |
-| COM-14 | ≥ 8 decizii D- | done | 15 aprobate: `docs/agents/DECISIONS.md` | `ledger-lint.py` în CI | – |
+| COM-14 | ≥ 8 decizii D- | done | 16 aprobate: `docs/agents/DECISIONS.md` | `ledger-lint.py` în CI | – |
 | COM-15 | ≥ 10 intrări în AI_LOG.md | todo | 4 intrări | – | – |
 | COM-16 | Accesibilitate | todo | Regulile: `docs/design/DESIGN.md`; fără un audit încă | – | – |
 | COM-17 | Secretele doar în `.env` | done | `.gitignore`, `.env.example`, `src/config.js:5` | `test/config.test.js` | istoricul git conține doar `.env.example` |
