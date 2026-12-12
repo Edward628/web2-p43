@@ -82,7 +82,7 @@ without new evidence. A rejected proposal is added there with the reason.
 P43 from the Web Avansat project catalog: a course Q&A platform plus a live office
 hours queue, for one real course at ULBS. Students, assistants, the professor and an
 admin use it. It must run on a public HTTPS URL. Today: the deploy skeleton (health,
-login, sessions, roles, the login and home pages, the smoke test); no deploy yet.
+login, sessions, roles, the login and home pages, the smoke test), live on Render since 2026-12-11 (README.md).
 
 ## 2. Stack and commands
 Stack: Node + Express + PostgreSQL, plain HTML + JS UI (D-001, D-002). Hosting: Render Free + Neon Free (D-003).
@@ -126,7 +126,7 @@ scripts/smoke.sh <url>        # smoke test of a running app; needs the TEST_<ROL
 
 ## 5. Release
 Branch `main`. CI: `.github/workflows/ci.yml` on every push and pull request. Deploy
-(Render + Neon, D-003, D-011): steps in `docs/DEPLOY.md`; not deployed yet. Push, deploy and tags only on the user's go.
+(Render + Neon, D-003, D-011): steps in `docs/DEPLOY.md`; live since 2026-12-11. Push, deploy and tags only on the user's go.
 
 ## 6. Definition of done
 - `npm test` passes.

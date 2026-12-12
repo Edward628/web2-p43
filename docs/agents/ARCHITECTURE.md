@@ -72,7 +72,7 @@ Nothing is written to the Render filesystem (D-003).
 ## Build, deploy, runtime
 - Node 24 (`.nvmrc`, `engines` 24.x). Local Postgres 17 via `docker compose`.
 - Render build command: `npm ci --omit=dev`; start command: `npm run migrate && npm run seed && npm start`
-  (the pre-deploy command is paid-only). Steps: docs/DEPLOY.md; not deployed yet.
+  (the pre-deploy command is paid-only). Steps: docs/DEPLOY.md; live since 2026-12-11.
 - CI (.github/workflows/ci.yml): Postgres 17 service, then `npm ci`, lint, migrate,
   test, `npm audit --omit=dev`, ledger lint.
 - Commands: AGENTS.md section 2.
@@ -81,5 +81,4 @@ Nothing is written to the Render filesystem (D-003).
 - The role comes only from `users.role`, never from a request (D-006).
 - `trust proxy 1`: the client IP and HTTPS come from Render's one proxy hop.
 - Security headers come from helmet only; CSP allows no inline scripts or styles.
-- The project sheet requires anonymity enforced on the server on every path (API,
-  export, notifications, search); not a D- entry yet.
+- Anonymity is enforced on the server on every path (D-010, D-013); not built yet.
