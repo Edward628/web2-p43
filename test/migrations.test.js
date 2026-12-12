@@ -5,6 +5,8 @@ import { migrate, createPool } from './helpers.js';
 const pool = createPool();
 after(() => pool.end());
 
+const TABLES = ['course_members', 'courses', 'folders', 'login_attempts', 'pgmigrations', 'session', 'users'];
+
 async function tables() {
   const { rows } = await pool.query(
     "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name",
@@ -18,7 +20,7 @@ test('migrations go up on an empty database and down cleanly', async () => {
   assert.deepEqual(await tables(), []);
 
   await migrate('up');
-  assert.deepEqual(await tables(), ['login_attempts', 'pgmigrations', 'session', 'users']);
+  assert.deepEqual(await tables(), TABLES);
 
   await migrate('down');
   assert.deepEqual(await tables(), ['pgmigrations']);
@@ -26,7 +28,7 @@ test('migrations go up on an empty database and down cleanly', async () => {
 
   // Up again from the down state, and leave the test database migrated.
   await migrate('up');
-  assert.deepEqual(await tables(), ['login_attempts', 'pgmigrations', 'session', 'users']);
+  assert.deepEqual(await tables(), TABLES);
 });
 
 test('users.role only accepts the four roles', async () => {
@@ -36,4 +38,24 @@ test('users.role only accepts the four roles', async () => {
     ),
     /check constraint/,
   );
+});
+
+// The live database holds real data: going up from the first schema keeps every
+// row. Accounts that exist at that point are the seeded test accounts (D-014).
+test('the courses migration keeps existing accounts and marks them as test accounts', async () => {
+  await migrate('down');
+  await migrate('up', { count: 1 });
+  await pool.query(
+    `INSERT INTO users (email, display_name, password_hash, role)
+     VALUES ('s@example.test', 'S', 'hash-s', 'student'), ('a@example.test', 'A', 'hash-a', 'admin')`,
+  );
+  const before = (await pool.query('SELECT id, email, display_name, password_hash, role, created_at FROM users ORDER BY id')).rows;
+  await migrate('up');
+  const { rows } = await pool.query('SELECT * FROM users ORDER BY id');
+  assert.deepEqual(rows.map(({ is_test: isTest, ...row }) => [isTest, row]), before.map((row) => [true, row]));
+
+  // A new account is not a test account unless it says so.
+  await pool.query("INSERT INTO users (email, display_name, password_hash, role) VALUES ('n@example.test', 'N', 'h', 'user')");
+  assert.equal((await pool.query("SELECT is_test FROM users WHERE email = 'n@example.test'")).rows[0].is_test, false);
+  await pool.query('TRUNCATE users CASCADE');
 });

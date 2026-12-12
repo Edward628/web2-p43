@@ -1,12 +1,13 @@
 // scripts/smoke.sh <url> against the app on a random port: health 200,
-// /api/me 401 without a session, then for each test account login 200 and
-// /api/me 200 with the returned cookie and the account's role.
+// /api/me 401 without a session, then for each test account login 200,
+// /api/me 200 with the returned cookie, and the account's role: admin from
+// /api/me, the course roles from /api/courses (D-006).
 // The app runs with DEV_INSECURE_COOKIE (D-008), as a local http server needs.
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { migrate, startApp, createPool, resetDb, createUser } from './helpers.js';
+import { migrate, startApp, createPool, resetDb, createUser, createCourse } from './helpers.js';
 
 const SMOKE = fileURLToPath(new URL('../scripts/smoke.sh', import.meta.url));
 const ROLES = ['student', 'assistant', 'professor', 'admin'];
@@ -54,8 +55,13 @@ beforeEach(async () => {
   for (const role of ROLES) {
     // A quote and a backslash, so the script must escape its JSON.
     const password = `pw"\\${role}-${Math.random().toString(36).slice(2)}`;
-    accounts.push(await createUser(pool, { email: `smoke-${role}@example.test`, role, password }));
+    const user = await createUser(pool, {
+      email: `smoke-${role}@example.test`, role: role === 'admin' ? 'admin' : 'user', password,
+    });
+    accounts.push({ ...user, role });
   }
+  const members = accounts.filter((a) => a.role !== 'admin').map((a) => [a.id, a.role]);
+  await createCourse(pool, { name: 'Curs de test', members: Object.fromEntries(members) });
 });
 
 test('smoke.sh passes against a healthy app with the four test accounts', async () => {
