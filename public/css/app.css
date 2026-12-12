@@ -1,4 +1,4 @@
-/* Screen rules for DS-p43-login and DS-p43-home, from their mocks in
+/* Screen rules for DS-p43-login, DS-p43-join and DS-p43-home, from their mocks in
    docs/design/mocks/. Tokens only (tokens.css); no raw colors or sizes. */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -14,7 +14,16 @@ body {
   outline-offset: var(--focus-ring-offset);
 }
 
-/* ---- Alert (both screens) ---- */
+a { color: var(--color-primary); }
+a:hover { color: var(--color-primary-hover); }
+.help {
+  margin: 0;
+  font: var(--text-sm);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* ---- Alert (all screens) ---- */
 .alert {
   display: flex;
   gap: var(--space-2);
@@ -36,7 +45,7 @@ body {
 .alert p { margin: 0; }
 .alert strong { color: var(--color-danger); font-weight: var(--weight-semibold); }
 
-/* ---- Login (DS-p43-login) ---- */
+/* ---- Login and join (DS-p43-login, DS-p43-join) ---- */
 .page {
   min-height: 100vh;
   display: flex;
@@ -83,6 +92,22 @@ body {
 .field input[aria-invalid="true"] { border-color: var(--color-danger); }
 .field input:disabled { cursor: progress; }
 
+.field .help { margin-top: var(--space-1); }
+.field-error {
+  margin: var(--space-1) 0 0;
+  font: var(--text-sm);
+  color: var(--color-danger);
+}
+.note {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-bg);
+  border-radius: var(--radius-md);
+  font: var(--text-sm);
+}
+.note p { margin: var(--space-1) 0 0; }
+.panel-foot { margin-top: var(--space-4); }
+
 .button {
   display: inline-flex;
   align-items: center;
@@ -117,6 +142,14 @@ body {
   margin: 0;
   font-weight: var(--weight-semibold);
 }
+.topbar .app-name a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit-target);
+  color: var(--color-text);
+  text-decoration: none;
+}
+.topbar .app-name a:hover { color: var(--color-primary-hover); }
 .button-secondary {
   display: inline-flex;
   align-items: center;
@@ -157,4 +190,30 @@ body {
   border-radius: var(--radius-sm);
 }
 .skeleton-h1 { height: var(--space-8); width: calc(var(--space-12) * 6); max-width: 100%; margin: var(--space-1) 0 var(--space-3); }
-.skeleton-role { height: var(--space-4); width: calc(var(--space-12) * 2); margin: var(--space-1) 0; }
+.skeleton-row { height: var(--space-12); }
+
+.section { margin-top: var(--space-8); }
+.section h2 {
+  margin: 0 0 var(--space-3);
+  font: var(--text-lg);
+}
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: thin solid var(--color-border);
+}
+.rows li {
+  padding: var(--space-4) 0;
+  border-bottom: thin solid var(--color-border);
+  overflow-wrap: anywhere;
+}
+.rows .help { margin-top: var(--space-1); }
+.empty {
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+}
+.empty p { margin: 0; }
+.empty .help { margin-top: var(--space-2); }

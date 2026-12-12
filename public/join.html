@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creează-ți contul · Q&amp;A de curs</title>
+<!-- DS-p43-join, built from docs/design/mocks/DS-p43-join.html. Opened from an invite link (D-012). -->
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/app.css">
+<script type="module" src="/js/join.js"></script>
+</head>
+<body>
+  <main class="page">
+    <section class="panel" aria-labelledby="title">
+      <p class="app-name">Q&amp;A de curs</p>
+      <h1 id="title">Creează-ți contul</h1>
+
+      <div class="alert" id="alert" role="alert" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <p><strong id="alert-title"></strong> <span id="alert-text"></span></p>
+      </div>
+
+      <!-- No novalidate: the browser's own checks stop an empty field or a
+           malformed email before anything is sent. -->
+      <form id="join">
+        <div class="field">
+          <label for="name">Nume și prenume</label>
+          <input id="name" name="name" type="text" autocomplete="name" maxlength="100" aria-describedby="name-help" required>
+          <p class="help" id="name-help">Apare la postările tale care nu sunt anonime.</p>
+        </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="username" maxlength="254" aria-describedby="email-help" required>
+          <p class="help" id="email-help">Îl folosești doar ca să intri în cont. Nu îl arătăm celorlalți membri.</p>
+        </div>
+        <div class="field">
+          <label for="password">Parolă</label>
+          <input id="password" name="password" type="password" autocomplete="new-password" aria-describedby="password-help password-error" required>
+          <p class="help" id="password-help">Cel puțin 10 caractere.</p>
+          <p class="field-error" id="password-error" role="alert" hidden>Parola are nevoie de cel puțin 10 caractere.</p>
+        </div>
+        <div class="note">
+          <strong>Cât de anonim ești</strong>
+          <p>La fiecare postare alegi cine îți vede numele. Dacă alegi „anonim și pentru profesor”, aplicația nu arată numele tău nimănui.</p>
+          <p>Numele rămâne totuși în baza de date, iar studentul care a făcut platforma are acces la ea.</p>
+        </div>
+        <button class="button" id="submit" type="submit">Creează contul</button>
+      </form>
+      <p class="help panel-foot">Ai deja cont? <a href="/login.html">Intră în cont</a></p>
+    </section>
+  </main>
+</body>
+</html>

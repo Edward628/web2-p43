@@ -1,4 +1,4 @@
-// The pages in public/ (DS-p43-login, DS-p43-home): served with a strict CSP,
+// The pages in public/ (DS-p43-login, DS-p43-join, DS-p43-home): served with a strict CSP,
 // no inline code anywhere, no HTML injection from scripts, and the tokens of
 // DESIGN.md copied into tokens.css unchanged.
 import { test, before, after } from 'node:test';
@@ -22,7 +22,7 @@ after(async () => {
   await app.stop();
 });
 
-for (const path of ['/', '/login.html']) {
+for (const path of ['/', '/join.html', '/login.html']) {
   test(`${path} is an HTML page with a CSP that allows no inline scripts or styles`, async () => {
     const res = await request(app.baseUrl, path);
     assert.equal(res.status, 200);
@@ -34,9 +34,9 @@ for (const path of ['/', '/login.html']) {
   });
 }
 
-test('the pages are index.html and login.html', async () => {
+test('the pages are index.html, join.html and login.html', async () => {
   const names = (await filesIn('', '.html')).map((u) => u.pathname.split('/').pop()).sort();
-  assert.deepEqual(names, ['index.html', 'login.html']);
+  assert.deepEqual(names, ['index.html', 'join.html', 'login.html']);
 });
 
 test('no page has an inline script, a <style>, a style attribute or an event-handler attribute', async () => {

@@ -1,5 +1,5 @@
-// Screenshots of the pages (DESIGN.md → Procedure, step 5): DS-p43-login and
-// DS-p43-home, light and dark, at 360px and 1440px.
+// Screenshots of the pages (DESIGN.md → Procedure, step 5): DS-p43-login,
+// DS-p43-join and DS-p43-home, light and dark, at 360px and 1440px.
 //
 //   npm run screenshot                     default states → docs/design/screens/
 //   npm run screenshot -- --all-states DIR every state → DIR (not committed)
@@ -23,11 +23,21 @@ const LONG_NAME = 'Alexandra-Maria Constantinescu-Popovici Wolfeschlegelsteinhau
 
 const json = (status, body) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
 const me = (displayName, role) => json(200, { user: { id: 1, email: 'a@example.test', displayName, role } });
+const courses = (...list) => json(200, { courses: list.map(([name, role], i) => ({ id: i + 1, name, role })) });
+const PILOT = ['Ingineria sistemelor de programare', 'student'];
+const LONG_COURSE = 'Metode și instrumente pentru proiectarea, verificarea și întreținerea sistemelor informatice de dimensiuni mari';
 const never = () => new Promise(() => {});
 
 async function submitLogin(page, email = 'ana.popescu@ulbsibiu.ro') {
   await page.fill('#email', email);
   await page.fill('#password', 'parola-exemplu');
+  await page.click('#submit');
+}
+
+async function submitJoin(page, { name = 'Ana Popescu', password = 'parola-exemplu' } = {}) {
+  await page.fill('#name', name);
+  await page.fill('#email', 'ana.popescu@example.test');
+  await page.fill('#password', password);
   await page.click('#submit');
 }
 
@@ -51,15 +61,32 @@ const SCREENS = {
       'long-text': { login: () => json(401, { error: 'invalid_credentials' }), act: (page) => submitLogin(page, LONG_EMAIL) },
     },
   },
+  'DS-p43-join': {
+    path: `/join.html#${'x'.repeat(43)}`, // looks like a token; the answers are stubbed
+    states: {
+      default: {},
+      sending: { register: never, act: (page) => submitJoin(page) },
+      'bad-link': { register: () => json(404, { error: 'invalid_invite' }), act: (page) => submitJoin(page) },
+      'email-taken': { register: () => json(409, { error: 'email_taken' }), act: (page) => submitJoin(page) },
+      'short-password': { act: (page) => submitJoin(page, { password: 'scurta' }) },
+      unreachable: { register: 'abort', act: (page) => submitJoin(page) },
+      'long-text': { register: 'abort', act: (page) => submitJoin(page, { name: LONG_NAME }) },
+    },
+  },
   'DS-p43-home': {
     path: '/',
     states: {
-      default: { me: () => me('Ana Popescu', 'student') },
-      'long-name': { me: () => me(LONG_NAME, 'professor') },
+      default: { me: () => me('Ana Popescu', 'user') },
+      'long-name': {
+        me: () => me(LONG_NAME, 'user'),
+        courses: () => courses([PILOT[0], 'professor'], [LONG_COURSE, 'student'], ['Curs de test', 'assistant']),
+      },
+      empty: { me: () => me('Ana Popescu', 'user'), courses: () => courses() },
+      admin: { me: () => me('Admin de test', 'admin'), courses: () => courses() },
       loading: { me: never },
       'load-error': { me: () => json(500, { error: 'server_error' }) },
       'logout-error': {
-        me: () => me('Ana Popescu', 'student'),
+        me: () => me('Ana Popescu', 'user'),
         logout: 'abort',
         act: (page) => page.click('#logout'),
       },
@@ -81,6 +108,8 @@ async function shoot(browser, baseUrl, id, screen, state, theme, width, file) {
   await stub(page, '/api/auth/login', s.login);
   await stub(page, '/api/me', s.me);
   await stub(page, '/api/auth/logout', s.logout);
+  await stub(page, '/api/register', s.register);
+  await stub(page, '/api/courses', s.courses ?? (() => courses(PILOT)));
   await page.goto(baseUrl + screen.path);
   if (s.act) await s.act(page);
   await page.waitForTimeout(150); // let the stubbed answer render

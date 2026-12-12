@@ -76,8 +76,8 @@ test('a role in the login body is ignored', async (t) => {
   const me = await request(app.baseUrl, '/api/me', { cookie });
   assert.equal(me.status, 200);
   assert.equal((await me.json()).user.role, 'student');
-  const admin = await request(app.baseUrl, '/api/admin/ping', { cookie });
-  assert.equal(admin.status, 403);
+  const { rows } = await pool.query('SELECT role FROM users WHERE id = $1', [user.id]);
+  assert.equal(rows[0].role, 'student');
 });
 
 // 7. session survives an app restart

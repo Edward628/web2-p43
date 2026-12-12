@@ -83,9 +83,9 @@
 - **Date:** 2026-12-10
 - **Rule:** `users.role` ∈ {student, assistant, professor, admin}, set only by the server (seed or admin), never read from a request body. Once courses exist, `course_members.role` replaces it for student, assistant and professor; `users.role` keeps only the admin distinction.
 - **Why:** Login with 4 roles is required for Lab 2 · A; courses are out of scope for the deploy skeleton. CONTEXT.md defines student / assistant / professor as course roles.
-- **Evidence:** migrations/1796916710518_init.js (CHECK on users.role); src/auth/require-role.js; test/auth.test.js (role in the login body ignored); test/roles.test.js
+- **Evidence:** migrations/1796916710518_init.js and migrations/1797055519137_courses.js (CHECK on users.role, course_members.role); src/auth/require-role.js; src/auth/require-member.js; test/auth.test.js (role in the login body ignored); test/roles.test.js; test/courses.test.js
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-10
+- **Confirmed:** 2026-12-12
 
 ## D-007 · UI copy is in Romanian; login by email and password
 - **Status:** approved
@@ -142,7 +142,7 @@
 - **Rule:** An account is created only from an invite link made by the owner with a script, which also creates the pilot course and its folders. An invite belongs to one course and one role, has an expiry and a maximum number of uses, and can be revoked. The role comes from the invite, never from the request. The token is random (256 bits), only its hash is stored, and it travels after `#` in the link, so it never reaches the server logs. Staff get a separate single-use link. The classmates' link is sent only once answers work (PR 7 of the pilot plan).
 - **Why:** One tap from WhatsApp or Classroom, and it cannot be guessed. There is no email provider yet. The link waits for answers because A.P. would quit without them: „As renunta daca proful nu raspunde” (INTERVIEW.md, A.P. 13).
 - **Rejected:** a join code (short, so guessable; it needs its own rate limit while a classroom can share one IP); an admin page for the pilot (more screens, delays the start; its own plan later).
-- **Evidence:** INTERVIEW.md, A.P. 13; not built yet
+- **Evidence:** INTERVIEW.md, A.P. 13; scripts/course-admin.js; src/routes/register.js; migrations/1797056063306_course-invites.js; test/register.test.js; test/course-admin.test.js
 - **Source:** user, pilot Q&A plan (B1, B7) · confidence high
 - **Confirmed:** 2026-12-12
 - **Owner note:** A link does not prove who someone is or that their email is real. Anyone it is forwarded to can join until it expires, is used up or is revoked.
@@ -163,7 +163,7 @@
 - **Rule:** The seeded test accounts and the test course are marked `is_test`. Test accounts are members of the test course only, never of the pilot course. The seed writes only `is_test` rows, and stops without writing anything if a test email belongs to a real account.
 - **Why:** The test passwords may be given to evaluators; in the pilot course, the test professor would see classmates' names. The seed runs at every start on Render, next to real pilot data.
 - **Rejected:** test accounts in the pilot course.
-- **Evidence:** docs/DEPLOY.md (the seed is in the start command); not built yet
+- **Evidence:** docs/DEPLOY.md (the seed is in the start command); scripts/seed-test-accounts.js; migrations/1797055519137_courses.js; test/seed.test.js
 - **Source:** user, pilot Q&A plan (B6); the user confirmed that live held only the 4 seeded accounts on 2026-12-12 · confidence high
 - **Confirmed:** 2026-12-12
 

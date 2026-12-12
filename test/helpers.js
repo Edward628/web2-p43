@@ -6,6 +6,7 @@ import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import pg from 'pg';
 import { runner } from 'node-pg-migrate';
+import { connectionOptions } from '../src/db.js';
 
 // The app modules are imported when first used, so a test reaches its own
 // assertions (and fails there) rather than failing at import time.
@@ -16,6 +17,11 @@ const hashPassword = (pw) => import('../src/auth/password.js').then((m) => m.has
 export const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 if (!TEST_DATABASE_URL) {
   throw new Error('TEST_DATABASE_URL is not set (see .env.example)');
+}
+// The tests drop and truncate everything: never on a database that is not on
+// this machine (the live one holds real pilot data). Same rule as D-011.
+if (connectionOptions(TEST_DATABASE_URL, {}).ssl) {
+  throw new Error('TEST_DATABASE_URL is not a local database; the tests wipe it, so they refuse to run');
 }
 
 // One random session secret per test process, so an app restart keeps sessions valid.
@@ -35,13 +41,14 @@ export function randomPassword() {
   return randomBytes(16).toString('hex');
 }
 
-export async function migrate(direction, databaseUrl = TEST_DATABASE_URL) {
+// count: how many migrations to run; by default all of them.
+export async function migrate(direction, { count = direction === 'down' ? Infinity : undefined } = {}) {
   await runner({
-    databaseUrl,
+    databaseUrl: TEST_DATABASE_URL,
     dir: 'migrations',
     direction,
     migrationsTable: 'pgmigrations',
-    count: direction === 'down' ? Infinity : undefined,
+    count,
     log: () => {},
   });
 }
@@ -51,7 +58,7 @@ export function createPool() {
 }
 
 export async function resetDb(pool) {
-  await pool.query('TRUNCATE users, session, login_attempts RESTART IDENTITY CASCADE');
+  await pool.query('TRUNCATE users, courses, session, login_attempts RESTART IDENTITY CASCADE');
 }
 
 export async function createUser(pool, { email, role, password = randomPassword(), displayName }) {
@@ -62,6 +69,19 @@ export async function createUser(pool, { email, role, password = randomPassword(
     [email.toLowerCase(), displayName ?? `Test ${role}`, hash, role],
   );
   return { id: rows[0].id, email: email.toLowerCase(), role, password };
+}
+
+// members: { <user id>: <course role> }; folders: names, in order.
+export async function createCourse(pool, { name = 'Curs', members = {}, folders = [] } = {}) {
+  const { rows } = await pool.query('INSERT INTO courses (name) VALUES ($1) RETURNING id', [name]);
+  const { id } = rows[0];
+  for (const [userId, role] of Object.entries(members)) {
+    await pool.query('INSERT INTO course_members (course_id, user_id, role) VALUES ($1, $2, $3)', [id, userId, role]);
+  }
+  for (const [position, folder] of folders.entries()) {
+    await pool.query('INSERT INTO folders (course_id, name, position) VALUES ($1, $2, $3)', [id, folder, position]);
+  }
+  return { id, name };
 }
 
 export async function startApp(configOverrides = {}) {

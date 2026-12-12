@@ -82,7 +82,7 @@ without new evidence. A rejected proposal is added there with the reason.
 P43 from the Web Avansat project catalog: a course Q&A platform plus a live office
 hours queue, for one real course at ULBS. Students, assistants, the professor and an
 admin use it. It must run on a public HTTPS URL. Today: the deploy skeleton (health,
-login, sessions, roles, the login and home pages, the smoke test), live on Render since 2026-12-11 (README.md).
+login, sessions, sign-up from an invite link, courses with members and folders, the login, join and home pages, the smoke test), live on Render since 2026-12-11 (README.md).
 
 ## 2. Stack and commands
 Stack: Node + Express + PostgreSQL, plain HTML + JS UI (D-001, D-002). Hosting: Render Free + Neon Free (D-003).
@@ -93,7 +93,8 @@ cp .env.example .env          # then fill in every value (openssl rand -hex 32)
 docker compose up -d --wait   # Postgres 17 on localhost, plus the <db>_test database
 npm ci                        # install
 npm run migrate               # apply migrations to DATABASE_URL
-npm run seed                  # upsert one test account per role (TEST_<ROLE>_* vars)
+npm run seed                  # upsert the test course and one test account per role (TEST_<ROLE>_* vars)
+npm run course-admin -- <command>   # the owner's script: course, invite links, password reset (docs/DEPLOY.md)
 npm run dev                   # run with .env, restart on change (npm start: no .env, as on Render)
 npm test                      # node:test on TEST_DATABASE_URL (wiped by the tests)
 npm run lint                  # ESLint
@@ -109,7 +110,7 @@ scripts/smoke.sh <url>        # smoke test of a running app; needs the TEST_<ROL
 - `src/` — the Express app (`app.js` factory, `server.js` entry, `auth/`, `routes/`).
 - `public/` — the pages (plain HTML + JS + CSS, D-002); `public/css/tokens.css` holds the tokens.
 - `migrations/` — versioned schema (node-pg-migrate). `scripts/` — the test-account seed,
-  `smoke.sh`, `screenshot.js`.
+  `course-admin.js`, `smoke.sh`, `screenshot.js`.
 - `test/` — node:test tests against a real Postgres (`helpers.js`).
 - `docs/API.md` — the HTTP API (C-001). `docs/DEPLOY.md` — Render + Neon setup and the first deploy.
 - `docs/agents/` — the ledger (decisions, patterns, contracts, questions, architecture).

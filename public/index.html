@@ -11,7 +11,7 @@
 </head>
 <body>
   <header class="topbar">
-    <p class="app-name">Q&amp;A de curs</p>
+    <p class="app-name"><a href="/">Q&amp;A de curs</a></p>
     <button class="button-secondary" id="logout" type="button">Ieși din cont</button>
   </header>
 
@@ -24,17 +24,26 @@
       <p><strong id="alert-title"></strong> <span id="alert-text"></span></p>
     </div>
 
-    <!-- Shown when GET /api/me fails (5xx or no network); loads the account again. -->
+    <!-- Shown when the account or the courses do not load (5xx or no network). -->
     <button class="button-secondary" id="retry" type="button" hidden>Încearcă din nou</button>
 
     <div id="user" hidden>
       <h1 id="display-name"></h1>
-      <p class="role">Rol: <span id="role"></span></p>
+      <p class="role" id="role" hidden>Rol: admin</p>
+
+      <section class="section" aria-labelledby="courses-title">
+        <h2 id="courses-title">Cursurile tale</h2>
+        <ul class="rows" id="courses" hidden></ul>
+        <div class="empty" id="no-courses" hidden>
+          <p><strong>Nu ești membru la niciun curs.</strong></p>
+          <p class="help">Cursul apare aici după ce intri cu un link de invitație.</p>
+        </div>
+      </section>
     </div>
 
     <div id="loading" role="status" aria-label="Se încarcă datele contului">
       <span class="skeleton skeleton-h1" aria-hidden="true"></span>
-      <span class="skeleton skeleton-role" aria-hidden="true"></span>
+      <span class="skeleton skeleton-row" aria-hidden="true"></span>
     </div>
   </main>
 </body>
