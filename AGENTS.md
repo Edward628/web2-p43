@@ -116,6 +116,7 @@ scripts/smoke.sh <url>        # smoke test of a running app; needs the TEST_<ROL
 - `docs/agents/` — the ledger (decisions, patterns, contracts, questions, architecture).
 - `docs/design/` — design guardrails, screen registry, mocks, screenshots.
 - `docs/PLAN-P43.md` — the project plan and deadlines.
+- `docs/REQUIREMENTS.md` — every requirement with its status, code, test and live proof. `TODO.md` — the remaining work.
 - `docs/GHID-INTERVIURI-P43.md` — interview questions (not answers).
 - `INTERVIEW.md` — the real interviews, quoted as given.
 - `.claude/` — the /plan and /build skills and the planner and builder agents.

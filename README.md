@@ -89,5 +89,6 @@ Lista se completează odată cu rutele.
 
 ## Documente
 - Plan: [docs/PLAN-P43.md](docs/PLAN-P43.md)
+- Cerințe și stare: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md); ce a rămas: [TODO.md](TODO.md)
 - Registrul: [docs/agents/](docs/agents/)
 - Design: [docs/design/](docs/design/)
