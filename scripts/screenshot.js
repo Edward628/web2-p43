@@ -1,5 +1,5 @@
-// Screenshots of the pages (DESIGN.md → Procedure, step 5): DS-p43-login,
-// DS-p43-join and DS-p43-home, light and dark, at 360px and 1440px.
+// Screenshots of the pages (DESIGN.md → Procedure, step 5): every screen that is
+// built, light and dark, at 360px and 1440px.
 //
 //   npm run screenshot                     default states → docs/design/screens/
 //   npm run screenshot -- --all-states DIR every state → DIR (not committed)
@@ -13,6 +13,7 @@ import { once } from 'node:events';
 import { chromium } from 'playwright';
 import { loadConfig } from '../src/config.js';
 import { createApp } from '../src/app.js';
+import { renderMarkdown } from '../src/markdown.js';
 
 const SCREENS_DIR = 'docs/design/screens';
 const WIDTHS = [360, 1440];
@@ -27,6 +28,61 @@ const courses = (...list) => json(200, { courses: list.map(([name, role], i) => 
 const PILOT = ['Ingineria sistemelor de programare', 'student'];
 const LONG_COURSE = 'Metode și instrumente pentru proiectarea, verificarea și întreținerea sistemelor informatice de dimensiuni mari';
 const never = () => new Promise(() => {});
+const serverError = () => json(500, { error: 'server_error' });
+const notFound = () => json(404, { error: 'not_found' });
+
+// The pages show "acum 10 minute": the clock stands still, so that a new run
+// gives the same pictures.
+const NOW = '2026-12-12T15:30:00+02:00';
+const FOLDERS = ['Teme și laborator', 'Proiect', 'Examen', 'Logistică', 'Altele'].map((name, i) => ({ id: i + 1, name }));
+const course = (role = 'student', name = PILOT[0]) => json(200, { course: { id: 1, name, role, folders: FOLDERS } });
+
+// The author fields of a post, as src/authorship.js sends them.
+const ANONYMOUS = { mine: false, author: null, anonymity: null };
+const by = (displayName, anonymity = 'public') => ({ mine: false, author: { displayName }, anonymity });
+const own = (anonymity) => ({ mine: true, author: null, anonymity });
+const CLASSMATES = 'anonymous_to_classmates';
+
+const LONG_TITLE = 'De ce primesc „ECONNREFUSED 127.0.0.1:5432 dupa_docker_compose_up_fara_wait_pe_un_calculator_lent” când rulez testele?';
+const QUESTIONS = [
+  { id: 1, title: 'Cum pornim baza de date în Docker la laboratorul 5?', folderId: 1, createdAt: '2026-12-12T15:20:00+02:00' },
+  { id: 2, title: 'Se poate prezenta proiectul și în altă săptămână?', folderId: 2, createdAt: '2026-12-11T18:42:00+02:00' },
+  { id: 3, title: 'Ce capitole intră la examen?', folderId: 3, createdAt: '2026-12-09T11:05:00+02:00' },
+];
+const questions = (...authors) => json(200, { questions: QUESTIONS.map((q, i) => ({ ...q, ...authors[i] })) });
+const studentList = () => questions(ANONYMOUS, by('Mihai Ionescu'), ANONYMOUS);
+const longList = () => json(200, { questions: [
+  { ...QUESTIONS[0], id: 9, title: LONG_TITLE, ...by(LONG_NAME, CLASSMATES) },
+  ...Array.from({ length: 4 }, () => QUESTIONS.map((q) => ({ ...q, ...own(CLASSMATES) }))).flat(),
+] });
+
+const BODY = 'Am rulat `docker compose up -d`, dar testele nu se conectează:\n\n```\nconnect ECONNREFUSED 127.0.0.1:5432\n```\n\nTrebuie să mai aștept ceva?';
+const LONG_BODY = `# Pe calculatorul lent
+
+Am urmat pașii din laborator și am încercat pe două calculatoare. Pe cel lent, testele pornesc **înainte** ca baza de date să fie gata.
+
+\`\`\`
+Error: connect ECONNREFUSED 127.0.0.1:5432 at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1637:16) while running test/integration/database-connection.test.js
+npm error code 1
+\`\`\`
+
+> Porniți containerele înainte de teste.
+
+- Docker Desktop, ultima versiune
+- <https://example.test/o-adresa-foarte-lunga-fara-spatii/care-trebuie-sa-treaca-pe-randul-urmator/fara-sa-iasa-din-ecran>
+
+<b>HTML-ul rămâne text</b>`;
+const question = (author, { title = QUESTIONS[0].title, body = BODY } = {}) => json(200, {
+  question: { ...QUESTIONS[0], title, ...author, body: renderMarkdown(body) },
+});
+
+async function submitQuestion(page, { body = BODY, level = CLASSMATES } = {}) {
+  await page.fill('#title', QUESTIONS[0].title);
+  await page.selectOption('#folder', '1');
+  await page.fill('#body', body);
+  if (level) await page.check(`[value=${level}]`);
+  await page.click('#submit');
+}
 
 async function submitLogin(page, email = 'ana.popescu@ulbsibiu.ro') {
   await page.fill('#email', email);
@@ -84,12 +140,52 @@ const SCREENS = {
       empty: { me: () => me('Ana Popescu', 'user'), courses: () => courses() },
       admin: { me: () => me('Admin de test', 'admin'), courses: () => courses() },
       loading: { me: never },
-      'load-error': { me: () => json(500, { error: 'server_error' }) },
+      'load-error': { me: serverError },
       'logout-error': {
         me: () => me('Ana Popescu', 'user'),
         logout: 'abort',
         act: (page) => page.click('#logout'),
       },
+    },
+  },
+  'DS-p43-course': {
+    path: '/course.html?course=1',
+    states: {
+      default: { questions: studentList },
+      professor: { course: () => course('professor'), questions: () => questions(by('Ioana Radu', CLASSMATES), by('Mihai Ionescu'), ANONYMOUS) },
+      filtered: { questions: studentList, act: (page) => page.selectOption('#folder', { label: 'Logistică' }) },
+      empty: { questions: () => json(200, { questions: [] }) },
+      long: { course: () => course('student', LONG_COURSE), questions: longList },
+      loading: { questions: never },
+      'load-error': { questions: serverError },
+      'not-found': { course: notFound, questions: notFound },
+    },
+  },
+  'DS-p43-ask': {
+    path: '/ask.html?course=1',
+    states: {
+      default: {},
+      staff: { course: () => course('professor') },
+      missing: { act: (page) => page.click('#submit') },
+      sending: { questions: never, act: (page) => submitQuestion(page) },
+      unreachable: { questions: 'abort', act: (page) => submitQuestion(page) },
+      long: { course: () => course('student', LONG_COURSE), act: (page) => submitQuestion(page, { body: 'abcd '.repeat(2496) }) },
+      loading: { course: never },
+      'load-error': { course: serverError },
+      'not-found': { course: notFound },
+    },
+  },
+  'DS-p43-question': {
+    path: '/question.html?course=1&question=1',
+    states: {
+      default: { question: () => question(ANONYMOUS) },
+      mine: { question: () => question(own(CLASSMATES)) },
+      'mine-public': { question: () => question(own('public')) },
+      professor: { course: () => course('professor'), question: () => question(by('Ioana Radu', CLASSMATES)) },
+      long: { course: () => course('student', LONG_COURSE), question: () => question(by(LONG_NAME), { title: LONG_TITLE, body: LONG_BODY }) },
+      loading: { question: never },
+      'load-error': { question: serverError },
+      'not-found': { question: notFound },
     },
   },
 };
@@ -103,13 +199,19 @@ async function stub(page, path, answer) {
 }
 
 async function shoot(browser, baseUrl, id, screen, state, theme, width, file) {
-  const page = await browser.newPage({ viewport: { width, height: HEIGHT }, colorScheme: theme, reducedMotion: 'reduce' });
+  const page = await browser.newPage({
+    viewport: { width, height: HEIGHT }, colorScheme: theme, reducedMotion: 'reduce', timezoneId: 'Europe/Bucharest',
+  });
+  await page.clock.setFixedTime(NOW);
   const s = screen.states[state];
   await stub(page, '/api/auth/login', s.login);
   await stub(page, '/api/me', s.me);
   await stub(page, '/api/auth/logout', s.logout);
   await stub(page, '/api/register', s.register);
   await stub(page, '/api/courses', s.courses ?? (() => courses(PILOT)));
+  await stub(page, '/api/courses/1', s.course ?? (() => course()));
+  await stub(page, '/api/courses/1/questions', s.questions);
+  await stub(page, '/api/courses/1/questions/1', s.question);
   await page.goto(baseUrl + screen.path);
   if (s.act) await s.act(page);
   await page.waitForTimeout(150); // let the stubbed answer render

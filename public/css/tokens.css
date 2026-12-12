@@ -21,6 +21,8 @@
   --text-md: 400 16px/24px var(--font-sans);
   --text-lg: 600 20px/28px var(--font-sans);
   --text-xl: 600 28px/36px var(--font-sans);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --text-code: 400 14px/20px var(--font-mono);
   --weight-semibold: 600;  /* text-md buttons and strong text (600) */
 
   --space-1: 4px;

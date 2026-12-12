@@ -29,6 +29,22 @@ test('formatWhen: minutes for the last hour, then the day and the time', async (
   assert.equal(formatWhen(at('2026-12-11T23:50:00').toISOString(), at('2026-12-12T00:10:00')), 'acum 20 de minute');
 });
 
+test('formatCount: Romanian counts, with "de" from 20 on', async () => {
+  const { formatCount } = await import('../public/js/format.js');
+  const counts = {
+    0: '0 voturi', 1: '1 vot', 2: '2 voturi', 19: '19 voturi', 20: '20 de voturi', 100: '100 de voturi',
+    101: '101 voturi', 119: '119 voturi', 120: '120 de voturi', 12480: '12.480 de voturi', 1000001: '1.000.001 voturi',
+  };
+  for (const [n, expected] of Object.entries(counts)) assert.equal(formatCount(Number(n), 'vot', 'voturi'), expected);
+});
+
+test('bodyError: empty and too long texts are stopped before sending, with the same limit as the server', async () => {
+  const { bodyError } = await import('../public/js/compose.js');
+  assert.equal(bodyError(' \n ', 'Scrie ceva.'), 'Scrie ceva.');
+  assert.equal(bodyError('ă'.repeat(10_000), 'Scrie ceva.'), null);
+  assert.equal(bodyError('a'.repeat(12_480), 'Scrie ceva.'), 'Textul are 12.480 de caractere. Limita este 10.000.');
+});
+
 // Just enough of a document to see what the builder makes.
 class FakeElement {
   constructor(tag) { this.tag = tag; this.childNodes = []; }

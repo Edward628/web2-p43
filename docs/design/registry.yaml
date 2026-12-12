@@ -21,10 +21,9 @@ designs:
     name: Acasă (display name, my courses with my role, logout)
     status: implemented
     mock: docs/design/mocks/DS-p43-home.html
-    code: public/index.html, public/js/home.js, public/css/app.css
+    code: public/index.html, public/js/home.js, public/js/page.js, public/css/app.css
     screens: docs/design/screens/DS-p43-home.{light,dark}.png, .{light,dark}.360.png
     states: [default, long-name, empty, admin, loading, load-error, logout-error]
-    note: the course names become links when DS-p43-course is built (PR 6 of the pilot Q&A plan)
   - id: DS-p43-join
     kind: screen
     name: Creează-ți contul (from an invite link)
@@ -36,21 +35,27 @@ designs:
   - id: DS-p43-course
     kind: screen
     name: Curs (question list, folder filter)
-    status: approved
+    status: implemented
     mock: docs/design/mocks/DS-p43-course.html
-    built-in: PR 6 of the pilot Q&A plan
+    code: public/course.html, public/js/course.js, public/js/page.js, public/js/posts.js, public/css/app.css
+    screens: docs/design/screens/DS-p43-course.{light,dark}.png, .{light,dark}.360.png
+    note: the number of answers and "Răspuns validat" come in PR 7, the votes in PR 8
     states: [default, professor, filtered, empty, long, loading, load-error, not-found]
   - id: DS-p43-ask
     kind: screen
     name: Pune o întrebare (and edit, PR 9)
-    status: approved
+    status: implemented
     mock: docs/design/mocks/DS-p43-ask.html
-    built-in: PR 6 of the pilot Q&A plan
-    states: [default, staff, missing, sending, unreachable, long, edit]
+    code: public/ask.html, public/js/ask.js, public/js/compose.js, public/js/page.js, public/css/app.css
+    screens: docs/design/screens/DS-p43-ask.{light,dark}.png, .{light,dark}.360.png
+    states: [default, staff, missing, sending, unreachable, long, loading, load-error, not-found]
+    note: the state edit comes in PR 9; loading, load-error and not-found are the ones of DS-p43-course
   - id: DS-p43-question
     kind: screen
     name: Întrebare (question, answers, comments, votes)
-    status: approved
+    status: implemented
     mock: docs/design/mocks/DS-p43-question.html
+    code: public/question.html, public/js/question.js, public/js/markdown.js, public/js/posts.js, public/js/page.js, public/css/app.css
+    screens: docs/design/screens/DS-p43-question.{light,dark}.png, .{light,dark}.360.png
     built-in: PR 6 (question), PR 7 (answers), PR 8 (comments, votes), PR 9 (edit)
     states: [default, mine, professor, empty, comment, edit, sending, error, long, loading, load-error, not-found]
