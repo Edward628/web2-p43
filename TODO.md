@@ -5,18 +5,18 @@ Termene: [docs/PLAN-P43.md](docs/PLAN-P43.md). Actualizat: 2026-12-12.
 
 ## Acum
 - [ ] Auto-deploy-ul nu merge încă: Render nu primește evenimente de la GitHub, deci un merge în `main` nu ajunge singur pe live
-- [ ] Un singur Manual Deploy după PR 7, pentru PR 5, 6 și 7 împreună; pe live rulează acum `c9b60ae` (până la PR 4 inclusiv)
+- [ ] Un singur Manual Deploy după PR 8, pentru PR 5–8 împreună; pe live rulează acum `c9b60ae` (până la PR 4 inclusiv)
 - [ ] După deploy: `scripts/smoke.sh` pe live, apoi dovezile în REQUIREMENTS.md
 
 ## Q&A pentru pilot (twist, partea A)
 Pilotul de 2 săptămâni trebuie să pornească cel târziu pe 26 decembrie.
 - [x] PR 1–4: decizii, machete, cursuri și membri, conturi prin link de invitație
 - [x] PR 5: întrebări pe server, regula „cine vede autorul”, markdown, testul de ne-scurgere pe toate rutele
-- [ ] PR 6: paginile curs, întrebare nouă, întrebare (gata pe branch, nepublicat)
-- [ ] PR 7: răspunsuri (profesor și asistenți / studenți), răspuns validat (gata pe branch, nepublicat)
+- [x] PR 6: paginile curs, întrebare nouă, întrebare
+- [x] PR 7: răspunsuri (profesor și asistenți / studenți), răspuns validat
 - [ ] Cursul pilot și linkul profesorului, apoi linkul pentru colegi (după PR 7, D-012)
 - [ ] PILOT.md, din ziua în care pornește pilotul
-- [ ] PR 8: comentarii, voturi „și eu vreau să știu”
+- [ ] PR 8: comentarii, voturi „și eu vreau să știu” (gata pe branch, nepublicat)
 - [ ] PR 9: modificarea postărilor proprii
 
 ## După pornirea pilotului (câte un plan pentru fiecare)

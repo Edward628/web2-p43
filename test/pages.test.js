@@ -65,6 +65,14 @@ test('a page that asks for anonymity offers the three levels, with none chosen',
   }
 });
 
+test('the comment form asks for the level in a list, with none chosen', async () => {
+  const html = await readFile(new URL('question.html', PUBLIC), 'utf8');
+  const select = html.match(/<select\b[\s\S]*?<\/select>/)?.[0] ?? '';
+  assert.deepEqual([...select.matchAll(/<option value="(\w*)"/g)].map((m) => m[1]),
+    ['', 'public', 'anonymous_to_classmates', 'anonymous_to_professor']);
+  assert.doesNotMatch(select, /selected/);
+});
+
 test('tokens.css has the code font of DESIGN.md', async () => {
   const css = await readFile(new URL('css/tokens.css', PUBLIC), 'utf8');
   assert.ok(hasToken(css, 'font-mono', 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'));

@@ -137,6 +137,29 @@ For the question list: the questions of the course that have answers.
 - `200 {"answerCounts":[{"questionId","count","validated"}]}`; `validated`: at least one
   answer is validated.
 
+### GET /api/courses/:courseId/questions/:questionId/comments
+The comments on all the answers of the question, oldest first.
+- `200 {"comments":[{"id","answerId","createdAt","mine","author","anonymity","body":string}]}`.
+  A comment is plain text, not a tree; the author fields are the ones above.
+- `404 {"error":"not_found"}`: no such question in this course.
+
+### POST /api/courses/:courseId/questions/:questionId/answers/:answerId/comments
+Body: `{"body": string, "anonymity": string}`, with the same rules as for a question, but at
+most 1,000 characters. Any other field is ignored.
+- `201 {"comment":{"id"}}`
+- `400 {"error":"bad_request"}`, `400 {"error":"staff_not_anonymous"}`: as for a question.
+- `404 {"error":"not_found"}`: no such answer to this question.
+
+### PUT and DELETE /api/courses/:courseId/questions/:questionId/vote
+PUT adds my "Și eu vreau să știu" vote, DELETE takes it back; one vote per member.
+- `200 {"vote":{"count":number,"mine":boolean}}`, also when nothing changes.
+- `403 {"error":"own_question"}`: nobody votes on their own question.
+- `404 {"error":"not_found"}`: no such question in this course.
+
+### GET /api/courses/:courseId/vote-counts
+The questions of the course that have votes. No answer says who voted.
+- `200 {"voteCounts":[{"questionId","count","mine"}]}`; `mine`: I voted.
+
 ### The tree of a post
 `body` is a tree, never HTML (D-015). Nodes, by `type`: `paragraph`, `blockquote`,
 `listItem`, `emphasis`, `strong` (`children`); `heading` (`depth`, `children`); `list`

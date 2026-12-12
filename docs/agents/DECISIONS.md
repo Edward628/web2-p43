@@ -154,7 +154,7 @@
 - **Rule:** Questions, answers and comments carry one of the three levels, chosen each time by the student (nothing preselected). Public: every member sees the author. Anonymous to classmates: only staff (assistants and the professor) see the author. Anonymous to the professor too: no one sees the author (D-010). Authors always recognise their own posts. Staff cannot post anonymously. One place on the server decides who sees an author, and an unknown level counts as hidden. No course response contains a user's id or email. The join page tells classmates that the app never reveals an anonymous author, but that the database stores it and the project's owner has access to the database.
 - **Why:** The twist covers anonymous answers, not only questions. Without a level on comments, an anonymous asker could not reply without showing their name. With one professor, an anonymous staff post would already name the person.
 - **Rejected:** a level on questions only; anonymous staff posts; keeping quiet about the owner's database access.
-- **Evidence:** README.md (Twist); CONTEXT.md (Staff, Anonymity level); INTERVIEW.md, S.M. 6, P.F. 6, A.P. 6; src/authorship.js; test/authorship.test.js; test/no-leak.test.js (questions; answers and comments follow)
+- **Evidence:** README.md (Twist); CONTEXT.md (Staff, Anonymity level); INTERVIEW.md, S.M. 6, P.F. 6, A.P. 6; src/authorship.js; test/authorship.test.js; test/no-leak.test.js (questions, answers and comments)
 - **Source:** user, pilot Q&A plan (B2, B3, B4, B9) · confidence high
 - **Confirmed:** 2026-12-12
 

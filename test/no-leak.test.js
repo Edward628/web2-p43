@@ -35,6 +35,7 @@ const cookies = {};
 const passwords = {};
 const questions = {}; // level → id of that author's question
 const answers = {}; // level → id of that author's answer to their own question
+const comments = {}; // level → id of that author's comment on their own answer
 
 before(async () => {
   await migrate('up');
@@ -67,6 +68,14 @@ before(async () => {
       method: 'POST', cookie, body: { body: `Raspuns ${anonymity}`, anonymity },
     });
     if (answer.status === 201) answers[anonymity] = (await answer.json()).answer.id;
+    const comment = await request(app.baseUrl, `/api/courses/${course.id}/questions/${questions[anonymity]}/answers/${answers[anonymity]}/comments`, {
+      method: 'POST', cookie, body: { body: `Comentariu ${anonymity}`, anonymity },
+    });
+    if (comment.status === 201) comments[anonymity] = (await comment.json()).comment.id;
+    // Voters are hidden from everyone, so each author votes on the earlier questions.
+    for (const id of Object.values(questions)) {
+      await request(app.baseUrl, `/api/courses/${course.id}/questions/${id}/vote`, { method: 'PUT', cookie });
+    }
   }
 });
 after(async () => {
@@ -82,6 +91,8 @@ const emails = () => Object.values(AUTHORS).map((a) => a.email);
 const validationCases = () => Object.entries(questions).flatMap(([level, id]) => (
   [answers[level], ...BAD_IDS].map((answer) => ({ path: inCourse(`/questions/${id}/answers/${answer}/validation`) }))
 ));
+
+const voteCases = () => [...Object.values(questions), ...BAD_IDS].map((id) => ({ path: inCourse(`/questions/${id}/vote`) }));
 
 // Every route → the requests to make. A request with `freshLogin` gets its own
 // session, because it ends or replaces the one it is sent with.
@@ -127,6 +138,19 @@ const CASES = {
     }),
     ...BAD_IDS.map((id) => ({ path: inCourse(`/questions/${id}/answers`), body: { body: 'B', anonymity: 'public' } })),
   ],
+  'GET /api/courses/:courseId/questions/:questionId/comments': () => (
+    [...Object.values(questions), ...BAD_IDS].map((id) => ({ path: inCourse(`/questions/${id}/comments`) }))
+  ),
+  'POST /api/courses/:courseId/questions/:questionId/answers/:answerId/comments': () => [
+    ...Object.entries(questions).flatMap(([anonymity, id]) => {
+      const path = inCourse(`/questions/${id}/answers/${answers[anonymity]}/comments`);
+      return [...badBodies(path), { path, body: { body: 'B', anonymity, authorId: AUTHORS.anonymous_to_professor.id } }];
+    }),
+    ...BAD_IDS.map((id) => ({ path: inCourse(`/questions/${questions.public}/answers/${id}/comments`), body: { body: 'B', anonymity: 'public' } })),
+  ],
+  'GET /api/courses/:courseId/vote-counts': () => [{ path: inCourse('/vote-counts') }],
+  'PUT /api/courses/:courseId/questions/:questionId/vote': voteCases,
+  'DELETE /api/courses/:courseId/questions/:questionId/vote': voteCases,
   'PUT /api/courses/:courseId/questions/:questionId/answers/:answerId/validation': validationCases,
   'DELETE /api/courses/:courseId/questions/:questionId/answers/:answerId/validation': validationCases,
 };
@@ -207,6 +231,21 @@ test('the same holds for answers', async () => {
       const visible = SEES_NAME[level].includes(who);
       assert.deepEqual(answer.author, visible ? { displayName: author.displayName } : null, `${level} as ${who}`);
       assert.equal(answer.anonymity, visible ? level : null, `${level} as ${who}`);
+    }
+  }
+});
+
+test('the same holds for comments', async () => {
+  for (const who of MEMBERS) {
+    for (const [level, author] of Object.entries(AUTHORS)) {
+      const res = await request(app.baseUrl, inCourse(`/questions/${questions[level]}/comments`), { cookie: cookies[who] });
+      assert.equal(res.status, 200);
+      const comment = (await res.json()).comments.find((c) => c.id === comments[level]);
+      assert.equal(comment.body, `Comentariu ${level}`);
+      assert.equal(comment.mine, false);
+      const visible = SEES_NAME[level].includes(who);
+      assert.deepEqual(comment.author, visible ? { displayName: author.displayName } : null, `${level} as ${who}`);
+      assert.equal(comment.anonymity, visible ? level : null, `${level} as ${who}`);
     }
   }
 });

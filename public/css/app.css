@@ -91,6 +91,7 @@ a:hover { color: var(--color-primary-hover); }
   text-overflow: ellipsis;
 }
 .field textarea { min-height: calc(var(--space-12) * 4); resize: vertical; }
+.field textarea.short { min-height: calc(var(--space-12) * 2); }
 .field [aria-invalid="true"] { border-color: var(--color-danger); }
 .field :disabled { cursor: progress; }
 
@@ -196,7 +197,9 @@ fieldset.field { border: 0; padding: 0; min-width: 0; }
   cursor: pointer;
   transition: color var(--motion-fast), border-color var(--motion-fast);
 }
-.button-secondary:hover { color: var(--color-primary-hover); border-color: var(--color-primary-hover); }
+.button-secondary[aria-pressed="true"] { gap: var(--space-2); color: var(--color-on-primary); background: var(--color-primary); }
+.button-secondary[aria-pressed="true"]:hover { background: var(--color-primary-hover); }
+.button-secondary:not([aria-pressed="true"]):hover { color: var(--color-primary-hover); border-color: var(--color-primary-hover); }
 
 .content {
   width: 100%;
@@ -314,6 +317,11 @@ fieldset.field { border: 0; padding: 0; min-width: 0; }
   border-radius: var(--radius-md);
 }
 .post .actions { margin-top: var(--space-3); }
+#question .actions { margin-top: var(--space-4); }
+.inline-form { margin-top: var(--space-4); }
+.comments { list-style: none; margin: var(--space-4) 0 0; padding: 0 0 0 var(--space-4); }
+.comments li { padding: var(--space-2) 0; border-top: thin solid var(--color-border); overflow-wrap: anywhere; }
+.comments p:not(.byline) { margin: 0; white-space: pre-line; }
 .post-staff { background: var(--color-surface); border-color: transparent; box-shadow: var(--shadow-card); }
 .post-staff .md pre, .post-staff .md code { background: var(--color-bg); }
 .md { overflow-wrap: anywhere; }

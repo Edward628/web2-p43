@@ -10,7 +10,7 @@ One Node 24 + Express 5 app (D-001) serves the JSON API (C-001, docs/API.md) and
 static pages in `public/` (D-002) on Render Free; all data lives in Postgres (Neon
 Free in production, D-003). Today the app has the deploy skeleton: health check,
 login by email + password, sessions, sign-up from an invite link, courses with members
-and folders, questions, answers, a login rate limit, and the pages for all of these. Planned: a
+and folders, questions, answers, comments, votes, a login rate limit, and the pages for all of these. Planned: a
 scheduled GitHub Actions workflow triggers the digest route (D-004); attachments in
 Postgres (D-005).
 
@@ -28,11 +28,11 @@ GitHub Actions schedule ──────────────────�
 | App factory | src/app.js | helmet, static files, JSON body, sessions, routes, error handler | everything below |
 | Database pool | src/db.js | One `pg` pool per app, 5 s connection timeout | Postgres |
 | Auth | src/auth/ | argon2id hashing, login rate limit, loading the user, and the one membership check for every path under `/api/courses/:courseId` (`require-member.js`) | Postgres |
-| Routes | src/routes/ | `/health`, `/api/auth/*`, `/api/register`, `/api/me`, `/api/courses`, `/api/courses/:courseId`, questions and answers under it | src/auth/, Postgres |
+| Routes | src/routes/ | `/health`, `/api/auth/*`, `/api/register`, `/api/me`, `/api/courses`, `/api/courses/:courseId`, questions, answers, comments and votes under it | src/auth/, Postgres |
 | Authorship | src/authorship.js | The one place that decides who sees the author of a post; reads only the names that may be shown (D-010, D-013) | Postgres |
-| Posts | src/posts.js | What the routes for questions and answers share: the body limits and the anonymity level a role may choose (D-013) | src/authorship.js |
+| Posts | src/posts.js | What the routes for questions, answers and comments share: the body limits and the anonymity level a role may choose (D-013) | src/authorship.js |
 | Markdown | src/markdown.js | Markdown → a tree of allowed elements, never HTML; nesting limited to 20 levels (D-015) | – |
-| Pages | public/ | Login (`/login.html`), join (`/join.html#<token>`), home (`/`), course (`/course.html?course=`), ask (`/ask.html?course=`) and question (`/question.html?course=&question=`); one module script per page, with the shared parts in `page.js` (loading, log out), `compose.js` (forms), `api.js`, `posts.js`, `format.js` and `markdown.js`; `textContent` only, no inline code (CSP) | C-001 over fetch |
+| Pages | public/ | Login (`/login.html`), join (`/join.html#<token>`), home (`/`), course (`/course.html?course=`), ask (`/ask.html?course=`) and question (`/question.html?course=&question=`); one module script per page, with the shared parts in `page.js` (loading, log out), `compose.js` (forms), `api.js`, `posts.js`, `answers.js` (the answers with their comments), `format.js` and `markdown.js`; `textContent` only, no inline code (CSP) | C-001 over fetch |
 | Migrations | migrations/ | Versioned schema (node-pg-migrate), run before every start | Postgres |
 | Seed | scripts/seed-test-accounts.js | Idempotent upsert of one test account per role from env vars, and the test course; writes only `is_test` rows (D-014) | Postgres |
 | Owner's script | scripts/course-admin.js | Creates the pilot course, its folders and invite links; revokes links; resets a password (D-012) | Postgres |
@@ -68,6 +68,10 @@ erDiagram
     users ||--o{ questions : "writes"
     questions ||--o{ answers : "has answers"
     users ||--o{ answers : "writes"
+    answers ||--o{ comments : "has comments"
+    users ||--o{ comments : "writes"
+    questions ||--o{ question_votes : "has votes"
+    users ||--o{ question_votes : "votes"
     users |o..o{ session : "userId inside sess (no FK)"
     users |o..o{ login_attempts : "same email (no FK)"
 
@@ -118,6 +122,19 @@ erDiagram
         timestamptz created_at
         timestamptz validated_at "null = not validated"
     }
+    comments {
+        integer id PK
+        integer answer_id FK
+        integer author_id FK "shown only by src/authorship.js"
+        text anonymity "as for questions"
+        text body "plain text, 1 to 1000"
+        timestamptz created_at
+    }
+    question_votes {
+        integer question_id PK, FK
+        integer user_id PK, FK "never shown"
+        timestamptz created_at
+    }
     course_invites {
         integer id PK
         integer course_id FK
@@ -151,6 +168,8 @@ node-pg-migrate also keeps its own `pgmigrations` table.
 | Courses, members, folders | Postgres `courses`, `course_members`, `folders` | src/routes/courses.js, seed | course role CHECK in `course_members`; at most one test course; no ON DELETE CASCADE |
 | Questions | Postgres `questions` | src/routes/questions.js | markdown source; level CHECK; a foreign key keeps the folder in the same course |
 | Answers | Postgres `answers` | src/routes/answers.js | keeps the author's role from when it was written, so a change of role does not point at the author of an old anonymous answer; CHECK: staff answers are public |
+| Comments | Postgres `comments` | src/routes/comments.js | plain text; level CHECK |
+| Votes | Postgres `question_votes` | src/routes/votes.js | one row per member and question (primary key); the API gives only counts and the viewer's own vote |
 | Invites | Postgres `course_invites` | src/routes/register.js, scripts/course-admin.js | only the SHA-256 of the token; a place is taken in the same transaction that creates the account; staff invites single-use (CHECK) |
 | Sessions | Postgres `session` | express-session + connect-pg-simple | 7 days, rolling; expired rows pruned by the store |
 | Failed logins | Postgres `login_attempts` | src/auth/rate-limit.js | rows older than 60 s deleted on each login |

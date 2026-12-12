@@ -1,4 +1,4 @@
-// What the routes for questions and answers share.
+// What the routes for questions, answers and comments share.
 import { ANONYMITY_LEVELS } from './authorship.js';
 
 const MAX_BODY = 10_000;
@@ -16,7 +16,7 @@ export function readAnonymity(role, anonymity) {
   return anonymity === undefined || anonymity === 'public' ? { anonymity: 'public' } : { error: 'staff_not_anonymous' };
 }
 
-// Markdown source. Postgres text cannot hold a NUL character.
-export function isBody(source) {
-  return typeof source === 'string' && source.trim() !== '' && source.length <= MAX_BODY && !source.includes('\0');
+// The text of a post. Postgres text cannot hold a NUL character.
+export function isBody(source, max = MAX_BODY) {
+  return typeof source === 'string' && source.trim() !== '' && source.length <= max && !source.includes('\0');
 }
