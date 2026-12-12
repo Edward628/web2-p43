@@ -18,23 +18,21 @@ designs:
     states: [default, focus, empty-field, loading, error-401, rate-limited-429, server-unreachable, long-text]
   - id: DS-p43-home
     kind: screen
-    name: Acasă (display name, role, logout)
+    name: Acasă (display name, my courses with my role, logout)
     status: implemented
     mock: docs/design/mocks/DS-p43-home.html
     code: public/index.html, public/js/home.js, public/css/app.css
     screens: docs/design/screens/DS-p43-home.{light,dark}.png, .{light,dark}.360.png
-    states: [default, long-name, loading, load-error, logout-error]
-    change: >-
-      mock approved 2026-12-12, not built yet (pilot Q&A, PR 4): the list of my courses with my role in
-      each; new mock states empty and admin. The code and the screenshots still show the version
-      before this change.
+    states: [default, long-name, empty, admin, loading, load-error, logout-error]
+    note: the course names become links when DS-p43-course is built (PR 6 of the pilot Q&A plan)
   - id: DS-p43-join
     kind: screen
     name: Creează-ți contul (from an invite link)
-    status: approved
+    status: implemented
     mock: docs/design/mocks/DS-p43-join.html
-    built-in: PR 4 of the pilot Q&A plan
-    states: [default, sending, bad-link, email-taken, short-password, unreachable, long]
+    code: public/join.html, public/js/join.js, public/css/app.css
+    screens: docs/design/screens/DS-p43-join.{light,dark}.png, .{light,dark}.360.png
+    states: [default, sending, bad-link, email-taken, short-password, unreachable, long-text]
   - id: DS-p43-course
     kind: screen
     name: Curs (question list, folder filter)
