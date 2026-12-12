@@ -38,10 +38,11 @@ function setBusy(form, submit, busy, label) {
 }
 
 // Sends a new post. Resolves to the server's answer; or to null, after showing
-// #not-sent (or, for a lost session, the login page), with the text kept.
+// the form's .not-sent alert (or, for a lost session, the login page), with the
+// text kept.
 export async function sendPost(form, path, body) {
-  const submit = document.getElementById('submit');
-  const notSent = document.getElementById('not-sent');
+  const submit = form.querySelector('[type=submit]');
+  const notSent = form.querySelector('.not-sent');
   const label = submit.textContent;
   notSent.hidden = true;
   setBusy(form, submit, true, 'Se trimite…');

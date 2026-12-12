@@ -1,6 +1,6 @@
 // DS-p43-course: the questions of a course, newest first, from
-// GET /api/courses/:id, its /questions and its /answer-counts (C-001). The list
-// comes whole, so the folder filter works here, without another request.
+// GET /api/courses/:id, its /questions, /answer-counts and /vote-counts (C-001). The
+// list comes whole, so the folder filter works here, without another request.
 // Text is set with textContent only.
 import { askUrl, idFromUrl, loadPage, questionUrl } from './page.js';
 import { ROLE, describeAuthor, formatCount, formatWhen } from './format.js';
@@ -21,14 +21,15 @@ function authorFact(question) {
   return fact;
 }
 
-// answers: { count, validated }, or undefined when there is none
-function questionRow(question, folderName, answers) {
+// answers: { count, validated }, votes: { count }, or undefined when there is none
+function questionRow(question, folderName, answers, votes) {
   const item = document.createElement('li');
   const link = textElement('a', question.title);
   link.href = questionUrl(courseId, question.id);
   const facts = textElement('p', '', 'facts');
   facts.append(textElement('span', folderName), authorFact(question), textElement('span', formatWhen(question.createdAt)));
   facts.append(textElement('span', answers ? formatCount(answers.count, 'răspuns', 'răspunsuri') : 'niciun răspuns'));
+  if (votes) facts.append(textElement('span', votes.count === 1 ? '1 vrea să știe' : `${votes.count} vor să știe`));
   if (answers?.validated) {
     const validated = textElement('span', 'Răspuns validat', 'ok');
     validated.prepend(icon('check'));
@@ -38,13 +39,14 @@ function questionRow(question, folderName, answers) {
   return item;
 }
 
-function showCourse({ course }, { questions: all }, { answerCounts }) {
+function showCourse({ course }, { questions: all }, { answerCounts }, { voteCounts }) {
   byId('course-name').textContent = course.name;
   byId('role').textContent = ROLE[course.role];
   for (const link of document.querySelectorAll('.ask-link')) link.href = askUrl(course.id);
 
   const folderNames = new Map(course.folders.map(({ id, name }) => [id, name]));
   const answers = new Map(answerCounts.map((counts) => [counts.questionId, counts]));
+  const votes = new Map(voteCounts.map((counts) => [counts.questionId, counts]));
   const choices = course.folders.map(({ id, name }) => {
     const option = textElement('option', name);
     option.value = id;
@@ -58,7 +60,7 @@ function showCourse({ course }, { questions: all }, { answerCounts }) {
     const id = Number(folder.value); // 0: all of them
     const shown = all.filter((question) => !id || question.folderId === id);
     questions.replaceChildren(...shown.map((question) => (
-      questionRow(question, folderNames.get(question.folderId), answers.get(question.id))
+      questionRow(question, folderNames.get(question.folderId), answers.get(question.id), votes.get(question.id))
     )));
     questions.hidden = !shown.length;
     byId('empty-folder').hidden = !all.length || shown.length > 0;
@@ -71,7 +73,7 @@ function showCourse({ course }, { questions: all }, { answerCounts }) {
   byId('empty').hidden = all.length > 0;
 }
 
-const load = () => loadPage(['', '/questions', '/answer-counts'].map((path) => `/api/courses/${courseId}${path}`), showCourse);
+const load = () => loadPage(['', '/questions', '/answer-counts', '/vote-counts'].map((path) => `/api/courses/${courseId}${path}`), showCourse);
 load();
 
 // Back from a question, the browser may show this page as it was: without the new

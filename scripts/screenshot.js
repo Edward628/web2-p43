@@ -96,9 +96,25 @@ const answerCounts = () => json(200, { answerCounts: [
   { questionId: 1, count: 3, validated: true }, { questionId: 2, count: 1, validated: false }, { questionId: 9, count: 20, validated: true },
 ] });
 
+const voteCounts = (count = 3, mine = false) => json(200, { voteCounts: [
+  ...(count ? [{ questionId: 1, count, mine }] : []), { questionId: 2, count: 1, mine: false }, { questionId: 9, count: 27, mine: false },
+] });
+const COMMENT = { id: 1, answerId: 3, createdAt: '2026-12-12T15:28:00+02:00', body: 'Acum merge, mulțumesc!', ...ANONYMOUS };
+const comments = (...more) => json(200, { comments: [COMMENT, ...more.map((c, i) => ({ ...COMMENT, id: i + 2, ...c }))] });
+const noComments = () => json(200, { comments: [] });
+
+async function writeComment(page, { level = CLASSMATES, send = true } = {}) {
+  await page.click('#staff-answers .actions button');
+  if (level) {
+    await page.fill('.inline-form textarea', 'La mine încă nu pornește.');
+    await page.selectOption('.inline-form select', level);
+  }
+  if (send) await page.click('.inline-form [type=submit]');
+}
+
 async function submitAnswer(page) {
   await page.fill('#answer', ANSWER_BODIES[0]);
-  await page.check(`[value=${CLASSMATES}]`);
+  await page.check(`#anonymity [value=${CLASSMATES}]`);
   await page.click('#submit');
 }
 
@@ -212,9 +228,17 @@ const SCREENS = {
         course: () => course('professor'),
         question: () => question(ANONYMOUS),
         validation: 'abort',
-        act: (page) => page.click('#student-answers button'),
+        act: (page) => page.click('#student-answers button:has-text("Marchează")'),
       },
-      empty: { question: () => question(ANONYMOUS), answers: noAnswers },
+      voted: { question: () => question(ANONYMOUS), votes: () => voteCounts(4, true) },
+      'not-voted': { question: () => question(ANONYMOUS), vote: 'abort', act: (page) => page.click('#vote') },
+      'mine-one-vote': { question: () => question(own('public')), votes: () => voteCounts(1) },
+      comment: { question: () => question(ANONYMOUS), act: (page) => writeComment(page, { level: null, send: false }) },
+      'comment-missing': { question: () => question(ANONYMOUS), act: (page) => writeComment(page, { level: null }) },
+      'comment-sending': { question: () => question(ANONYMOUS), sendComment: never, act: (page) => writeComment(page) },
+      'comment-error': { question: () => question(ANONYMOUS), sendComment: 'abort', act: (page) => writeComment(page) },
+      'comment-staff': { course: () => course('professor'), question: () => question(ANONYMOUS), act: (page) => writeComment(page, { level: null, send: false }) },
+      empty: { question: () => question(ANONYMOUS), answers: noAnswers, comments: noComments, votes: () => voteCounts(0) },
       'empty-staff': { course: () => course('assistant'), question: () => question(ANONYMOUS), answers: noAnswers },
       missing: { question: () => question(ANONYMOUS), answers: noAnswers, act: (page) => page.click('#submit') },
       sending: { question: () => question(ANONYMOUS), send: never, act: submitAnswer },
@@ -223,6 +247,7 @@ const SCREENS = {
         course: () => course('student', LONG_COURSE),
         question: () => question(by(LONG_NAME), { title: LONG_TITLE, body: LONG_BODY }),
         answers: () => answers({ ...by(LONG_NAME), body: LONG_BODY }, { validated: true }, { ...by(LONG_NAME), body: LONG_BODY }),
+        comments: () => comments({ ...by(LONG_NAME, CLASSMATES), body: `Rândul 1\nRândul 2 ${'foarte_lung_'.repeat(12)}` }, own('public')),
       },
       loading: { question: never },
       'load-error': { question: serverError },
@@ -254,7 +279,11 @@ async function shoot(browser, baseUrl, id, screen, state, theme, width, file) {
   await stub(page, '/api/courses/1', s.course ?? (() => course()));
   await stub(page, '/api/courses/1/questions', s.questions);
   await stub(page, '/api/courses/1/answer-counts', answerCounts);
+  await stub(page, '/api/courses/1/vote-counts', s.votes ?? (() => voteCounts()));
   await stub(page, '/api/courses/1/questions/1', s.question);
+  await stub(page, '/api/courses/1/questions/1/vote', s.vote);
+  await stub(page, '/api/courses/1/questions/1/comments', s.comments ?? (() => comments()));
+  await stub(page, '/api/courses/1/questions/1/answers/*/comments', s.sendComment);
   await stub(page, '/api/courses/1/questions/1/answers', s.answers ?? (() => answers()));
   await stub(page, '/api/courses/1/questions/1/answers', s.send, 'POST');
   await stub(page, '/api/courses/1/questions/1/answers/*/validation', s.validation);

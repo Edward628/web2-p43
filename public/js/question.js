@@ -1,79 +1,93 @@
-// DS-p43-question: one question with its answers, from GET /api/courses/:id (the
-// folder's name), …/questions/:id and …/questions/:id/answers; a new answer,
-// with POST …/answers; the professor validates an answer with PUT and DELETE
-// …/answers/:id/validation (C-001). The comments and votes come in PR 8 of the
-// pilot plan. Text is set with textContent only.
+// DS-p43-question: one question with its answers, comments and votes, from
+// GET /api/courses/:id (the folder's name) and its questions/:id, /answers,
+// /comments and vote-counts; a new answer with POST …/answers; my vote with PUT
+// and DELETE …/vote (C-001). The answers are in answers.js. Text is set with
+// textContent only.
+import { createAnswerCard } from './answers.js';
 import { call } from './api.js';
 import { bodyError, sendPost, showErrors } from './compose.js';
-import { ROLE } from './format.js';
+import { ROLE, formatCount } from './format.js';
 import { buildMarkdown } from './markdown.js';
 import { courseUrl, hideAlert, idFromUrl, loadPage, showAlert } from './page.js';
-import { byline, textElement } from './posts.js';
+import { byline, icon } from './posts.js';
 
+const questionId = idFromUrl('question');
 const coursePath = `/api/courses/${idFromUrl('course')}`;
-const questionPath = `${coursePath}/questions/${idFromUrl('question')}`;
+const questionPath = `${coursePath}/questions/${questionId}`;
 const answersPath = `${questionPath}/answers`;
+const commentsPath = `${questionPath}/comments`;
 const byId = (id) => document.getElementById(id);
 const form = byId('form');
 const answerText = byId('answer');
 const anonymity = byId('anonymity');
+const voteButton = byId('vote');
 
 const COPY = {
-  validate: 'Marchează ca validat',
-  unvalidate: 'Retrage validarea',
+  vote: 'Și eu vreau să știu',
+  // On my own question, where I cannot vote.
+  votes: (count) => (count === 1 ? '1 coleg vrea și el să știe' : `${formatCount(count, 'coleg', 'colegi')} vor și ei să știe`),
   missing: { answer: 'Scrie răspunsul.', anonymity: 'Alege cine îți vede numele.' },
-  notValidated: ['Serverul nu răspunde acum.', 'Validarea nu s-a schimbat. Încearcă din nou.'],
+  notVoted: ['Serverul nu răspunde acum.', 'Votul tău nu s-a schimbat. Încearcă din nou.'],
 };
 
-let canValidate = false; // only the professor
+let role; // mine, in this course
+let voted;
+const cards = new Map(); // answer id → its card (answers.js)
 
-function validationButton(answer, card) {
-  const button = textElement('button', answer.validated ? COPY.unvalidate : COPY.validate, 'button-secondary');
-  button.type = 'button';
-  button.addEventListener('click', async () => {
-    button.disabled = true;
-    hideAlert();
-    const res = await call(`${answersPath}/${answer.id}/validation`, { method: answer.validated ? 'DELETE' : 'PUT' });
-    if (res?.status === 401) {
-      location.replace('/login.html');
-    } else if (res?.ok) {
-      const updated = answerCard({ ...answer, validated: !answer.validated });
-      card.replaceWith(updated);
-      updated.querySelector('button').focus();
-    } else {
-      button.disabled = false;
-      showAlert(COPY.notValidated);
-    }
-  });
-  return button;
+function showVote({ count, mine }) {
+  voted = mine;
+  voteButton.setAttribute('aria-pressed', String(mine));
+  voteButton.replaceChildren(...(mine ? [icon('check')] : []), count ? `${COPY.vote} · ${count}` : COPY.vote);
 }
 
-function answerCard(answer) {
-  const card = textElement('article', '', answer.authorRole === 'student' ? 'post' : 'post post-staff');
-  card.id = `answer-${answer.id}`;
-  card.tabIndex = -1; // takes the focus after it is sent
-  const body = textElement('div', '', 'md');
-  body.append(...buildMarkdown(answer.body));
-  card.append(byline(answer), body);
-  if (canValidate) {
-    const actions = textElement('div', '', 'actions');
-    actions.append(validationButton(answer, card));
-    card.append(actions);
-  }
-  return card;
-}
+voteButton.addEventListener('click', async () => {
+  voteButton.disabled = true;
+  hideAlert();
+  const res = await call(`${questionPath}/vote`, { method: voted ? 'DELETE' : 'PUT' });
+  const answer = res?.ok ? await res.json().catch(() => null) : null;
+  voteButton.disabled = false;
+  if (res?.status === 401) location.replace('/login.html');
+  else if (answer) showVote(answer.vote);
+  else showAlert(COPY.notVoted);
+  voteButton.focus({ preventScroll: true }); // it lost the focus while disabled
+});
 
 function showAnswers({ answers }) {
+  for (const answer of answers) {
+    const known = cards.get(answer.id);
+    if (known) known.update(answer);
+    else cards.set(answer.id, createAnswerCard(answer, { path: `${answersPath}/${answer.id}`, role, onComment }));
+  }
   const byStudents = answers.filter((answer) => answer.authorRole === 'student');
   const byStaff = answers.filter((answer) => answer.authorRole !== 'student');
-  byId('staff-answers').replaceChildren(...byStaff.map(answerCard));
-  byId('student-answers').replaceChildren(...byStudents.map(answerCard));
+  byId('staff-answers').replaceChildren(...byStaff.map(({ id }) => cards.get(id).card));
+  byId('student-answers').replaceChildren(...byStudents.map(({ id }) => cards.get(id).card));
   byId('staff-section').hidden = !byStaff.length;
   byId('student-section').hidden = !byStudents.length;
   byId('no-answers').hidden = answers.length > 0;
 }
 
-function showQuestion({ course }, { question }, answers) {
+function showComments({ comments }) {
+  for (const [answerId, { setComments }] of cards) {
+    setComments(comments.filter((comment) => comment.answerId === answerId));
+  }
+}
+
+// After a post is sent: gets the list again and moves to the new post.
+async function refresh(path, show, newId) {
+  const res = await call(path);
+  const list = res?.ok ? await res.json().catch(() => null) : null;
+  if (!list) {
+    location.reload(); // the post is sent; loading the page says what is wrong now
+    return;
+  }
+  show(list);
+  byId(newId)?.focus();
+}
+
+const onComment = (id) => refresh(commentsPath, showComments, `comment-${id}`);
+
+function showQuestion({ course }, { question }, answers, comments, { voteCounts }) {
   byId('back').textContent = `← ${course.name}`;
   byId('back').href = courseUrl(course.id);
   byId('folder').textContent = course.folders.find(({ id }) => id === question.folderId)?.name;
@@ -81,13 +95,20 @@ function showQuestion({ course }, { question }, answers) {
   byId('byline').replaceChildren(byline(question));
   byId('body').replaceChildren(...buildMarkdown(question.body));
 
-  const isStudent = course.role === 'student';
+  const vote = voteCounts.find((counts) => counts.questionId === question.id) ?? { count: 0, mine: false };
+  showVote(vote);
+  voteButton.hidden = question.mine;
+  byId('votes').hidden = !question.mine || !vote.count;
+  byId('votes').textContent = COPY.votes(vote.count);
+
+  role = course.role;
+  const isStudent = role === 'student';
   anonymity.hidden = !isStudent;
   byId('anonymous-hint').hidden = !isStudent;
   byId('staff-note').hidden = isStudent;
-  byId('staff-role').textContent = ROLE[course.role];
-  canValidate = course.role === 'professor';
+  byId('staff-role').textContent = ROLE[role];
   showAnswers(answers);
+  showComments(comments);
 }
 
 form.addEventListener('submit', async (event) => {
@@ -100,16 +121,8 @@ form.addEventListener('submit', async (event) => {
   if (!valid) return;
   const created = await sendPost(form, answersPath, { body: answerText.value, anonymity: level || undefined });
   if (!created) return;
-
   form.reset(); // the level too: it is chosen for each post (D-013)
-  const res = await call(answersPath);
-  const answers = res?.ok ? await res.json().catch(() => null) : null;
-  if (!answers) {
-    location.reload(); // the answer is sent; loading the page says what is wrong now
-    return;
-  }
-  showAnswers(answers);
-  byId(`answer-${created.answer.id}`).focus();
+  refresh(answersPath, showAnswers, `answer-${created.answer.id}`);
 });
 
-loadPage([coursePath, questionPath, answersPath], showQuestion);
+loadPage([coursePath, questionPath, answersPath, commentsPath, `${coursePath}/vote-counts`], showQuestion);

@@ -33,15 +33,15 @@
     <div id="ready" hidden>
       <a class="back" id="back"></a>
       <div class="head"><h1>Pune o întrebare</h1></div>
-      <div class="alert" id="not-sent" role="alert" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
-          <path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        </svg>
-        <p><strong>Serverul nu răspunde acum.</strong> <span>Întrebarea nu s-a trimis. Textul tău a rămas aici; încearcă din nou.</span></p>
-      </div>
       <!-- novalidate: the script shows every missing field at once. -->
       <form id="form" novalidate>
+        <div class="alert not-sent" role="alert" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <p><strong>Serverul nu răspunde acum.</strong> <span>Întrebarea nu s-a trimis. Textul tău a rămas aici; încearcă din nou.</span></p>
+        </div>
         <div class="field">
           <label for="title">Titlu</label>
           <input id="title" type="text" maxlength="150" aria-describedby="title-error" required>
