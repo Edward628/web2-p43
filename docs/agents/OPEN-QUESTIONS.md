@@ -57,8 +57,9 @@
 
 ## Q-005 · What is the similarity threshold?
 - **Status:** open
-- **Blocks:** duplicate detection while writing a question.
+- **Blocks:** T-02 and DoD-3 (REQUIREMENTS.md), not the build: it starts with 0.3 (D-018).
 - **Who answers:** user, calibrated on real pilot questions (project sheet).
+- **Note (2026-12-12):** the user: 0.3, the default of `pg_trgm`, until the calibration. The calibration also records which real duplicates were missed, and why.
 
 ## Q-006 · Does the professor hold office hours during the pilot, and when?
 - **Status:** answered 2026-12-11

@@ -8,7 +8,8 @@
   Mock for DS-p43-question (status: approved). Tokens: docs/design/DESIGN.md.
   One question with its answers (staff and students apart), comments and me-too votes. PR 6 builds the question; PR 7 the answers and validation; PR 8 the comments and votes; PR 9 editing.
   Mock controls (above the screen, not part of it): theme and state.
-  The same can be set in the URL: ?theme=light|dark|system&state=default|mine|professor|empty|comment|edit|sending|error|long|loading|load-error|not-found
+  States merge…, merged…, duplicate… and separate-error, and the button "Unește cu altă întrebare" (draft, PR 11): D-019.
+  The same can be set in the URL: ?theme=light|dark|system&state=default|mine|professor|empty|comment|edit|merge|merge-missing|merge-none|merge-error|merged-professor|duplicate-professor|separate-error|merged|duplicate|sending|error|long|loading|load-error|not-found
   data-in="a b" = shown only in states a and b (mock only). All names and posts are examples.
 -->
 <style>
@@ -246,6 +247,12 @@
   .comments li { padding: var(--space-2) 0; border-top: thin solid var(--color-border); overflow-wrap: anywhere; }
   .post .actions { margin-top: var(--space-3); }
   .inline-form { margin-top: var(--space-4); }
+  h3 { font: var(--text-md); font-weight: var(--weight-semibold); }
+  .duplicate { margin-top: var(--space-4); padding-top: var(--space-4); border-top: thin solid var(--color-border); }
+  .duplicate > .actions, .duplicate > .muted { margin-top: var(--space-3); }
+  .merged-into { margin: 0 0 var(--space-4); }
+  .merged-into p:first-child { margin: 0; }
+  .merged-into a { font: var(--text-md); font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
   .note { padding: var(--space-4); background: var(--color-surface); border-radius: var(--radius-md); font: var(--text-sm); }
   .note p { margin: var(--space-1) 0 0; }
   .page { min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: var(--space-12) var(--space-4); }
@@ -296,6 +303,15 @@
         <option value="empty">Fără răspunsuri</option>
         <option value="comment">Scrie un comentariu</option>
         <option value="edit">Modific răspunsul meu (PR 9)</option>
+        <option value="merge">Unesc întrebarea (PR 11)</option>
+        <option value="merge-missing">Unesc, fără alegere (PR 11)</option>
+        <option value="merge-none">Nicio întrebare mai veche (PR 11)</option>
+        <option value="merge-error">Nu s-au unit (PR 11)</option>
+        <option value="merged">Are întrebări unite (student) (PR 11)</option>
+        <option value="merged-professor">Are întrebări unite (profesor) (PR 11)</option>
+        <option value="duplicate">Unită cu alta (student, a votat) (PR 11)</option>
+        <option value="duplicate-professor">Unită cu alta (profesor) (PR 11)</option>
+        <option value="separate-error">Nu s-au separat (PR 11)</option>
         <option value="sending">Răspunsul se trimite</option>
         <option value="error">Răspunsul nu s-a trimis</option>
         <option value="long">Text lung</option>
@@ -316,75 +332,112 @@
     <div data-in="not-found" class="empty"><h1>Nu găsim întrebarea</h1><p class="muted">Linkul e greșit sau nu ești membru la acest curs.</p><a class="button" href="DS-p43-home.html">Vezi cursurile tale</a></div>
     <div role="status" aria-label="Se încarcă întrebarea" data-in="loading"><span class="skeleton sk-title"></span><span class="skeleton sk-row"></span><span class="skeleton sk-row"></span></div>
 
-    <div data-in="default mine professor empty validated long sending error comment edit">
+    <div data-in="default mine professor empty validated long sending error comment edit merged duplicate merge merge-missing merge-none merge-error merged-professor duplicate-professor separate-error">
+      <div class="alert" role="alert" data-in="separate-error"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><p><strong>Serverul nu răspunde acum.</strong> <span>Întrebările nu s-au separat. Încearcă din nou.</span></p></div>
+      <div class="note merged-into" data-in="duplicate duplicate-professor separate-error"><p>Întrebarea aceasta a fost unită cu una mai veche:</p><p><a href="DS-p43-question.html?state=merged">Docker: cum pornesc baza de date?</a></p><p>Poți răspunde și vota acolo.</p></div>
       <article>
         <p class="muted">Teme și laborator</p>
-        <h1 data-in="default mine professor empty sending error comment edit">Cum pornim baza de date în Docker la laboratorul 5?</h1>
+        <h1 data-in="default mine professor empty sending error comment edit merged duplicate merge merge-missing merge-none merge-error merged-professor duplicate-professor separate-error">Cum pornim baza de date în Docker la laboratorul 5?</h1>
         <h1 data-in="long">De ce primesc „ECONNREFUSED 127.0.0.1:5432 dupa_docker_compose_up_fara_wait_pe_un_calculator_lent” când rulez testele de integrare imediat după ce am pornit containerele?</h1>
         <div style="margin-top: var(--space-2)">
-          <div data-in="default empty comment edit sending error"><p class="byline"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10 6.2A9 9 0 0 1 21 12a14 14 0 0 1-2.5 3.3M6.3 7.6A13 13 0 0 0 3 12a9.6 9.6 0 0 0 12.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b>Anonim</b><span>acum 10 minute</span></p></div>
+          <div data-in="default empty comment edit sending error merged duplicate"><p class="byline"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10 6.2A9 9 0 0 1 21 12a14 14 0 0 1-2.5 3.3M6.3 7.6A13 13 0 0 0 3 12a9.6 9.6 0 0 0 12.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b>Anonim</b><span>acum 10 minute</span></p></div>
           <div data-in="mine"><p class="byline"><b>Tu</b><span class="badge "><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10 6.2A9 9 0 0 1 21 12a14 14 0 0 1-2.5 3.3M6.3 7.6A13 13 0 0 0 3 12a9.6 9.6 0 0 0 12.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Anonim pentru colegi</span><span>acum 10 minute</span></p></div>
-          <div data-in="professor"><p class="byline"><b>Ioana Radu</b><span class="badge "><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10 6.2A9 9 0 0 1 21 12a14 14 0 0 1-2.5 3.3M6.3 7.6A13 13 0 0 0 3 12a9.6 9.6 0 0 0 12.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Anonim pentru colegi</span><span>acum 10 minute</span></p></div>
+          <div data-in="professor merge merge-missing merge-none merge-error merged-professor duplicate-professor separate-error"><p class="byline"><b>Ioana Radu</b><span class="badge "><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10 6.2A9 9 0 0 1 21 12a14 14 0 0 1-2.5 3.3M6.3 7.6A13 13 0 0 0 3 12a9.6 9.6 0 0 0 12.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Anonim pentru colegi</span><span>acum 10 minute</span></p></div>
           <div data-in="long"><p class="byline"><b>Alexandra-Maria Constantinescu-Popovici Wolfeschlegelsteinhausenbergerdorff</b><span>8 dec., 09:12</span></p></div></div>
-        <div data-in="default mine professor empty sending error comment edit"><div class="md"><p>Am rulat <code>docker compose up -d</code>, dar testele nu se conectează:</p><pre tabindex="0"><code>connect ECONNREFUSED 127.0.0.1:5432</code></pre><p>Trebuie să mai aștept ceva?</p></div></div><div data-in="long"><div class="md"><p>Am urmat pașii din laborator și am încercat pe două calculatoare. Pe cel lent, testele pornesc înainte ca baza de date să fie gata.</p><pre tabindex="0"><code>Error: connect ECONNREFUSED 127.0.0.1:5432 at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1637:16) while running test/integration/database-connection.test.js
+        <div data-in="default mine professor empty sending error comment edit merged duplicate merge merge-missing merge-none merge-error merged-professor duplicate-professor separate-error"><div class="md"><p>Am rulat <code>docker compose up -d</code>, dar testele nu se conectează:</p><pre tabindex="0"><code>connect ECONNREFUSED 127.0.0.1:5432</code></pre><p>Trebuie să mai aștept ceva?</p></div></div><div data-in="long"><div class="md"><p>Am urmat pașii din laborator și am încercat pe două calculatoare. Pe cel lent, testele pornesc înainte ca baza de date să fie gata.</p><pre tabindex="0"><code>Error: connect ECONNREFUSED 127.0.0.1:5432 at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1637:16) while running test/integration/database-connection.test.js
 npm error code 1</code></pre><ul><li>Docker Desktop, ultima versiune</li><li>https://example.test/o-adresa-foarte-lunga-fara-spatii/care-trebuie-sa-treaca-pe-randul-urmator/fara-sa-iasa-din-ecran</li></ul></div></div>
         <div class="actions" style="margin-top: var(--space-4)">
-          <button class="button-secondary" type="button" aria-pressed="false" data-in="default professor empty long error sending edit">Și eu vreau să știu · 3</button>
+          <button class="button-secondary" type="button" aria-pressed="false" data-in="default professor empty long error sending edit merge merge-missing merge-none merge-error">Și eu vreau să știu · 3</button>
           <button class="button-secondary" type="button" aria-pressed="true" data-in="comment"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Și eu vreau să știu · 4</button>
+          <button class="button-secondary" type="button" aria-pressed="false" data-in="merged merged-professor">Și eu vreau să știu · 5</button>
+          <button class="button-secondary" type="button" aria-pressed="true" data-in="duplicate"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Și eu vreau să știu · 3</button>
+          <p class="muted" data-in="duplicate-professor separate-error">3 persoane vor să știe</p>
+          <button class="button-secondary" type="button" data-in="professor merged-professor merge-none">Unește cu altă întrebare</button>
+          <button class="button-secondary" type="button" data-in="duplicate-professor separate-error">Separă întrebarea</button>
           <p class="muted" data-in="mine">3 persoane vor să știe</p>
           <a class="button-secondary" href="DS-p43-ask.html?state=edit" data-in="mine">Modifică</a></div>
+        <form class="inline-form" novalidate data-in="merge merge-missing merge-error">
+          <div class="alert" role="alert" data-in="merge-error"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><p><strong>Serverul nu răspunde acum.</strong> <span>Întrebările nu s-au unit. Încearcă din nou.</span></p></div>
+          <div class="field"><label for="m">Întrebarea mai veche</label><select id="m" data-invalid-in="merge-missing"><option value="">Alege o întrebare</option><optgroup label="Asemănătoare"><option>Docker: cum pornesc baza de date? (9 dec.)</option></optgroup><optgroup label="Toate întrebările mai vechi"><option>Se poate prezenta proiectul și în altă săptămână? (11 dec.)</option><option>Ce capitole intră la examen? (9 dec.)</option></optgroup></select><p class="field-error" data-in="merge-missing">Alege o întrebare.</p></div>
+          <p class="note">Fiecare întrebare își păstrează răspunsurile și nivelul de anonimat. Le poți separa oricând.</p>
+          <div class="actions" style="margin-top: var(--space-4)"><button class="button" type="submit">Unește întrebările</button><button class="button-secondary" type="button">Renunță</button></div></form>
+        <div class="note inline-form" data-in="merge-none"><p>Nu există o întrebare mai veche cu care să o unești.</p></div>
       </article>
 
-      <section class="section" data-in="default mine professor long comment edit sending error">
+      <section class="section" data-in="default mine professor long comment edit sending error merged duplicate merge merge-missing merge-none merge-error merged-professor duplicate-professor separate-error">
         <h2>Răspunsuri de la profesor și asistenți</h2>
         <article class="post post-staff">
           <p class="byline"><b>Dan Marinescu</b><span class="badge ">profesor</span><span class="badge badge-ok"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Răspuns validat</span><span>acum 5 minute</span></p>
           <div class="md"><p>Exemplu de răspuns: pornește cu <code>docker compose up -d --wait</code>. Opțiunea <code>--wait</code> așteaptă până când baza de date acceptă conexiuni.</p></div>
           <ul class="comments"><li><p class="byline"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10 6.2A9 9 0 0 1 21 12a14 14 0 0 1-2.5 3.3M6.3 7.6A13 13 0 0 0 3 12a9.6 9.6 0 0 0 12.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b>Anonim</b><span>acum 2 minute</span></p><span>Acum merge, mulțumesc!</span></li></ul>
-          <div class="actions"><button class="button-secondary" type="button" data-in="default mine professor long edit sending error">Comentează</button><button class="button-secondary" type="button" data-in="professor">Retrage validarea</button></div>
+          <div class="actions"><button class="button-secondary" type="button" data-in="default mine professor long edit sending error merged duplicate merge merge-missing merge-none merge-error merged-professor duplicate-professor separate-error">Comentează</button><button class="button-secondary" type="button" data-in="professor merge merge-missing merge-none merge-error merged-professor duplicate-professor separate-error">Retrage validarea</button></div>
           <form class="inline-form" data-in="comment"><div class="field"><label for="c">Comentariul tău</label><textarea id="c" class="short" maxlength="1000"></textarea></div><div class="field"><label for="cl">Cine îți vede numele?</label><select id="cl" required><option value="">Alege</option><option>Public</option><option>Anonim pentru colegi</option><option>Anonim și pentru profesor</option></select></div>
             <div class="actions"><button class="button" type="submit">Trimite comentariul</button><button class="button-secondary" type="button">Renunță</button></div></form>
         </article>
       </section>
 
-      <section class="section" data-in="default mine professor long comment edit sending error">
+      <section class="section" data-in="default mine professor long comment edit sending error merged duplicate merge merge-missing merge-none merge-error merged-professor duplicate-professor separate-error">
         <h2>Răspunsuri de la studenți</h2>
         <article class="post">
-          <div data-in="default mine comment edit sending error"><p class="byline"><b>Mihai Ionescu</b><span>acum 8 minute</span></p></div>
-          <div data-in="professor"><p class="byline"><b>Mihai Ionescu</b><span>acum 8 minute</span></p></div>
+          <div data-in="default mine comment edit sending error merged duplicate"><p class="byline"><b>Mihai Ionescu</b><span>acum 8 minute</span></p></div>
+          <div data-in="professor merge merge-missing merge-none merge-error merged-professor duplicate-professor separate-error"><p class="byline"><b>Mihai Ionescu</b><span>acum 8 minute</span></p></div>
           <div data-in="long"><p class="byline"><b>Alexandra-Maria Constantinescu-Popovici Wolfeschlegelsteinhausenbergerdorff</b><span>acum 8 minute</span></p></div>
-          <div data-in="default mine professor empty sending error comment edit" class="md"><p>La mine a mers după ce am așteptat câteva secunde și am rulat testele din nou.</p></div>
+          <div data-in="default mine professor empty sending error comment edit merged duplicate merge merge-missing merge-none merge-error merged-professor duplicate-professor separate-error" class="md"><p>La mine a mers după ce am așteptat câteva secunde și am rulat testele din nou.</p></div>
           <div data-in="long"><div class="md"><p>Am urmat pașii din laborator și am încercat pe două calculatoare. Pe cel lent, testele pornesc înainte ca baza de date să fie gata.</p><pre tabindex="0"><code>Error: connect ECONNREFUSED 127.0.0.1:5432 at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1637:16) while running test/integration/database-connection.test.js
 npm error code 1</code></pre><ul><li>Docker Desktop, ultima versiune</li><li>https://example.test/o-adresa-foarte-lunga-fara-spatii/care-trebuie-sa-treaca-pe-randul-urmator/fara-sa-iasa-din-ecran</li></ul></div></div>
-          <div class="actions"><button class="button-secondary" type="button">Comentează</button><button class="button-secondary" type="button" data-in="professor">Marchează ca validat</button></div>
+          <div class="actions"><button class="button-secondary" type="button">Comentează</button><button class="button-secondary" type="button" data-in="professor merge merge-missing merge-none merge-error merged-professor duplicate-professor separate-error">Marchează ca validat</button></div>
         </article>
         <article class="post">
-          <div data-in="default mine professor comment sending error long"><p class="byline"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10 6.2A9 9 0 0 1 21 12a14 14 0 0 1-2.5 3.3M6.3 7.6A13 13 0 0 0 3 12a9.6 9.6 0 0 0 12.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b>Anonim</b><span>acum 6 minute</span></p></div>
+          <div data-in="default mine professor comment sending error long merged duplicate merge merge-missing merge-none merge-error merged-professor duplicate-professor separate-error"><p class="byline"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10 6.2A9 9 0 0 1 21 12a14 14 0 0 1-2.5 3.3M6.3 7.6A13 13 0 0 0 3 12a9.6 9.6 0 0 0 12.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b>Anonim</b><span>acum 6 minute</span></p></div>
           <div data-in="edit"><p class="byline"><b>Tu</b><span class="badge "><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10 6.2A9 9 0 0 1 21 12a14 14 0 0 1-2.5 3.3M6.3 7.6A13 13 0 0 0 3 12a9.6 9.6 0 0 0 12.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Anonim și pentru profesor</span><span>acum 6 minute</span></p></div>
-          <div class="md" data-in="default mine professor comment sending error long"><p>Verifică și dacă portul e liber:</p><pre tabindex="0"><code>lsof -i :5432</code></pre></div>
+          <div class="md" data-in="default mine professor comment sending error long merged duplicate merge merge-missing merge-none merge-error merged-professor duplicate-professor separate-error"><p>Verifică și dacă portul e liber:</p><pre tabindex="0"><code>lsof -i :5432</code></pre></div>
           <form class="inline-form" data-in="edit"><div class="field"><label for="ea">Răspunsul tău</label><textarea id="ea" class="short">Verifică și dacă portul e liber.</textarea></div><fieldset class="field"><legend>Cine îți vede numele?</legend>
         <label class="choice"><input type="radio" name="ea" value="public" required><span><b>Public</b><span>Toți membrii cursului îți văd numele.</span></span></label>
         <label class="choice"><input type="radio" name="ea" value="classmates" required><span><b>Anonim pentru colegi</b><span>Colegii nu îți văd numele. Profesorul și asistenții îl văd.</span></span></label>
         <label class="choice"><input type="radio" name="ea" value="staff" checked required><span><b>Anonim și pentru profesor</b><span>Nimeni nu îți vede numele în aplicație, nici profesorul.</span></span></label>
         <p class="muted">Nu scrie în text ceva după care poți fi recunoscut.</p></fieldset>
             <div class="actions"><button class="button" type="submit">Salvează modificările</button><button class="button-secondary" type="button">Renunță</button></div></form>
-          <div class="actions" data-in="default mine professor comment sending error long"><button class="button-secondary" type="button">Comentează</button><button class="button-secondary" type="button" data-in="professor">Marchează ca validat</button></div>
+          <div class="actions" data-in="default mine professor comment sending error long merged duplicate merge merge-missing merge-none merge-error merged-professor duplicate-professor separate-error"><button class="button-secondary" type="button">Comentează</button><button class="button-secondary" type="button" data-in="professor merge merge-missing merge-none merge-error merged-professor duplicate-professor separate-error">Marchează ca validat</button></div>
         </article>
       </section>
 
       <section class="section" data-in="empty"><h2>Răspunsuri</h2><div class="empty" style="margin-top: var(--space-4)"><p><strong>Încă nu a răspuns nimeni.</strong></p><p class="muted">Dacă știi răspunsul, scrie-l mai jos. Poți răspunde și anonim.</p></div></section>
 
-      <section class="section" data-in="default mine professor empty long sending error">
+      <section class="section" data-in="merged merged-professor">
+        <h2>Întrebări unite cu aceasta</h2>
+        <article class="duplicate">
+          <h3>Nu pornește baza de date din Docker la lab 5</h3>
+          <div data-in="merged"><p class="byline"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10 6.2A9 9 0 0 1 21 12a14 14 0 0 1-2.5 3.3M6.3 7.6A13 13 0 0 0 3 12a9.6 9.6 0 0 0 12.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Anonim</b><span>acum 5 minute</span></p></div>
+          <div data-in="merged-professor"><p class="byline"><b>Vlad Stan</b><span class="badge "><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10 6.2A9 9 0 0 1 21 12a14 14 0 0 1-2.5 3.3M6.3 7.6A13 13 0 0 0 3 12a9.6 9.6 0 0 0 12.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Anonim pentru colegi</span><span>acum 5 minute</span></p></div>
+          <div class="md"><p>Containerul pornește, dar aplicația spune că nu găsește baza de date.</p></div>
+          <div class="actions" data-in="merged-professor"><button class="button-secondary" type="button">Separă întrebarea</button></div>
+          <article class="post post-staff"><p class="byline"><b>Dan Marinescu</b><span class="badge ">profesor</span><span>acum 3 minute</span></p>
+            <div class="md"><p>Verifică numele bazei de date din <code>.env</code>.</p></div>
+            <div class="actions"><button class="button-secondary" type="button">Comentează</button><button class="button-secondary" type="button" data-in="merged-professor">Marchează ca validat</button></div></article>
+          <article class="post"><p class="byline"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10 6.2A9 9 0 0 1 21 12a14 14 0 0 1-2.5 3.3M6.3 7.6A13 13 0 0 0 3 12a9.6 9.6 0 0 0 12.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Anonim</b><span>acum 2 minute</span></p>
+            <div class="md"><p>La mine lipsea fișierul cu totul.</p></div>
+            <div class="actions"><button class="button-secondary" type="button">Comentează</button><button class="button-secondary" type="button" data-in="merged-professor">Marchează ca validat</button></div></article>
+        </article>
+        <article class="duplicate">
+          <h3>De ce primesc „ECONNREFUSED 127.0.0.1:5432 dupa_docker_compose_up_fara_wait_pe_un_calculator_lent” când rulez testele de integrare imediat după pornire?</h3>
+          <p class="byline"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10 6.2A9 9 0 0 1 21 12a14 14 0 0 1-2.5 3.3M6.3 7.6A13 13 0 0 0 3 12a9.6 9.6 0 0 0 12.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Anonim</b><span>acum 1 minut</span></p>
+          <div class="md"><p>Se întâmplă doar prima dată.</p></div>
+          <div class="actions" data-in="merged-professor"><button class="button-secondary" type="button">Separă întrebarea</button></div>
+          <p class="muted">Niciun răspuns la această întrebare.</p>
+        </article>
+      </section>
+
+      <section class="section" data-in="default mine professor empty long sending error merged merge merge-missing merge-none merge-error merged-professor">
         <h2 style="margin-bottom: var(--space-4)">Răspunde</h2>
         <div class="alert" role="alert" data-in="error"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><p><strong>Serverul nu răspunde acum.</strong> <span>Răspunsul nu s-a trimis. Textul tău a rămas aici; încearcă din nou.</span></p></div>
         <form><div class="field"><label for="a">Răspunsul tău</label><textarea id="a"></textarea><p class="muted">Poți folosi markdown: **îngroșat**, `cod`, liste. Pentru mai multe linii de cod, pune ``` pe linia dinainte și pe cea de după.</p></div>
-          <div data-in="default mine empty long sending error"><fieldset class="field"><legend>Cine îți vede numele?</legend>
+          <div data-in="default mine empty long sending error merged duplicate"><fieldset class="field"><legend>Cine îți vede numele?</legend>
         <label class="choice"><input type="radio" name="r" value="public" required><span><b>Public</b><span>Toți membrii cursului îți văd numele.</span></span></label>
         <label class="choice"><input type="radio" name="r" value="classmates" required><span><b>Anonim pentru colegi</b><span>Colegii nu îți văd numele. Profesorul și asistenții îl văd.</span></span></label>
         <label class="choice"><input type="radio" name="r" value="staff" required><span><b>Anonim și pentru profesor</b><span>Nimeni nu îți vede numele în aplicație, nici profesorul.</span></span></label>
         <p class="muted">Nu scrie în text ceva după care poți fi recunoscut.</p></fieldset></div>
-          <p class="note" data-in="professor">Postezi ca profesor, cu numele tău.</p>
-          <div class="actions" style="margin-top: var(--space-4)"><button class="button" type="submit" data-in="default mine professor empty long error">Trimite răspunsul</button><button class="button" type="submit" data-in="sending" aria-busy="true">Se trimite…</button></div></form>
+          <p class="note" data-in="professor merge merge-missing merge-none merge-error merged-professor duplicate-professor separate-error">Postezi ca profesor, cu numele tău.</p>
+          <div class="actions" style="margin-top: var(--space-4)"><button class="button" type="submit" data-in="default mine professor empty long error merged duplicate merge merge-missing merge-none merge-error merged-professor duplicate-professor separate-error">Trimite răspunsul</button><button class="button" type="submit" data-in="sending" aria-busy="true">Se trimite…</button></div></form>
       </section>
     </div>
   </main>
