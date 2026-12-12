@@ -76,6 +76,32 @@ const question = (author, { title = QUESTIONS[0].title, body = BODY } = {}) => j
   question: { ...QUESTIONS[0], title, ...author, body: renderMarkdown(body) },
 });
 
+const ANSWERS = [
+  { id: 1, createdAt: '2026-12-12T15:22:00+02:00', authorRole: 'student', validated: false, ...by('Mihai Ionescu') },
+  { id: 2, createdAt: '2026-12-12T15:24:00+02:00', authorRole: 'student', validated: false, ...ANONYMOUS },
+  { id: 3, createdAt: '2026-12-12T15:25:00+02:00', authorRole: 'professor', validated: true, ...by('Dan Marinescu') },
+];
+const ANSWER_BODIES = [
+  'La mine a mers după ce am așteptat câteva secunde și am rulat testele din nou.',
+  'Verifică și dacă portul e liber:\n\n```\nlsof -i :5432\n```',
+  'Exemplu de răspuns: pornește cu `docker compose up -d --wait`. Opțiunea `--wait` așteaptă până când baza de date acceptă conexiuni.',
+];
+// changes: for each answer, the fields that differ from the ones above
+const answers = (...changes) => json(200, { answers: ANSWERS.map((a, i) => {
+  const { body = ANSWER_BODIES[i], ...fields } = changes[i] ?? {};
+  return { ...a, ...fields, body: renderMarkdown(body) };
+}) });
+const noAnswers = () => json(200, { answers: [] });
+const answerCounts = () => json(200, { answerCounts: [
+  { questionId: 1, count: 3, validated: true }, { questionId: 2, count: 1, validated: false }, { questionId: 9, count: 20, validated: true },
+] });
+
+async function submitAnswer(page) {
+  await page.fill('#answer', ANSWER_BODIES[0]);
+  await page.check(`[value=${CLASSMATES}]`);
+  await page.click('#submit');
+}
+
 async function submitQuestion(page, { body = BODY, level = CLASSMATES } = {}) {
   await page.fill('#title', QUESTIONS[0].title);
   await page.selectOption('#folder', '1');
@@ -179,10 +205,25 @@ const SCREENS = {
     path: '/question.html?course=1&question=1',
     states: {
       default: { question: () => question(ANONYMOUS) },
-      mine: { question: () => question(own(CLASSMATES)) },
+      mine: { question: () => question(own(CLASSMATES)), answers: () => answers({}, own('anonymous_to_professor')) },
       'mine-public': { question: () => question(own('public')) },
-      professor: { course: () => course('professor'), question: () => question(by('Ioana Radu', CLASSMATES)) },
-      long: { course: () => course('student', LONG_COURSE), question: () => question(by(LONG_NAME), { title: LONG_TITLE, body: LONG_BODY }) },
+      professor: { course: () => course('professor'), question: () => question(by('Ioana Radu', CLASSMATES)), answers: () => answers({}, {}, own('public')) },
+      'not-validated': {
+        course: () => course('professor'),
+        question: () => question(ANONYMOUS),
+        validation: 'abort',
+        act: (page) => page.click('#student-answers button'),
+      },
+      empty: { question: () => question(ANONYMOUS), answers: noAnswers },
+      'empty-staff': { course: () => course('assistant'), question: () => question(ANONYMOUS), answers: noAnswers },
+      missing: { question: () => question(ANONYMOUS), answers: noAnswers, act: (page) => page.click('#submit') },
+      sending: { question: () => question(ANONYMOUS), send: never, act: submitAnswer },
+      error: { question: () => question(ANONYMOUS), send: 'abort', act: submitAnswer },
+      long: {
+        course: () => course('student', LONG_COURSE),
+        question: () => question(by(LONG_NAME), { title: LONG_TITLE, body: LONG_BODY }),
+        answers: () => answers({ ...by(LONG_NAME), body: LONG_BODY }, { validated: true }, { ...by(LONG_NAME), body: LONG_BODY }),
+      },
       loading: { question: never },
       'load-error': { question: serverError },
       'not-found': { question: notFound },
@@ -190,9 +231,10 @@ const SCREENS = {
   },
 };
 
-async function stub(page, path, answer) {
+async function stub(page, path, answer, method) {
   if (!answer) return;
   await page.route(`**${path}`, async (route) => {
+    if (method && route.request().method() !== method) return route.fallback();
     if (answer === 'abort') return route.abort('connectionrefused');
     return route.fulfill(await answer());
   });
@@ -211,7 +253,11 @@ async function shoot(browser, baseUrl, id, screen, state, theme, width, file) {
   await stub(page, '/api/courses', s.courses ?? (() => courses(PILOT)));
   await stub(page, '/api/courses/1', s.course ?? (() => course()));
   await stub(page, '/api/courses/1/questions', s.questions);
+  await stub(page, '/api/courses/1/answer-counts', answerCounts);
   await stub(page, '/api/courses/1/questions/1', s.question);
+  await stub(page, '/api/courses/1/questions/1/answers', s.answers ?? (() => answers()));
+  await stub(page, '/api/courses/1/questions/1/answers', s.send, 'POST');
+  await stub(page, '/api/courses/1/questions/1/answers/*/validation', s.validation);
   await page.goto(baseUrl + screen.path);
   if (s.act) await s.act(page);
   await page.waitForTimeout(150); // let the stubbed answer render

@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import { parseId } from '../auth/require-member.js';
-import { ANONYMITY_LEVELS, describeAuthors } from '../authorship.js';
+import { describeAuthors } from '../authorship.js';
 import { renderMarkdown } from '../markdown.js';
+import { isBody, readAnonymity, viewerOf } from '../posts.js';
 
 const MAX_TITLE = 150;
-const MAX_BODY = 10_000;
 
 // All routes here run after requireMember (app.js), and every query is limited
 // to req.course.id, so a question is reachable only through its own course.
@@ -16,26 +16,13 @@ function toSummary(row, author) {
   return { id: row.id, title: row.title, folderId: row.folder_id, createdAt: row.created_at, ...author };
 }
 
-const viewerOf = (req) => ({ id: req.user.id, role: req.member.role });
-
-// The post's anonymity level, or an error code. A student always chooses one;
-// staff posts are always public, and an anonymous one is refused rather than
-// published under the name (D-013).
-function readAnonymity(role, anonymity) {
-  if (role === 'student') {
-    return ANONYMITY_LEVELS.includes(anonymity) ? { anonymity } : { error: 'bad_request' };
-  }
-  return anonymity === undefined || anonymity === 'public' ? { anonymity: 'public' } : { error: 'staff_not_anonymous' };
-}
-
 // The cleaned fields, or null when one is missing or malformed. Postgres text
 // cannot hold a NUL character.
 function readQuestion(body) {
   const { title, body: source, folderId } = body ?? {};
-  if (typeof title !== 'string' || typeof source !== 'string' || !Number.isInteger(folderId)) return null;
+  if (typeof title !== 'string' || !isBody(source) || !Number.isInteger(folderId)) return null;
   const cleanTitle = title.replace(/\s+/g, ' ').trim();
   if (!cleanTitle || cleanTitle.length > MAX_TITLE || cleanTitle.includes('\0')) return null;
-  if (!source.trim() || source.length > MAX_BODY || source.includes('\0')) return null;
   if (parseId(String(folderId)) === null) return null;
   return { title: cleanTitle, source, folderId };
 }

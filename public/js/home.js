@@ -1,7 +1,8 @@
 // DS-p43-home: shows the signed-in user's display name from GET /api/me and
 // their courses, with the role in each, from GET /api/courses (C-001). Only an
 // admin has a role outside a course. Text is set with textContent only.
-import { ROLE, courseUrl, loadPage } from './page.js';
+import { courseUrl, loadPage } from './page.js';
+import { ROLE } from './format.js';
 import { textElement } from './posts.js';
 
 const displayName = document.getElementById('display-name');

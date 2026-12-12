@@ -4,7 +4,7 @@ Proiectul II, Web Avansat, anul 3 · Suciu Eduard-Raul · Categoria C · Univers
 
 Platformă de întrebări și răspunsuri per curs, cu răspunsuri validate de profesor, niveluri de anonimat și detecție de întrebări similare, plus o coadă live pentru consultații, cu poziție în timp real și prioritizare corectă.
 
-> Stare: serverul scheletului de deploy (health, autentificare, sesiuni, roluri), CI și paginile de intrare în cont și acasă, live pe Render (pașii: docs/DEPLOY.md).
+> Stare: serverul scheletului de deploy (health, autentificare, sesiuni, roluri), CI, cursuri și conturi prin link de invitație, live pe Render (pașii: docs/DEPLOY.md). Întrebările și răspunsurile sunt scrise și testate, dar nu sunt încă pe live (docs/REQUIREMENTS.md).
 
 ## Live
 - URL: https://web2-p43.onrender.com (Render Free + Neon Free, D-003)
@@ -101,6 +101,11 @@ dacă o rută nouă nu are un caz în test sau lipsește din lista aceasta.
 - `GET /api/courses/:courseId/questions`
 - `POST /api/courses/:courseId/questions`
 - `GET /api/courses/:courseId/questions/:questionId`
+- `GET /api/courses/:courseId/questions/:questionId/answers`
+- `POST /api/courses/:courseId/questions/:questionId/answers`
+- `PUT /api/courses/:courseId/questions/:questionId/answers/:answerId/validation`
+- `DELETE /api/courses/:courseId/questions/:questionId/answers/:answerId/validation`
+- `GET /api/courses/:courseId/answer-counts`
 
 Paginile din `public/` sunt fișiere statice, la fel pentru toți, fără date din baza de date.
 

@@ -1,5 +1,8 @@
-// Romanian text for dates, counts and authors. No DOM here, so it is tested in
+// Romanian text for roles, dates, counts and authors. No DOM here, so it is tested in
 // node (test/page-scripts.test.js).
+
+// Romanian role labels (CONTEXT.md).
+export const ROLE = { student: 'student', assistant: 'asistent', professor: 'profesor' };
 
 const MONTHS = ['ian.', 'feb.', 'mar.', 'apr.', 'mai', 'iun.', 'iul.', 'aug.', 'sept.', 'oct.', 'nov.', 'dec.'];
 

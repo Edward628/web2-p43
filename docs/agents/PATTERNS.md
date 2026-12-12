@@ -9,6 +9,7 @@
 - PATTERN-001 · HTTP tests run the real app against a real Postgres · approved
 - PATTERN-002 · Page scripts: elements by id, text by textContent, no inline code · approved
 - PATTERN-003 · Posts get their author fields only from describeAuthors, and every route has a no-leak case · candidate
+- PATTERN-004 · Pages behind the login load through loadPage, and forms send through sendPost · candidate
 
 ---
 
@@ -32,5 +33,12 @@
 - **Status:** candidate
 - **Date:** 2026-12-12
 - **How:** A route that answers with posts selects `author_id` and `anonymity`, passes the rows to `describeAuthors(pool, viewer, rows)` and spreads the result into an answer built field by field (never `...row`). No other course code reads names, emails or the `users` table. A new route gets a case in `CASES` (test/no-leak.test.js) and a line in README.md; the test reads the routes from the running app and fails without them. Before relying on the test, break the rule on purpose and see it fail.
-- **Example:** src/routes/questions.js; src/authorship.js; test/no-leak.test.js
+- **Example:** src/routes/questions.js; src/routes/answers.js; src/authorship.js; test/no-leak.test.js
 - **Source:** agent (pilot Q&A, PR 5) · confidence medium
+
+## PATTERN-004 · Pages behind the login load through loadPage, and forms send through sendPost
+- **Status:** candidate
+- **Date:** 2026-12-12
+- **How:** A page script calls `loadPage(paths, show)` (public/js/page.js), which handles the skeleton, 401 → login, 404 → `#not-found`, and the alert with retry; `show` only fills in the elements. A form checks its fields with `showErrors` and sends with `sendPost` (public/js/compose.js), which keeps the text when sending fails. Code that can be tested without a browser (format.js, markdown.js, compose.js) touches no element when it is imported.
+- **Example:** public/js/question.js; public/js/ask.js; test/page-scripts.test.js
+- **Source:** agent (pilot Q&A, PR 6 and 7) · confidence medium

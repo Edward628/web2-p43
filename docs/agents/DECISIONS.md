@@ -22,6 +22,7 @@
 - D-013 · Every question, answer and comment by a student has an anonymity level; staff posts are always named
 - D-014 · Test accounts live only in a separate test course
 - D-015 · Markdown reaches the page as a tree of allowed elements, never as HTML
+- D-016 · An answer keeps the role its author had when writing it
 
 ---
 
@@ -175,4 +176,14 @@
 - **Rejected:** `markdown-it` with `sanitize-html` (needs `innerHTML` in the page, so a weaker test).
 - **Evidence:** test/pages.test.js (no innerHTML); src/markdown.js; test/markdown.test.js
 - **Source:** user, pilot Q&A plan · confidence high
+- **Confirmed:** 2026-12-12
+
+## D-016 · An answer keeps the role its author had when writing it
+- **Status:** approved
+- **Date:** 2026-12-12
+- **Rule:** The author's course role is stored with each answer when it is written (`answers.author_role`) and never changes afterwards. It alone decides whether the answer is shown with the staff answers or with the students' ones.
+- **Why:** With the current role instead, the old anonymous answers of a student who becomes an assistant would move to the staff group and point to them (D-010).
+- **Rejected:** reading the role from `course_members` when the answers are shown.
+- **Evidence:** migrations/1797059742959_answers.js; src/routes/answers.js; test/answers.test.js ("an answer keeps the role its author had when writing it")
+- **Source:** user, from the PR 7 report · confidence high
 - **Confirmed:** 2026-12-12
