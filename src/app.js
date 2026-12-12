@@ -7,9 +7,10 @@ import connectPgSimple from 'connect-pg-simple';
 import helmet from 'helmet';
 import { createPool } from './db.js';
 import { loadUser } from './auth/require-role.js';
+import { requireMember } from './auth/require-member.js';
 import { healthRouter } from './routes/health.js';
 import { authRouter, SESSION_COOKIE, SESSION_COOKIE_OPTIONS } from './routes/auth.js';
-import { roleProbesRouter } from './routes/role-probes.js';
+import { coursesRouter } from './routes/courses.js';
 
 const PgStore = connectPgSimple(session);
 
@@ -49,7 +50,8 @@ export function createApp(config) {
   );
   app.use(loadUser(pool));
   app.use(authRouter(pool));
-  app.use(roleProbesRouter());
+  app.use('/api/courses/:courseId', requireMember(pool));
+  app.use(coursesRouter(pool));
 
   // eslint-disable-next-line no-unused-vars -- Express needs four arguments to see an error handler
   app.use((err, req, res, next) => {

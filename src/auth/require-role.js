@@ -1,6 +1,7 @@
 // Loads the signed-in user from the database on every request, so a deleted
-// user or a changed role takes effect at once. The role always comes from the
-// users table (D-006), never from the request.
+// user or a changed role takes effect at once. The role here is 'user' or
+// 'admin' (D-006) and never comes from the request; the role in a course comes
+// from require-member.js.
 
 export function loadUser(pool) {
   return async (req, res, next) => {
@@ -26,12 +27,4 @@ export function toPublicUser(row) {
 export function requireUser(req, res, next) {
   if (!req.user) return res.status(401).json({ error: 'unauthorized' });
   next();
-}
-
-export function requireRole(...roles) {
-  return (req, res, next) => {
-    if (!req.user) return res.status(401).json({ error: 'unauthorized' });
-    if (!roles.includes(req.user.role)) return res.status(403).json({ error: 'forbidden' });
-    next();
-  };
 }

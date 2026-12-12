@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Smoke test of a running app (Lab 2 · A): /health 200, /api/me 401 without a
-# session, then for each test account login 200 and /api/me 200 with the
-# returned cookie and that account's role.
+# session, then for each test account login 200, /api/me 200 with the returned
+# cookie, and that account's role: admin from /api/me, the course roles from
+# /api/courses (the test course, D-006 and D-014).
 #
 #   scripts/smoke.sh <url>      e.g. scripts/smoke.sh https://<service>.onrender.com
 #
@@ -68,8 +69,12 @@ for role in "${roles[@]}"; do
 
   code="$(status -b "$jar" "$url/api/me")"
   [[ "$code" == 200 ]] || fail "GET /api/me after login as $role answered $code, expected 200 (no session cookie?)"
-  grep -q "\"role\":\"$role\"" "$body" || fail "GET /api/me after login as $role returned another role"
-  echo "ok   login as $role 200, /api/me 200 with role $role"
+  if [[ "$role" != admin ]]; then
+    code="$(status -b "$jar" "$url/api/courses")"
+    [[ "$code" == 200 ]] || fail "GET /api/courses after login as $role answered $code, expected 200"
+  fi
+  grep -q "\"role\":\"$role\"" "$body" || fail "the account of $role has another role"
+  echo "ok   login as $role 200, /api/me 200, role $role"
 done
 
 echo "smoke test passed: $url"
