@@ -57,10 +57,12 @@ test('no page has an inline script, a <style>, a style attribute or an event-han
 
 test('a page that asks for anonymity offers the three levels, with none chosen', async () => {
   const levels = ['anonymous_to_classmates', 'anonymous_to_professor', 'public'];
-  const html = await readFile(new URL('ask.html', PUBLIC), 'utf8');
-  const radios = html.match(/<input\b[^>]*type="radio"[^>]*>/g) ?? [];
-  assert.deepEqual(radios.map((tag) => tag.match(/value="(\w+)"/)[1]).sort(), levels);
-  for (const tag of radios) assert.doesNotMatch(tag, /checked/);
+  for (const page of ['ask.html', 'question.html']) {
+    const html = await readFile(new URL(page, PUBLIC), 'utf8');
+    const radios = html.match(/<input\b[^>]*type="radio"[^>]*>/g) ?? [];
+    assert.deepEqual(radios.map((tag) => tag.match(/value="(\w+)"/)[1]).sort(), levels, page);
+    for (const tag of radios) assert.doesNotMatch(tag, /checked/, page);
+  }
 });
 
 test('tokens.css has the code font of DESIGN.md', async () => {

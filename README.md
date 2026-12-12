@@ -101,6 +101,11 @@ dacă o rută nouă nu are un caz în test sau lipsește din lista aceasta.
 - `GET /api/courses/:courseId/questions`
 - `POST /api/courses/:courseId/questions`
 - `GET /api/courses/:courseId/questions/:questionId`
+- `GET /api/courses/:courseId/questions/:questionId/answers`
+- `POST /api/courses/:courseId/questions/:questionId/answers`
+- `PUT /api/courses/:courseId/questions/:questionId/answers/:answerId/validation`
+- `DELETE /api/courses/:courseId/questions/:questionId/answers/:answerId/validation`
+- `GET /api/courses/:courseId/answer-counts`
 
 Paginile din `public/` sunt fișiere statice, la fel pentru toți, fără date din baza de date.
 

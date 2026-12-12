@@ -34,6 +34,7 @@ let folderId;
 const cookies = {};
 const passwords = {};
 const questions = {}; // level → id of that author's question
+const answers = {}; // level → id of that author's answer to their own question
 
 before(async () => {
   await migrate('up');
@@ -62,6 +63,10 @@ before(async () => {
       method: 'POST', cookie, body: { title: `Titlu ${anonymity}`, body: 'Text', folderId, anonymity },
     });
     if (res.status === 201) questions[anonymity] = (await res.json()).question.id;
+    const answer = await request(app.baseUrl, `/api/courses/${course.id}/questions/${questions[anonymity]}/answers`, {
+      method: 'POST', cookie, body: { body: `Raspuns ${anonymity}`, anonymity },
+    });
+    if (answer.status === 201) answers[anonymity] = (await answer.json()).answer.id;
   }
 });
 after(async () => {
@@ -73,6 +78,10 @@ const inCourse = (path = '') => `/api/courses/${course.id}${path}`;
 const BAD_IDS = ['0', 'abc', '999999', String(AUTHORS.anonymous_to_professor.id)];
 const badBodies = (path) => [{ path, rawBody: '{not json' }, { path, body: {} }, { path, body: [] }];
 const emails = () => Object.values(AUTHORS).map((a) => a.email);
+
+const validationCases = () => Object.entries(questions).flatMap(([level, id]) => (
+  [answers[level], ...BAD_IDS].map((answer) => ({ path: inCourse(`/questions/${id}/answers/${answer}/validation`) }))
+));
 
 // Every route → the requests to make. A request with `freshLogin` gets its own
 // session, because it ends or replaces the one it is sent with.
@@ -107,6 +116,19 @@ const CASES = {
     ...Object.values(questions).map((id) => ({ path: inCourse(`/questions/${id}`) })),
     ...BAD_IDS.map((id) => ({ path: inCourse(`/questions/${id}`) })),
   ],
+  'GET /api/courses/:courseId/answer-counts': () => [{ path: inCourse('/answer-counts') }],
+  'GET /api/courses/:courseId/questions/:questionId/answers': () => (
+    [...Object.values(questions), ...BAD_IDS].map((id) => ({ path: inCourse(`/questions/${id}/answers`) }))
+  ),
+  'POST /api/courses/:courseId/questions/:questionId/answers': () => [
+    ...Object.entries(questions).flatMap(([anonymity, id]) => {
+      const path = inCourse(`/questions/${id}/answers`);
+      return [...badBodies(path), { path, body: { body: 'B', anonymity, authorId: AUTHORS.anonymous_to_professor.id } }];
+    }),
+    ...BAD_IDS.map((id) => ({ path: inCourse(`/questions/${id}/answers`), body: { body: 'B', anonymity: 'public' } })),
+  ],
+  'PUT /api/courses/:courseId/questions/:questionId/answers/:answerId/validation': validationCases,
+  'DELETE /api/courses/:courseId/questions/:questionId/answers/:answerId/validation': validationCases,
 };
 
 async function call(route, who, { path, body, rawBody, freshLogin, invite }) {
@@ -170,6 +192,21 @@ test('whoever may see a name does see it, and everyone sees the anonymous posts'
         assert.deepEqual(post.author, visible ? { displayName: author.displayName } : null, `${level} as ${who}`);
         assert.equal(post.anonymity, visible ? level : null, `${level} as ${who}`);
       }
+    }
+  }
+});
+
+test('the same holds for answers', async () => {
+  for (const who of MEMBERS) {
+    for (const [level, author] of Object.entries(AUTHORS)) {
+      const res = await request(app.baseUrl, inCourse(`/questions/${questions[level]}/answers`), { cookie: cookies[who] });
+      assert.equal(res.status, 200);
+      const answer = (await res.json()).answers.find((a) => a.id === answers[level]);
+      assert.deepEqual(answer.body, [{ type: 'paragraph', children: [{ type: 'text', value: `Raspuns ${level}` }] }]);
+      assert.equal(answer.mine, false);
+      const visible = SEES_NAME[level].includes(who);
+      assert.deepEqual(answer.author, visible ? { displayName: author.displayName } : null, `${level} as ${who}`);
+      assert.equal(answer.anonymity, visible ? level : null, `${level} as ${who}`);
     }
   }
 });
