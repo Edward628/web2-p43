@@ -20,8 +20,8 @@ Pilotul de 2 săptămâni trebuie să pornească cel târziu pe 26 decembrie.
 - [x] PR 9: modificarea postărilor proprii
 
 ## După pornirea pilotului (câte un plan pentru fiecare)
-- [ ] PR 10: întrebări similare la scriere (D-018); machetele așteaptă confirmarea
-- [ ] PR 11: fuziunea duplicatelor (D-019); machetele așteaptă confirmarea
+- [ ] PR 10: întrebări similare la scriere (D-018) (gata pe branch, nepublicat)
+- [ ] PR 11: fuziunea duplicatelor (D-019)
 - [ ] După ce pilotul are destule întrebări: calibrarea pragului ([Q-005](docs/agents/OPEN-QUESTIONS.md)), cu duplicatele reale prinse și cele ratate, și de ce
 - [ ] Căutare cu filtre; pagina „întrebări fără răspuns” cu SLA ([Q-004](docs/agents/OPEN-QUESTIONS.md))
 - [ ] Coada de consultații, twist partea B ([Q-003](docs/agents/OPEN-QUESTIONS.md)), și o sesiune reală

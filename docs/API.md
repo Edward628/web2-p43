@@ -108,6 +108,13 @@ other field is ignored; the author is the signed-in member.
 - `400 {"error":"staff_not_anonymous"}`: staff posts are always public; staff may leave
   `anonymity` out.
 
+### POST /api/courses/:courseId/questions/similar
+Questions of the course like the one being written (D-018). Body: `{"title": string}`,
+with the same rules as for a question. The title is not stored.
+- `200 {"questions":[{"id","title","answerCount","validated"}]}`: at most 3, the most
+  similar first. Nothing about the authors.
+- `400 {"error":"bad_request"}`: no valid title.
+
 ### GET /api/courses/:courseId/questions/:questionId
 - `200 {"question":{...as in the list, "body":[node]}}`
 - `404 {"error":"not_found"}`: no such question in this course.
