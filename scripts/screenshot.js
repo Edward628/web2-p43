@@ -134,6 +134,15 @@ async function submitAnswer(page) {
   await page.click('#submit');
 }
 
+const SIMILAR = [
+  { id: 4, title: 'Docker: cum pornesc baza de date?', answerCount: 3, validated: true },
+  { id: 5, title: 'Nu pornește baza de date la laborator', answerCount: 0, validated: false },
+];
+async function writeTitle(page) {
+  await page.fill('#title', QUESTIONS[0].title);
+  await page.waitForSelector('#similar:visible');
+}
+
 async function submitQuestion(page, { body = BODY, level = CLASSMATES } = {}) {
   await page.fill('#title', QUESTIONS[0].title);
   await page.selectOption('#folder', '1');
@@ -225,6 +234,11 @@ const SCREENS = {
       default: {},
       staff: { course: () => course('professor') },
       missing: { act: (page) => page.click('#submit') },
+      similar: { similar: () => json(200, { questions: SIMILAR }), act: writeTitle },
+      'similar-long': {
+        similar: () => json(200, { questions: [{ id: 6, title: LONG_TITLE, answerCount: 20, validated: true }, ...SIMILAR] }),
+        act: writeTitle,
+      },
       sending: { questions: never, act: (page) => submitQuestion(page) },
       unreachable: { questions: 'abort', act: (page) => submitQuestion(page) },
       long: { course: () => course('student', LONG_COURSE), act: (page) => submitQuestion(page, { body: 'abcd '.repeat(2496) }) },
@@ -306,6 +320,7 @@ async function shoot(browser, baseUrl, id, screen, state, theme, width, file) {
   await stub(page, '/api/courses', s.courses ?? (() => courses(PILOT)));
   await stub(page, '/api/courses/1', s.course ?? (() => course()));
   await stub(page, '/api/courses/1/questions', s.questions);
+  await stub(page, '/api/courses/1/questions/similar', s.similar ?? (() => json(200, { questions: [] })));
   await stub(page, '/api/courses/1/answer-counts', answerCounts);
   await stub(page, '/api/courses/1/vote-counts', s.votes ?? (() => voteCounts()));
   await stub(page, '/api/courses/1/questions/1', s.question);

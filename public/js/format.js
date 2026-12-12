@@ -14,6 +14,8 @@ export function formatCount(n, one, many) {
   return `${String(n).replace(/\B(?=(\d{3})+$)/g, '.')} ${of}${many}`;
 }
 
+export const formatAnswers = (count) => (count ? formatCount(count, 'răspuns', 'răspunsuri') : 'niciun răspuns');
+
 // When something was posted, in the reader's time zone.
 export function formatWhen(iso, now = new Date()) {
   const date = new Date(iso);

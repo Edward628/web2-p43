@@ -289,6 +289,12 @@ fieldset.field { border: 0; padding: 0; min-width: 0; }
 .facts .ok { font-weight: var(--weight-semibold); color: var(--color-primary); }
 .facts span { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
 
+/* ---- Similar questions (DS-p43-ask) ---- */
+.similar { margin: 0 0 var(--space-4); }
+.similar > p:first-child { margin: 0; }
+.similar .rows { margin: var(--space-3) 0; }
+.similar .rows li { padding: var(--space-3) 0; }
+
 /* ---- Posts (DS-p43-question) ---- */
 .byline {
   display: flex;

@@ -27,6 +27,13 @@ export function textElement(tag, text, className = '') {
   return el;
 }
 
+// In a list of questions: one of the answers is validated.
+export function validatedFact() {
+  const fact = textElement('span', 'Răspuns validat', 'ok');
+  fact.prepend(icon('check'));
+  return fact;
+}
+
 function badge(text, iconName, className = '') {
   const el = textElement('span', text, `badge ${className}`);
   if (iconName) el.prepend(icon(iconName));

@@ -1,12 +1,14 @@
 // DS-p43-ask: a new question, with POST /api/courses/:id/questions (C-001), or
 // with ?question=<id> editing my own one, with PUT …/questions/:id. Nothing is
 // preselected for a new question's folder and anonymity level; staff have no
-// level (D-013). Once sent → the question's page; else the text stays here.
+// level (D-013). While the title of a new question is written, similar questions
+// are shown, from POST …/questions/similar (D-018). Once sent → the question's page; else the text stays here.
 // Text is set with textContent only.
+import { postJson } from './api.js';
 import { courseUrl, idFromUrl, loadPage, questionUrl } from './page.js';
 import { bodyError, sendPost, showErrors } from './compose.js';
-import { ROLE } from './format.js';
-import { textElement } from './posts.js';
+import { ROLE, formatAnswers } from './format.js';
+import { textElement, validatedFact } from './posts.js';
 
 const courseId = idFromUrl('course');
 const questionId = idFromUrl('question'); // 0 for a new question
@@ -33,6 +35,39 @@ const COPY = {
 };
 
 let oldLevel; // of the question being edited
+
+function similarItem({ id, title: text, answerCount, validated }) {
+  const link = textElement('a', text);
+  link.href = questionUrl(courseId, id);
+  link.target = '_blank'; // the text being written stays in this tab
+  link.rel = 'noopener';
+  const facts = textElement('p', '', 'facts');
+  facts.append(textElement('span', formatAnswers(answerCount)));
+  if (validated) facts.append(validatedFact());
+  const item = document.createElement('li');
+  item.append(link, facts);
+  return item;
+}
+
+// Only a help: when nothing is found or the server does not answer, it shows
+// nothing and the form works as before.
+async function showSimilar() {
+  const asked = title.value;
+  const res = asked.trim() ? await postJson(`${coursePath}/questions/similar`, { title: asked }) : null;
+  const found = res?.ok ? await res.json().catch(() => null) : null;
+  if (asked !== title.value) return; // an older title; the answer for the new one comes next
+  byId('similar-list').replaceChildren(...(found?.questions ?? []).map(similarItem));
+  byId('similar').hidden = !found?.questions.length;
+}
+
+function watchTitle() {
+  let timer;
+  title.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(showSimilar, 500); // after a pause in writing
+  });
+  showSimilar(); // the browser may have kept a title
+}
 
 function showForm({ course }) {
   byId('back').textContent = `← ${course.name}`;
@@ -84,6 +119,7 @@ form.addEventListener('submit', async (event) => {
 
 if (isNew) {
   loadPage([coursePath], showForm);
+  watchTitle();
 } else {
   document.title = document.title.replace(byId('heading').textContent, COPY.edit.heading);
   for (const [id, text] of Object.entries(COPY.edit)) byId(id).textContent = text;

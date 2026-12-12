@@ -47,6 +47,13 @@
           <input id="title" type="text" maxlength="150" aria-describedby="title-error" required>
           <p class="field-error" id="title-error" hidden></p>
         </div>
+        <div role="status">
+          <div class="note similar" id="similar" hidden>
+            <p><strong>Există deja întrebări asemănătoare:</strong></p>
+            <ul class="rows" id="similar-list"></ul>
+            <p>Se deschid într-o filă nouă, iar textul tău rămâne aici. Dacă nu găsești răspunsul, pune întrebarea mai departe.</p>
+          </div>
+        </div>
         <div class="field">
           <label for="folder">Folder</label>
           <select id="folder" aria-describedby="folder-error" required>
