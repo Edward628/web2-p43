@@ -91,6 +91,7 @@ export async function startApp(configOverrides = {}) {
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   return {
     baseUrl,
+    express: app,
     async stop() {
       server.closeAllConnections();
       await new Promise((resolve) => server.close(resolve));

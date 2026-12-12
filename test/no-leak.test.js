@@ -1,0 +1,196 @@
+// The anonymity test of the project sheet (D-010, D-013): no route gives away a
+// hidden author. The routes are read from the running app, so a new route
+// without a case here, or missing from README.md, fails the test.
+//
+// Each route is called as everyone who is not the author: without a session, as
+// a signed-in non-member, another student, an assistant, the professor and an
+// admin, with good and bad requests. The whole answer (body and headers) is
+// searched for the author's id, name and email.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import {
+  migrate, createPool, resetDb, createUser, createCourse, randomPassword, startApp, request, login,
+} from './helpers.js';
+
+const STAFF = ['assistant', 'professor'];
+const MEMBERS = ['student', ...STAFF];
+const VIEWERS = ['nobody', 'outsider', ...MEMBERS, 'admin'];
+
+// Ids far from any other number in an answer, names and emails found nowhere else.
+const AUTHORS = {
+  anonymous_to_professor: { id: 704_215_963, displayName: 'Zenobia Tainescu', email: 'ztainescu@ascuns.test' },
+  anonymous_to_classmates: { id: 815_326_074, displayName: 'Xenofon Misterescu', email: 'xmisterescu@ascuns.test' },
+  public: { id: 926_437_185, displayName: 'Wanda Deschisu', email: 'wdeschisu@ascuns.test' },
+};
+
+// Who may see the name at each level. The id and the email: no one, ever.
+const SEES_NAME = { anonymous_to_professor: [], anonymous_to_classmates: STAFF, public: MEMBERS };
+
+let pool;
+let app;
+let course;
+let folderId;
+const cookies = {};
+const passwords = {};
+const questions = {}; // level → id of that author's question
+
+before(async () => {
+  await migrate('up');
+  pool = createPool();
+  await resetDb(pool);
+  app = await startApp();
+  const members = {};
+  for (const who of VIEWERS.slice(1)) {
+    const user = await createUser(pool, { email: `${who}@example.test`, role: who === 'admin' ? 'admin' : 'user', displayName: `Viewer ${who}` });
+    if (MEMBERS.includes(who)) members[user.id] = who;
+    passwords[who] = user.password;
+    cookies[who] = (await login(app.baseUrl, user.email, user.password)).cookie;
+  }
+  for (const author of Object.values(AUTHORS)) {
+    const user = await createUser(pool, { ...author, role: 'user' });
+    await pool.query('UPDATE users SET id = $1 WHERE id = $2', [author.id, user.id]);
+    author.password = user.password;
+    members[author.id] = 'student';
+  }
+  course = await createCourse(pool, { name: 'Curs', members, folders: ['Teme'] });
+  folderId = (await pool.query('SELECT id FROM folders')).rows[0].id;
+  // The authors post through the app, as in real use.
+  for (const [anonymity, author] of Object.entries(AUTHORS)) {
+    const { cookie } = await login(app.baseUrl, author.email, author.password);
+    const res = await request(app.baseUrl, `/api/courses/${course.id}/questions`, {
+      method: 'POST', cookie, body: { title: `Titlu ${anonymity}`, body: 'Text', folderId, anonymity },
+    });
+    if (res.status === 201) questions[anonymity] = (await res.json()).question.id;
+  }
+});
+after(async () => {
+  await app.stop();
+  await pool.end();
+});
+
+const inCourse = (path = '') => `/api/courses/${course.id}${path}`;
+const BAD_IDS = ['0', 'abc', '999999', String(AUTHORS.anonymous_to_professor.id)];
+const badBodies = (path) => [{ path, rawBody: '{not json' }, { path, body: {} }, { path, body: [] }];
+const emails = () => Object.values(AUTHORS).map((a) => a.email);
+
+// Every route → the requests to make. A request with `freshLogin` gets its own
+// session, because it ends or replaces the one it is sent with.
+const CASES = {
+  'GET /health': () => [{ path: '/health' }],
+  'POST /api/auth/login': (who) => [
+    ...badBodies('/api/auth/login'),
+    ...emails().map((email) => ({ path: '/api/auth/login', body: { email, password: 'wrong-password' } })),
+    ...(passwords[who] ? [{ path: '/api/auth/login', body: { email: `${who}@example.test`, password: passwords[who] }, freshLogin: true }] : []),
+  ],
+  'POST /api/auth/logout': () => [{ path: '/api/auth/logout', freshLogin: true }],
+  'POST /api/register': () => [
+    ...badBodies('/api/register'),
+    ...emails().map((email) => ({
+      path: '/api/register', invite: true, body: { displayName: 'X', email, password: randomPassword() },
+    })),
+  ],
+  'GET /api/me': () => [{ path: '/api/me' }],
+  'GET /api/courses': () => [{ path: '/api/courses' }],
+  'GET /api/courses/:courseId': () => [{ path: inCourse() }, ...BAD_IDS.map((id) => ({ path: `/api/courses/${id}` }))],
+  'GET /api/courses/:courseId/questions': () => [
+    { path: inCourse('/questions') }, { path: inCourse(`/questions?folder=${folderId}`) }, { path: inCourse('/questions?folder=x') },
+  ],
+  'POST /api/courses/:courseId/questions': () => [
+    ...badBodies(inCourse('/questions')),
+    ...Object.keys(AUTHORS).map((anonymity) => ({
+      path: inCourse('/questions'),
+      body: { title: 'T', body: 'B', folderId, anonymity, authorId: AUTHORS.anonymous_to_professor.id },
+    })),
+  ],
+  'GET /api/courses/:courseId/questions/:questionId': () => [
+    ...Object.values(questions).map((id) => ({ path: inCourse(`/questions/${id}`) })),
+    ...BAD_IDS.map((id) => ({ path: inCourse(`/questions/${id}`) })),
+  ],
+};
+
+async function call(route, who, { path, body, rawBody, freshLogin, invite }) {
+  let cookie = cookies[who];
+  if (freshLogin && cookie) ({ cookie } = await login(app.baseUrl, `${who}@example.test`, passwords[who]));
+  const sent = invite ? { ...body, token: await newInvite() } : body;
+  const ip = `198.51.100.${VIEWERS.indexOf(who) + 1}`;
+  return request(app.baseUrl, path, { method: route.split(' ')[0], cookie, body: sent, rawBody, ip });
+}
+
+async function newInvite() {
+  const { hashInviteToken, newInviteToken } = await import('../src/auth/invite-token.js');
+  const token = newInviteToken();
+  await pool.query(
+    `INSERT INTO course_invites (course_id, role, token_hash, max_uses, expires_at) VALUES ($1, 'student', $2, 1, now() + interval '1 day')`,
+    [course.id, hashInviteToken(token)],
+  );
+  return token;
+}
+
+const found = (text, value) => text.toLowerCase().includes(String(value).toLowerCase());
+const nameIn = (text, author) => author.displayName.split(' ').some((part) => found(text, part));
+
+function assertNoLeak(text, who, where) {
+  for (const [level, author] of Object.entries(AUTHORS)) {
+    assert.ok(!found(text, author.id), `${where}: the id of the ${level} author`);
+    assert.ok(!found(text, author.email.split('@')[0]), `${where}: the email of the ${level} author`);
+    if (!SEES_NAME[level].includes(who)) assert.ok(!nameIn(text, author), `${where}: the name of the ${level} author`);
+  }
+}
+
+for (const route of Object.keys(CASES)) {
+  for (const who of VIEWERS) {
+    test(`no leak: ${route} as ${who}`, async () => {
+      for (const req of CASES[route](who)) {
+        const res = await call(route, who, req);
+        const text = `${res.status} ${JSON.stringify([...res.headers])}\n${await res.text()}`;
+        assert.notEqual(res.status, 500, `${route} ${req.path}`);
+        assertNoLeak(text, who, `${route} ${req.path} as ${who}`);
+      }
+      // A viewer who was signed out by a case would get empty 401s from here on.
+      const me = await request(app.baseUrl, '/api/me', { cookie: cookies[who] });
+      assert.equal(me.status, who === 'nobody' ? 401 : 200, `${who} lost the session`);
+    });
+  }
+}
+
+// Without this, the test above could pass on empty answers.
+test('whoever may see a name does see it, and everyone sees the anonymous posts', async () => {
+  for (const who of MEMBERS) {
+    const list = await (await request(app.baseUrl, inCourse('/questions'), { cookie: cookies[who] })).json();
+    for (const [level, author] of Object.entries(AUTHORS)) {
+      const res = await request(app.baseUrl, inCourse(`/questions/${questions[level]}`), { cookie: cookies[who] });
+      assert.equal(res.status, 200);
+      const { question } = await res.json();
+      const listed = list.questions.find((q) => q.id === questions[level]);
+      for (const post of [question, listed]) {
+        assert.equal(post.title, `Titlu ${level}`);
+        assert.equal(post.mine, false);
+        const visible = SEES_NAME[level].includes(who);
+        assert.deepEqual(post.author, visible ? { displayName: author.displayName } : null, `${level} as ${who}`);
+        assert.equal(post.anonymity, visible ? level : null, `${level} as ${who}`);
+      }
+    }
+  }
+});
+
+// [method, path] of every route registered in the app.
+function routesOf(stack) {
+  return stack.flatMap((layer) => {
+    if (layer.route) return Object.keys(layer.route.methods).map((m) => `${m.toUpperCase()} ${layer.route.path}`);
+    return layer.handle?.stack ? routesOf(layer.handle.stack) : [];
+  });
+}
+
+test('every route of the app has a case in this test', () => {
+  const routes = routesOf(app.express.router.stack).sort();
+  assert.ok(routes.includes('GET /health') && routes.length >= 10, routes.join(', '));
+  assert.deepEqual(Object.keys(CASES).sort(), routes);
+});
+
+test('README.md lists exactly the routes this test covers', async () => {
+  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  const section = readme.split('## Rute acoperite de testul de anonimat')[1].split('\n## ')[0];
+  const listed = [...section.matchAll(/^- `([A-Z]+ \/\S*)`/gm)].map((m) => m[1]);
+  assert.deepEqual(listed.sort(), Object.keys(CASES).sort());
+});

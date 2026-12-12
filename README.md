@@ -85,7 +85,24 @@ Cookie-ul de sesiune e `Secure`. Pentru login din browser pe http local, pune
 setat împreună cu `NODE_ENV=production`). Cu curl, poți trimite `X-Forwarded-Proto: https`.
 
 ## Rute acoperite de testul de anonimat
-Lista se completează odată cu rutele.
+`test/no-leak.test.js` citește rutele din aplicația pornită și le apelează pe fiecare ca
+vizitator fără cont, utilizator din afara cursului, alt student, asistent, profesor și
+admin, cu cereri bune și greșite. Răspunsul (corp și antete) nu are voie să conțină id-ul
+sau emailul autorului, iar numele doar pentru cine are voie să-l vadă (D-013). Testul pică
+dacă o rută nouă nu are un caz în test sau lipsește din lista aceasta.
+
+- `GET /health`
+- `POST /api/auth/login`
+- `POST /api/auth/logout`
+- `POST /api/register`
+- `GET /api/me`
+- `GET /api/courses`
+- `GET /api/courses/:courseId`
+- `GET /api/courses/:courseId/questions`
+- `POST /api/courses/:courseId/questions`
+- `GET /api/courses/:courseId/questions/:questionId`
+
+Paginile din `public/` sunt fișiere statice, la fel pentru toți, fără date din baza de date.
 
 ## Documente
 - Plan: [docs/PLAN-P43.md](docs/PLAN-P43.md)

@@ -122,9 +122,9 @@
 - **Rule:** When a post is anonymous to staff, no role (assistant, professor or admin) can obtain its author through any path: API responses, SSE events, the digest, statistics, exports or error messages. The server enforces this; the UI only reflects it. There is no "reveal in case of abuse" exception.
 - **Why:** The professor: „Daca e anonym ramane anonym” (INTERVIEW.md, professor 10). Students want to stay anonymous to the professor: S.M. 6 („Prefer sa raman anonim fata de un profesor”), P.F. 6 (anonymous to colleagues and professors), A.P. 6 („Toti pentru ca pare mai sigur”). The project sheet requires anonymity enforced on the server on every path.
 - **Rejected:** letting the professor or the admin reveal the author on abuse (the professor did not want it).
-- **Evidence:** INTERVIEW.md, professor 10; S.M. 6; P.F. 6; A.P. 6
+- **Evidence:** INTERVIEW.md, professor 10; S.M. 6; P.F. 6; A.P. 6; src/authorship.js; test/no-leak.test.js
 - **Source:** professor and colleague interviews, approved by the user · confidence high
-- **Confirmed:** 2026-12-11
+- **Confirmed:** 2026-12-12
 
 ## D-011 · DATABASE_URL on Render is Neon's direct connection string, with sslmode=verify-full
 - **Status:** approved
@@ -153,7 +153,7 @@
 - **Rule:** Questions, answers and comments carry one of the three levels, chosen each time by the student (nothing preselected). Public: every member sees the author. Anonymous to classmates: only staff (assistants and the professor) see the author. Anonymous to the professor too: no one sees the author (D-010). Authors always recognise their own posts. Staff cannot post anonymously. One place on the server decides who sees an author, and an unknown level counts as hidden. No course response contains a user's id or email. The join page tells classmates that the app never reveals an anonymous author, but that the database stores it and the project's owner has access to the database.
 - **Why:** The twist covers anonymous answers, not only questions. Without a level on comments, an anonymous asker could not reply without showing their name. With one professor, an anonymous staff post would already name the person.
 - **Rejected:** a level on questions only; anonymous staff posts; keeping quiet about the owner's database access.
-- **Evidence:** README.md (Twist); CONTEXT.md (Staff, Anonymity level); INTERVIEW.md, S.M. 6, P.F. 6, A.P. 6; not built yet
+- **Evidence:** README.md (Twist); CONTEXT.md (Staff, Anonymity level); INTERVIEW.md, S.M. 6, P.F. 6, A.P. 6; src/authorship.js; test/authorship.test.js; test/no-leak.test.js (questions; answers and comments follow)
 - **Source:** user, pilot Q&A plan (B2, B3, B4, B9) · confidence high
 - **Confirmed:** 2026-12-12
 
@@ -173,6 +173,6 @@
 - **Rule:** The database keeps the markdown source. The server parses it (`mdast-util-from-markdown`) into a small tree of allowed elements, and the page builds it with `createElement` and `textContent`. Raw HTML is shown as plain text, links work only with http, https and mailto, and images become links.
 - **Why:** With no HTML anywhere, a post cannot inject a script; the CSP and the "no innerHTML" test stay as they are. An external image would also tell its server who read the post.
 - **Rejected:** `markdown-it` with `sanitize-html` (needs `innerHTML` in the page, so a weaker test).
-- **Evidence:** test/pages.test.js (no innerHTML); not built yet
+- **Evidence:** test/pages.test.js (no innerHTML); src/markdown.js; test/markdown.test.js
 - **Source:** user, pilot Q&A plan · confidence high
 - **Confirmed:** 2026-12-12

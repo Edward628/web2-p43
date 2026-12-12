@@ -81,6 +81,42 @@ One membership check runs first, on every path and method:
 - `200 {"course":{"id","name","role","folders":[{"id","name"}]}}`: my role in the
   course, and its folders in order.
 
+### GET /api/courses/:courseId/questions
+The questions of the course, newest first; `?folder=<id>` keeps one folder.
+- `200 {"questions":[{"id","title","folderId","createdAt","mine","author","anonymity"}]}`
+- `400 {"error":"bad_request"}`: `folder` is not an id.
+
+**Author fields**, on every post (D-010, D-013), decided in one place on the server:
+
+| Who asks | `mine` | `author` | `anonymity` |
+|---|---|---|---|
+| the author | `true` | `null` | the level |
+| someone who may see the author | `false` | `{"displayName"}` | the level |
+| anyone else | `false` | `null` | `null` |
+
+The levels: `public` (every member sees the author), `anonymous_to_classmates` (only the
+assistants and the professor), `anonymous_to_professor` (no one). No answer has the id
+or the email of an author.
+
+### POST /api/courses/:courseId/questions
+Body: `{"title": string, "body": string, "folderId": number, "anonymity": string}`. Any
+other field is ignored; the author is the signed-in member.
+- `201 {"question":{"id"}}`
+- `400 {"error":"bad_request"}`: title not 1 to 150 characters, body (markdown) not 1 to
+  10,000, a folder that is not in this course, or, for a student, a missing or unknown
+  level. There is no default level.
+- `400 {"error":"staff_not_anonymous"}`: staff posts are always public; staff may leave
+  `anonymity` out.
+
+### GET /api/courses/:courseId/questions/:questionId
+- `200 {"question":{...as in the list, "body":[node]}}`
+- `404 {"error":"not_found"}`: no such question in this course.
+
+`body` is a tree, never HTML (D-015). Nodes, by `type`: `paragraph`, `blockquote`,
+`listItem`, `emphasis`, `strong` (`children`); `heading` (`depth`, `children`); `list`
+(`ordered`, `start`, `children`); `link` (`url`: http, https or mailto, `children`);
+`text`, `inlineCode`, `code` (`value`); `break`, `thematicBreak`.
+
 ### Static files
 Everything else is served from `public/` when the file exists; otherwise Express answers 404.
 

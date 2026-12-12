@@ -107,7 +107,8 @@ scripts/smoke.sh <url>        # smoke test of a running app; needs the TEST_<ROL
 ```
 
 ## 3. Layout
-- `src/` — the Express app (`app.js` factory, `server.js` entry, `auth/`, `routes/`).
+- `src/` — the Express app (`app.js` factory, `server.js` entry, `auth/`, `routes/`,
+  `authorship.js`: who sees an author, `markdown.js`).
 - `public/` — the pages (plain HTML + JS + CSS, D-002); `public/css/tokens.css` holds the tokens.
 - `migrations/` — versioned schema (node-pg-migrate). `scripts/` — the test-account seed,
   `course-admin.js`, `smoke.sh`, `screenshot.js`.

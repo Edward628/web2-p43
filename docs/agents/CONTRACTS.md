@@ -18,10 +18,10 @@
 ### C-001 · HTTP API of the app
 - **Status:** approved
 - **Date:** 2026-12-10
-- **Interface:** HTTP + JSON, same origin as the pages (D-002). Full text: [docs/API.md](../API.md). Routes: `GET /health`, `POST /api/auth/login`, `POST /api/auth/logout`, `POST /api/register`, `GET /api/me`, `GET /api/courses`, `GET /api/courses/:courseId`.
-- **Promises:** session cookie `sid` HttpOnly + Secure + SameSite=Strict, 7 days, rolling, stored in Postgres; errors as `{"error":"<code>"}`; 401 without a session; 404 under `/api/courses/:courseId` for a non-member, the same as for a course that does not exist; login 401 has the same body for a wrong password and an unknown email; 429 after 10 failed logins per (email, IP) in 60 s; an account is created only from a valid invite (D-012); the role is never read from a request; `/api/me` gives `user` or `admin`, `/api/courses` the role in each course (D-006).
+- **Interface:** HTTP + JSON, same origin as the pages (D-002). Full text: [docs/API.md](../API.md). Routes: `GET /health`, `POST /api/auth/login`, `POST /api/auth/logout`, `POST /api/register`, `GET /api/me`, `GET /api/courses`, `GET /api/courses/:courseId`, `GET` and `POST /api/courses/:courseId/questions`, `GET /api/courses/:courseId/questions/:questionId`.
+- **Promises:** session cookie `sid` HttpOnly + Secure + SameSite=Strict, 7 days, rolling, stored in Postgres; errors as `{"error":"<code>"}`; 401 without a session; 404 under `/api/courses/:courseId` for a non-member, the same as for a course that does not exist; login 401 has the same body for a wrong password and an unknown email; 429 after 10 failed logins per (email, IP) in 60 s; an account is created only from a valid invite (D-012); no answer gives away a hidden author, and none has an author's id or email (D-010, D-013); post bodies are trees of allowed elements, never HTML (D-015); the role is never read from a request; `/api/me` gives `user` or `admin`, `/api/courses` the role in each course (D-006).
 - **Consumers:** the pages in `public/` (`public/js/login.js`, `public/js/join.js`, `public/js/home.js`); `scripts/smoke.sh`.
-- **Evidence:** src/app.js, src/routes/, test/ (auth, register, roles, courses, rate-limit, health tests)
+- **Evidence:** src/app.js, src/routes/, test/ (auth, register, roles, courses, questions, no-leak, rate-limit, health tests)
 - **Source:** user · confidence high
 
 ## Consumed
