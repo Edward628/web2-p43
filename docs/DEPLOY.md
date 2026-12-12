@@ -56,6 +56,15 @@ A restart alone does not pick up changed variables
   `?sslmode=...` still connects. A URL with `sslmode=disable` or `sslmode=no-verify`
   stops the process. The deploy log shows `Database TLS: on, certificate verified`.
 
+## Before a deploy that has a migration
+Live holds real pilot data and Neon Free has no scheduled backups, so first
+[export the database](#export-the-database-before-delivery). Migrations only add to
+the schema; never run a `down` migration on live.
+
+The seed runs at every start. It writes only rows marked `is_test` (D-014) and stops
+the start if a `TEST_<ROLE>_EMAIL` belongs to a real account: give that variable
+another email.
+
 ## Limits to remember
 - **Render Free**: spins down after 15 minutes without traffic and takes about a minute
   to start again; 750 free instance hours per workspace per month; the filesystem is

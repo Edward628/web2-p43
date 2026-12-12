@@ -40,7 +40,7 @@ other field (e.g. `role`) is ignored.
   the last 60 s. Same body whether or not the account exists. A successful login does
   not reset the count; the limit clears as old failures leave the 60 s window.
 
-`role` is one of `student`, `assistant`, `professor`, `admin` (D-006).
+`role` is `user` or `admin` (D-006); the role in a course comes from `/api/courses`.
 
 ### POST /api/auth/logout
 Destroys the session (its row is deleted) and clears the cookie.
@@ -50,17 +50,23 @@ Destroys the session (its row is deleted) and clears the cookie.
 - `200 {"user":{"id","email","displayName","role"}}`
 - `401 {"error":"unauthorized"}` without a valid session.
 
-### Temporary role probes (Q-011)
-Prove the role checks until real routes exist; the courses plan removes them.
-
-| Route | 200 `{"ok":true}` for |
-|---|---|
-| GET /api/admin/ping | admin |
-| GET /api/staff/ping | assistant, professor |
-| GET /api/professor/ping | professor |
-
+### GET /api/courses
+The courses I am a member of, by name, with my role in each.
+- `200 {"courses":[{"id":number,"name":string,"role":string}]}`; an empty list for
+  someone in no course.
 - `401 {"error":"unauthorized"}` without a session.
-- `403 {"error":"forbidden"}` for any other role.
+
+The course `role` is one of `student`, `assistant`, `professor`.
+
+### Everything under /api/courses/:courseId
+One membership check runs first, on every path and method:
+- `401 {"error":"unauthorized"}` without a session.
+- `404 {"error":"not_found"}` for a non-member (an admin too), a course that does not
+  exist and an invalid id: the same answer, so a non-member learns nothing.
+
+### GET /api/courses/:courseId
+- `200 {"course":{"id","name","role","folders":[{"id","name"}]}}`: my role in the
+  course, and its folders in order.
 
 ### Static files
 Everything else is served from `public/` when the file exists; otherwise Express answers 404.

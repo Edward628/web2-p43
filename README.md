@@ -72,7 +72,7 @@ cp .env.example .env          # completează toate valorile; secrete: openssl ra
 docker compose up -d --wait   # Postgres pe localhost (POSTGRES_PORT), plus baza <db>_test
 npm ci
 npm run migrate               # aplică migrațiile pe DATABASE_URL
-npm run seed                  # creează / actualizează câte un cont de test pe rol
+npm run seed                  # creează / actualizează cursul de test și câte un cont de test pe rol
 npm run dev                   # http://localhost:3000/health
 npm test                      # testele rulează pe TEST_DATABASE_URL (baza e golită)
 npm run lint

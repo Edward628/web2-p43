@@ -9,8 +9,8 @@
 One Node 24 + Express 5 app (D-001) serves the JSON API (C-001, docs/API.md) and the
 static pages in `public/` (D-002) on Render Free; all data lives in Postgres (Neon
 Free in production, D-003). Today the app has the deploy skeleton: health check,
-login by email + password, sessions, roles, a login rate limit, and the login and
-home pages. Planned: a
+login by email + password, sessions, courses with members and folders, a login rate
+limit, and the login and home pages. Planned: a
 scheduled GitHub Actions workflow triggers the digest route (D-004); attachments in
 Postgres (D-005).
 
@@ -27,11 +27,11 @@ GitHub Actions schedule ──────────────────�
 | Config | src/config.js | Reads env vars; throws naming any missing required one | process.env |
 | App factory | src/app.js | helmet, static files, JSON body, sessions, routes, error handler | everything below |
 | Database pool | src/db.js | One `pg` pool per app, 5 s connection timeout | Postgres |
-| Auth | src/auth/ | argon2id hashing, login rate limit, loading the user and role checks | Postgres |
-| Routes | src/routes/ | `/health`, `/api/auth/*`, `/api/me`, temporary role probes (Q-011) | src/auth/, Postgres |
+| Auth | src/auth/ | argon2id hashing, login rate limit, loading the user, and the one membership check for every path under `/api/courses/:courseId` (`require-member.js`) | Postgres |
+| Routes | src/routes/ | `/health`, `/api/auth/*`, `/api/me`, `/api/courses`, `/api/courses/:courseId` | src/auth/, Postgres |
 | Pages | public/ | Login (`/login.html`) and home (`/`); one module script per page, `textContent` only, no inline code (CSP) | C-001 over fetch |
 | Migrations | migrations/ | Versioned schema (node-pg-migrate), run before every start | Postgres |
-| Seed | scripts/seed-test-accounts.js | Idempotent upsert of one test account per role from env vars | Postgres |
+| Seed | scripts/seed-test-accounts.js | Idempotent upsert of one test account per role from env vars, and the test course; writes only `is_test` rows (D-014) | Postgres |
 | Smoke test | scripts/smoke.sh | `<url>`: health, 401 without session, login + `/api/me` role per test account | a running app |
 | Screenshots | scripts/screenshot.js | Starts the app, stubs the API in Chromium (Playwright), shoots each state | the app |
 | Tests | test/ | node:test + fetch against the app on a real Postgres | the app, Postgres |
@@ -41,12 +41,14 @@ Login: `POST /api/auth/login` → rate-limit check on `login_attempts` (email, I
 user lookup by lower-cased email → argon2 verify → on failure a row in
 `login_attempts`, on success a new session (row in `session`) and the `sid` cookie.
 Every later request: the session store loads `session`, `loadUser` reads the user
-and role from `users`, `requireRole` allows or refuses (401 / 403).
+from `users`. Under `/api/courses/:courseId`, `requireMember` reads my role from
+`course_members` and refuses anyone else (401 without a session, 404 for a non-member).
 
 ## State and storage
 | What | Where | Owner | Notes |
 |---|---|---|---|
-| Users and their role | Postgres `users` | src/routes/auth.js, seed | email stored lower-cased, unique; role CHECK (D-006); argon2id hash |
+| Users | Postgres `users` | src/routes/auth.js, seed | email stored lower-cased, unique; argon2id hash; role `user` or `admin` (D-006; the old course roles stay valid in the CHECK for rollbacks); `is_test` (D-014) |
+| Courses, members, folders | Postgres `courses`, `course_members`, `folders` | src/routes/courses.js, seed | course role CHECK in `course_members`; at most one test course; no ON DELETE CASCADE |
 | Sessions | Postgres `session` | express-session + connect-pg-simple | 7 days, rolling; expired rows pruned by the store |
 | Failed logins | Postgres `login_attempts` | src/auth/rate-limit.js | rows older than 60 s deleted on each login |
 | Applied migrations | Postgres `pgmigrations` | node-pg-migrate | |
@@ -78,7 +80,8 @@ Nothing is written to the Render filesystem (D-003).
 - Commands: AGENTS.md section 2.
 
 ## Boundaries
-- The role comes only from `users.role`, never from a request (D-006).
+- Course roles come only from `course_members.role`, the admin role from `users.role`, never from a request (D-006).
+- A non-member gets no course data; the check sits in src/app.js, in front of all course routes.
 - `trust proxy 1`: the client IP and HTTPS come from Render's one proxy hop.
 - Security headers come from helmet only; CSP allows no inline scripts or styles.
 - Anonymity is enforced on the server on every path (D-010, D-013); not built yet.

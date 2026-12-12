@@ -82,7 +82,7 @@ without new evidence. A rejected proposal is added there with the reason.
 P43 from the Web Avansat project catalog: a course Q&A platform plus a live office
 hours queue, for one real course at ULBS. Students, assistants, the professor and an
 admin use it. It must run on a public HTTPS URL. Today: the deploy skeleton (health,
-login, sessions, roles, the login and home pages, the smoke test), live on Render since 2026-12-11 (README.md).
+login, sessions, courses with members and folders, the login and home pages, the smoke test), live on Render since 2026-12-11 (README.md).
 
 ## 2. Stack and commands
 Stack: Node + Express + PostgreSQL, plain HTML + JS UI (D-001, D-002). Hosting: Render Free + Neon Free (D-003).
@@ -93,7 +93,7 @@ cp .env.example .env          # then fill in every value (openssl rand -hex 32)
 docker compose up -d --wait   # Postgres 17 on localhost, plus the <db>_test database
 npm ci                        # install
 npm run migrate               # apply migrations to DATABASE_URL
-npm run seed                  # upsert one test account per role (TEST_<ROLE>_* vars)
+npm run seed                  # upsert the test course and one test account per role (TEST_<ROLE>_* vars)
 npm run dev                   # run with .env, restart on change (npm start: no .env, as on Render)
 npm test                      # node:test on TEST_DATABASE_URL (wiped by the tests)
 npm run lint                  # ESLint
