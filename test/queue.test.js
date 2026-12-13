@@ -273,8 +273,8 @@ test('a waiting student sees the estimated wait: the start values until consulta
   await join(session, 'ana', 'short');
   await join(session, 'ion', 'long');
   await join(session, 'vera', 'long');
-  assert.deepEqual((await mine('ana')).estimate, { minutes: 0, basedOn: 0 });
-  assert.deepEqual((await mine('vera')).estimate, { minutes: 5 + 15, basedOn: 0 });
+  assert.deepEqual((await queue('ana')).estimate, { minutes: 0, basedOn: 0 });
+  assert.deepEqual((await queue('vera')).estimate, { minutes: 5 + 15, basedOn: 0 });
 });
 
 test('the estimate learns from the finished consultations of the course, per kind', async () => {
@@ -288,7 +288,7 @@ test('the estimate learns from the finished consultations of the course, per kin
   await join(session, 'ana', 'short');
   await join(session, 'ion', 'long');
   await join(session, 'vera', 'long');
-  assert.deepEqual((await mine('vera')).estimate, { minutes: 3 + 35, basedOn: 3 });
+  assert.deepEqual((await queue('vera')).estimate, { minutes: 3 + 35, basedOn: 3 });
 
   // Another course's durations do not count.
   const other = await createCourse(pool, { name: 'Alt curs', members: { [people.ana.id]: 'student', [people.professor.id]: 'professor' }, folders: ['Teme'] });
@@ -304,8 +304,8 @@ test('the estimate learns from the finished consultations of the course, per kin
     }
   }
   const view = await (await request(app.baseUrl, `/api/courses/${other.id}/queue`, { cookie: people.ana.cookie })).json();
-  assert.deepEqual(view.mine.estimate, { minutes: 0, basedOn: 0 });
-  assert.deepEqual((await mine('vera')).estimate, { minutes: 3 + 35, basedOn: 3 });
+  assert.deepEqual(view.estimate, { minutes: 0, basedOn: 0 });
+  assert.deepEqual((await queue('vera')).estimate, { minutes: 3 + 35, basedOn: 3 });
 });
 
 test('the estimate is only for the student waiting: none once called, and staff see no durations', async () => {
@@ -313,8 +313,8 @@ test('the estimate is only for the student waiting: none once called, and staff 
   await finished(session, 'dan', 'short', 3);
   await join(session, 'ana', 'short');
   await callNext(session);
-  assert.equal((await mine('ana')).estimate, null);
-  assert.equal((await mine('dan')).estimate, null);
+  assert.equal((await queue('ana')).estimate, null);
+  assert.equal((await queue('dan')).estimate, null);
   assert.ok(!JSON.stringify(await queue('professor')).includes('estimate'));
 });
 
