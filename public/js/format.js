@@ -51,3 +51,9 @@ export function describeAuthor({ mine, author, anonymity }) {
   if (!author) return { name: 'Anonim', level: null, hidden: true };
   return { name: author.displayName, level: anonymity === 'public' ? null : LEVEL[anonymity], hidden: false };
 }
+
+// A time of day in the reader's time zone: 9:05, 14:30.
+export const formatTime = (iso) => {
+  const date = new Date(iso);
+  return `${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`;
+};
