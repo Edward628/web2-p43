@@ -9,6 +9,10 @@ const nodeGlobals = {
   fetch: 'readonly',
   setTimeout: 'readonly',
   clearTimeout: 'readonly',
+  setInterval: 'readonly',
+  clearInterval: 'readonly',
+  AbortController: 'readonly',
+  TextDecoder: 'readonly',
 };
 
 export default [
@@ -24,7 +28,10 @@ export default [
     // The page scripts run in the browser (public/js, loaded as modules).
     files: ['public/js/**/*.js'],
     languageOptions: {
-      globals: { document: 'readonly', location: 'readonly', fetch: 'readonly', URLSearchParams: 'readonly' },
+      globals: {
+        document: 'readonly', location: 'readonly', fetch: 'readonly', URLSearchParams: 'readonly',
+        EventSource: 'readonly', Notification: 'readonly', AudioContext: 'readonly',
+      },
     },
   },
 ];

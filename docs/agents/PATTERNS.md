@@ -10,6 +10,7 @@
 - PATTERN-002 · Page scripts: elements by id, text by textContent, no inline code · approved
 - PATTERN-003 · Posts get their author fields only from describeAuthors, and every route has a no-leak case · approved
 - PATTERN-004 · Pages behind the login load through loadPage, and forms send through sendPost · approved
+- PATTERN-005 · A mock whose content follows a rule is generated from the rule's code · approved
 
 ---
 
@@ -44,3 +45,11 @@
 - **Example:** public/js/question.js; public/js/ask.js; test/page-scripts.test.js
 - **Source:** agent (pilot Q&A, PR 6 and 7) · confidence medium
 - **Confirmed:** 2026-12-12
+
+## PATTERN-005 · A mock whose content follows a rule is generated from the rule's code
+- **Status:** approved
+- **Date:** 2026-12-13
+- **How:** Where a mock shows what a rule computes (an order, counts, explanations), those parts sit between `<!-- generated:NAME -->` markers and a script fills them by running the real rule (`src/…`) and the page's own text module (`public/js/…`, no DOM) on the mock's example data. A test fails when the mock differs from what the script gives, so the mock, the page and the rule cannot drift apart. The screenshot stubs reuse the same example data.
+- **Example:** scripts/queue-mock.js, test/queue-mock.test.js, public/js/queue-text.js (DS-p43-queue)
+- **Source:** user (fix to the DS-p43-queue mock, 2026-12-13) · confidence medium
+- **Confirmed:** 2026-12-13

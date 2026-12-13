@@ -7,10 +7,11 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { RULE, orderQueue } from '../src/queue-rule.js';
+import { aheadText, staffWhy, studentWhy, waitingText } from '../public/js/queue-text.js';
 
 const MOCK = new URL('../docs/design/mocks/DS-p43-queue.html', import.meta.url);
 const FOLDERS = { 1: 'Teme și laborator', 2: 'Proiect', 3: 'Examen' };
-const PRIORITY_FOLDER = 3;
+export const PRIORITY_FOLDER = 3;
 // The start estimate of the plan (Q-003); Q3 replaces it with real durations.
 const MINUTES = { short: 5, long: 15 };
 
@@ -23,22 +24,23 @@ const PEOPLE = [
   [5, 'Mara Ilie', 'long', 1, '10:15', 'Am o eroare la testele de integrare'],
   [6, 'Radu Matei', 'short', 2, '10:20', 'Trebuie să pun și diagrama în README?'],
 ];
-const ME = 3; // the student whose page the student states show
+export const ME = 3; // the student whose page the student states show
 
 const entry = ([id, name, kind, folderId, at, subject], status = 'waiting') => {
   const [h, m] = at.split(':').map(Number);
-  return { id, name, kind, folderId, subject, at, status, joinedAt: new Date(Date.UTC(2027, 0, 6, h, m)) };
+  // at is Bucharest time, UTC+2 in January (the screenshots run in Europe/Bucharest).
+  return { id, name, kind, folderId, subject, at, status, joinedAt: new Date(Date.UTC(2027, 0, 6, h - 2, m)) };
 };
-const people = (statuses, ids = [1, 2, 3, 4, 5]) => PEOPLE.filter(([id]) => ids.includes(id)).map((p) => entry(p, statuses[p[0]]));
+export const people = (statuses, ids = [1, 2, 3, 4, 5]) => PEOPLE.filter(([id]) => ids.includes(id)).map((p) => entry(p, statuses[p[0]]));
 
 // Elena has been seen; the others wait.
-const SESSION = people({ 1: 'done' });
+export const SESSION = people({ 1: 'done' });
 // Later: Vlad and Ioana have been seen, and Radu's short question passed the long ones.
-const CAPPED = people({ 1: 'done', 2: 'done', 4: 'done' }, [1, 2, 3, 4, 5, 6]);
+export const CAPPED = people({ 1: 'done', 2: 'done', 4: 'done' }, [1, 2, 3, 4, 5, 6]);
 // Later still: Andrei is next.
-const FIRST = people({ 1: 'done', 2: 'done', 4: 'done' });
+export const FIRST = people({ 1: 'done', 2: 'done', 4: 'done' });
 // Many waiting, with long text.
-const LONG = [
+export const LONG = [
   entry([1, 'Vlad Stan', 'long', 3, '9:05', 'Vreau să discutăm subiectele de la examenul din anul trecut']),
   ...Array.from({ length: 10 }, (_, i) => entry([i + 3, `Student ${i + 3}`, 'long', 2, `9:${10 + i}`, 'O întrebare despre proiect'])),
   entry([20, 'Alexandra-Maria Constantinescu-Popovici Wolfeschlegelsteinhausenbergerdorff', 'short', 1, '10:12',
@@ -49,39 +51,14 @@ const order = (entries) => orderQueue(entries, { priorityFolderId: PRIORITY_FOLD
   ...place, ...entries.find((e) => e.id === place.id),
 }));
 
-// Romanian counts: un student, 2 studenți, 20 de studenți (o întrebare: article 'o').
-const count = (n, one, many, article = 'un') => (n === 1 ? `${article} ${one}` : `${n}${n % 100 >= 20 || n % 100 === 0 ? ' de' : ''} ${many}`);
 const minutes = (n) => `${n}${n % 100 >= 20 ? ' de' : ''} minute`;
-const capital = (text) => text[0].toUpperCase() + text.slice(1);
+const RULE_TEXT = { maxPasses: RULE.maxPasses, folderName: FOLDERS[PRIORITY_FOLDER] };
+// The page says the same (public/js/queue-text.js); the estimate is the mock's
+// own until Q3 learns it from real durations.
+const ESTIMATE_NOTE = 'Timpul estimat vine din durata consultațiilor de până acum.';
 
-// Why a waiting student is where they are, for staff.
-function staffWhy({ at, priority, passedBy }) {
-  if (priority === 'short') return `A intrat la ${at} · întrebare scurtă: trece înaintea celor lungi`;
-  if (priority === 'folder') return `A intrat la ${at} · subiect prioritar (${FOLDERS[PRIORITY_FOLDER]}): trece înaintea celor lungi`;
-  if (passedBy === 0) return `A intrat la ${at} · nicio întrebare nu a trecut înainte`;
-  if (passedBy < RULE.maxPasses) return `A intrat la ${at} · ${count(passedBy, 'întrebare a', 'întrebări au', 'o')} trecut înainte (cel mult ${RULE.maxPasses})`;
-  return `A intrat la ${at} · ${passedBy} întrebări au trecut înainte: nu mai trece nimeni`;
-}
+const row = (e) => `<li><span class="number">${e.position}</span><div><p class="byline"><b>${e.name}</b><span class="badge">${e.kind === 'short' ? 'scurtă' : 'lungă'}</span><span>${FOLDERS[e.folderId]}</span></p><p>${e.subject}</p><p class="muted">${staffWhy(e, RULE_TEXT)}</p><div class="actions"><button class="button-secondary" type="button">${e.kind === 'short' ? 'Schimbă în lungă' : 'Schimbă în scurtă'}</button></div></div></li>`;
 
-// The same, for the student.
-function studentWhy({ at, kind, folderId, subject, priority, passedBy }) {
-  const lines = [`Ai intrat la ${at}, cu o întrebare ${kind === 'short' ? 'scurtă' : 'lungă'}: „${subject}” (${FOLDERS[folderId]}).`];
-  if (priority) {
-    lines.push(`${priority === 'short' ? 'Întrebarea ta e scurtă' : 'Întrebarea ta e din subiectul prioritar'}: trece înaintea celor lungi, dar nu și înaintea altor întrebări scurte sau din subiectul prioritar.`);
-  } else if (passedBy === 0) {
-    lines.push('Nicio întrebare nu a trecut înaintea ta.');
-  } else {
-    const left = RULE.maxPasses - passedBy;
-    lines.push(`${passedBy === 1 ? 'O întrebare (scurtă sau din subiectul prioritar) a' : `${passedBy} întrebări (scurte sau din subiectul prioritar) au`} trecut înaintea ta. ${
-      left === 0 ? 'De acum nu mai trece nimeni înaintea ta.' : `Mai ${left === 1 ? 'poate trece cel mult una' : `pot trece cel mult ${left}`}.`}`);
-  }
-  lines.push('Timpul estimat vine din durata consultațiilor de până acum.');
-  return lines;
-}
-
-const row = (e) => `<li><span class="number">${e.position}</span><div><p class="byline"><b>${e.name}</b><span class="badge">${e.kind === 'short' ? 'scurtă' : 'lungă'}</span><span>${FOLDERS[e.folderId]}</span></p><p>${e.subject}</p><p class="muted">${staffWhy(e)}</p><div class="actions"><button class="button-secondary" type="button">${e.kind === 'short' ? 'Schimbă în lungă' : 'Schimbă în scurtă'}</button></div></div></li>`;
-
-const waitingText = (n) => `${capital(count(n, 'student așteaptă', 'studenți așteaptă'))}.`;
 const facts = (states, entries) => `<div class="session-facts" data-in="${states}"><p>Sesiune deschisă din 9:00 · fizic, Sala BM 204</p><p class="muted">${waitingText(order(entries).length)}</p></div>`;
 
 function place(states, entries) {
@@ -91,9 +68,9 @@ function place(states, entries) {
   const wait = ahead.reduce((sum, e) => sum + MINUTES[e.kind], 0);
   const status = me.position === 1
     ? '<p><strong>Urmezi tu.</strong> Pregătește-te: profesorul te cheamă când termină consultația de acum.</p>'
-    : `<p>${capital(count(ahead.length, 'student e', 'studenți sunt'))} înaintea ta · timp estimat: în jur de ${minutes(wait)}</p>`;
+    : `<p>${aheadText(ahead.length)} · timp estimat: în jur de ${minutes(wait)}</p>`;
   return `<div data-in="${states}"><div class="queue-place" role="status"><p class="muted">Locul tău în coadă</p><p class="number">${me.position}</p>${status}</div>
-          <ul class="why">${studentWhy(me).map((text) => `<li>${text}</li>`).join('')}</ul></div>`;
+          <ul class="why">${[...studentWhy({ ...me, folderName: FOLDERS[me.folderId] }, RULE_TEXT), ESTIMATE_NOTE].map((text) => `<li>${text}</li>`).join('')}</ul></div>`;
 }
 
 const DEFAULT_STUDENT = 'open join-missing join-error waiting leave-confirm done no-show reconnecting';

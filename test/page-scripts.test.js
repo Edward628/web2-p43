@@ -107,3 +107,43 @@ test('author and level are shown in Romanian', async () => {
   assert.deepEqual(describeAuthor(post(true, null, 'public')), { name: 'Tu', level: 'Public', hidden: false });
   assert.deepEqual(describeAuthor(post(true, null, 'anonymous_to_professor')), { name: 'Tu', level: 'Anonim și pentru profesor', hidden: false });
 });
+
+test('formatTime: the hour without a leading zero, the minutes with one', async () => {
+  const { formatTime } = await import('../public/js/format.js');
+  assert.equal(formatTime(at('2027-01-06T09:05:00')), '9:05');
+  assert.equal(formatTime(at('2027-01-06T10:30:00')), '10:30');
+  assert.equal(formatTime(at('2027-01-06T00:00:00')), '0:00');
+});
+
+test('the queue explains each place in Romanian, from what orderQueue gives', async () => {
+  const text = await import('../public/js/queue-text.js');
+  const rule = { maxPasses: 2, folderName: 'Examen' };
+  assert.equal(text.waitingText(0), 'Nu așteaptă nimeni.');
+  assert.equal(text.waitingText(1), 'Un student așteaptă.');
+  assert.equal(text.waitingText(4), '4 studenți așteaptă.');
+  assert.equal(text.waitingText(20), '20 de studenți așteaptă.');
+  assert.equal(text.aheadText(1), 'Un student e înaintea ta');
+  assert.equal(text.aheadText(2), '2 studenți sunt înaintea ta');
+
+  const staff = (place) => text.staffWhy({ at: '10:05', ...place }, rule);
+  assert.equal(staff({ priority: 'short', passedBy: 0 }), 'A intrat la 10:05 · întrebare scurtă: trece înaintea celor lungi');
+  assert.equal(staff({ priority: 'folder', passedBy: 0 }), 'A intrat la 10:05 · subiect prioritar (Examen): trece înaintea celor lungi');
+  assert.equal(staff({ priority: null, passedBy: 0 }), 'A intrat la 10:05 · nicio întrebare nu a trecut înainte');
+  assert.equal(staff({ priority: null, passedBy: 1 }), 'A intrat la 10:05 · o întrebare a trecut înainte (cel mult 2)');
+  assert.equal(staff({ priority: null, passedBy: 2 }), 'A intrat la 10:05 · 2 întrebări au trecut înainte: nu mai trece nimeni');
+
+  const mine = { at: '10:09', kind: 'long', subject: 'Docker', folderName: 'Proiect' };
+  assert.deepEqual(text.studentWhy({ ...mine, priority: null, passedBy: 1 }, rule), [
+    'Ai intrat la 10:09, cu o întrebare lungă: „Docker” (Proiect).',
+    'O întrebare (scurtă sau din subiectul prioritar) a trecut înaintea ta. Mai poate trece cel mult una.',
+  ]);
+  assert.equal(text.studentWhy({ ...mine, priority: null, passedBy: 2 }, rule)[1],
+    '2 întrebări (scurte sau din subiectul prioritar) au trecut înaintea ta. De acum nu mai trece nimeni înaintea ta.');
+  assert.equal(text.studentWhy({ ...mine, priority: null, passedBy: 0 }, rule)[1], 'Nicio întrebare nu a trecut înaintea ta.');
+  assert.equal(text.studentWhy({ ...mine, priority: null, passedBy: 1 }, { ...rule, maxPasses: 3 })[1],
+    'O întrebare (scurtă sau din subiectul prioritar) a trecut înaintea ta. Mai pot trece cel mult 2.');
+  assert.match(text.studentWhy({ ...mine, kind: 'short', priority: 'short', passedBy: 0 }, rule)[1], /^Întrebarea ta e scurtă: trece înaintea celor lungi/);
+
+  assert.equal(text.ruleNote('Examen', 2), 'Cine vine primul intră primul, dar întrebările scurte și cele din subiectul prioritar (Examen) pot trece înaintea celor lungi. Înaintea fiecăruia pot trece cel mult 2 întrebări.');
+  assert.equal(text.ruleNote(null, 2), 'Cine vine primul intră primul, dar întrebările scurte pot trece înaintea celor lungi. Înaintea fiecăruia pot trece cel mult 2 întrebări.');
+});

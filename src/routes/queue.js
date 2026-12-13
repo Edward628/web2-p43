@@ -33,8 +33,10 @@ const orderOf = (session, rows) => orderQueue(forRule(rows), { priorityFolderId:
 // students and record how long it took; students join with a subject and see
 // only their own place (Q-003). All routes here run after requireMember (app.js),
 // and every query is limited to req.course.id.
-export function queueRouter(pool) {
+export function queueRouter(pool, hub) {
   const router = Router();
+  // After a change is committed: every open page of the course reads its view again.
+  const announce = (req) => hub.publish(req.course.id);
 
   const entriesOf = async (db, sessionId) => (await db.query(
     `SELECT id, user_id, folder_id, subject, kind, status, joined_at, called_at
@@ -57,6 +59,7 @@ export function queueRouter(pool) {
       );
       const [status, body] = session ? await change(client, session) : [404, { error: 'not_found' }];
       await client.query('COMMIT');
+      if (status < 300) announce(req);
       if (body === undefined) res.status(status).end();
       else res.status(status).json(body);
     } catch (err) {
@@ -137,6 +140,9 @@ export function queueRouter(pool) {
     }
   });
 
+  // The page's stream of "changed" (D-020); open as long as the page is.
+  router.get('/api/courses/:courseId/queue/events', (req, res) => hub.subscribe(req.course.id, res));
+
   router.post(SESSIONS, staffOnly, async (req, res, next) => {
     const { mode } = req.body ?? {};
     const place = readPlace(mode, req.body?.place);
@@ -148,6 +154,7 @@ export function queueRouter(pool) {
         [req.course.id, mode, place, req.user.id],
       );
       if (!rows.length) return refuse(res, 409, 'session_open');
+      announce(req);
       res.status(201).json({ session: { id: rows[0].id } });
     } catch (err) {
       next(err);
@@ -162,6 +169,7 @@ export function queueRouter(pool) {
         [req.course.id, parseId(req.params.sessionId)],
       );
       if (!rowCount) return refuse(res, 404, 'not_found');
+      announce(req);
       res.status(204).end();
     } catch (err) {
       next(err);

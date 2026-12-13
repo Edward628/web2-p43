@@ -101,7 +101,7 @@ export async function startApp(configOverrides = {}) {
 }
 
 // https: false sends a plain-http request (no X-Forwarded-Proto), like a local browser.
-export async function request(baseUrl, path, { method = 'GET', body, cookie, ip = DEFAULT_IP, rawBody, https = true } = {}) {
+export async function request(baseUrl, path, { method = 'GET', body, cookie, ip = DEFAULT_IP, rawBody, https = true, signal } = {}) {
   const headers = { 'X-Forwarded-For': ip };
   if (https) headers['X-Forwarded-Proto'] = 'https';
   if (cookie) headers.Cookie = cookie;
@@ -113,7 +113,37 @@ export async function request(baseUrl, path, { method = 'GET', body, cookie, ip 
     headers['Content-Type'] = 'application/json';
     payload = JSON.stringify(body);
   }
-  return fetch(baseUrl + path, { method, headers, body: payload, redirect: 'manual' });
+  return fetch(baseUrl + path, { method, headers, body: payload, redirect: 'manual', signal });
+}
+
+// A Server-Sent Events stream. text(ms) waits ms and returns what arrived since
+// the last call; close() ends the stream.
+export async function openStream(baseUrl, path, opts = {}) {
+  const controller = new AbortController();
+  const res = await request(baseUrl, path, { ...opts, signal: controller.signal });
+  const decoder = new TextDecoder();
+  let received = '';
+  if (res.body) {
+    (async () => {
+      for await (const chunk of res.body) received += decoder.decode(chunk, { stream: true });
+    })().catch(() => {}); // aborted by close()
+  }
+  return {
+    res,
+    async text(ms = 150) {
+      await sleep(ms);
+      const text = received;
+      received = '';
+      return text;
+    },
+    // Waits up to ms for a first event, and returns what arrived.
+    async event(ms = 2000) {
+      const end = Date.now() + ms;
+      while (!received.includes('data:') && Date.now() < end) await sleep(10);
+      return this.text(20);
+    },
+    close: () => controller.abort(),
+  };
 }
 
 // "name=value" of the session cookie, ready for a Cookie header.
