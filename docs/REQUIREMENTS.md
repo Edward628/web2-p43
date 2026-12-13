@@ -7,7 +7,7 @@ ID-urile vin din scheletul din [PLAN-P43.md](PLAN-P43.md) §6; rândul `C-*` de 
 **Status:** `done` = există cod, test (unde se poate testa) și dovadă reală. Orice altceva
 e `todo`, chiar dacă o parte e deja scrisă; coloana „Cod” spune ce există.
 **Dovadă live:** verificat pe https://web2-p43.onrender.com; `–` = nu se vede pe live.
-**Pe live rulează `01904b1`** (2026-12-13): `main` până la PR #24 inclusiv (coada, partea Q1), adus pe live de
+**Pe live rulează `a6e9166`** (2026-12-13): `main` până la PR #25 inclusiv (coada, Q1 și Q2), adus pe live de
 auto-deploy. **Auto-deploy-ul merge** (Render GitHub App instalat pe repo; nimeni nu a apăsat
 Manual Deploy), verificat cu o cerere care răspunde altfel în versiunea nouă:
 - PR 10 (#20): merge la 05:46:13Z; ruta nouă `POST …/questions/similar` răspunde 200 ca
@@ -17,6 +17,8 @@ Manual Deploy), verificat cu o cerere care răspunde altfel în versiunea nouă:
   și 06:04:44Z (înainte răspundea 200), adică pe live în cel mult 3 minute.
 - PR #24 (coada, Q1): merge la 06:49:50Z; ruta nouă `GET …/queue` răspundea 404 la 06:52:31Z și
   200 `{"session":null}` ca studentul de test la 06:52:53Z, adică pe live în cel mult 3 minute.
+- PR #25 (coada, Q2): merge la 07:20:07Z; ruta nouă `GET …/queue/events` răspundea 404 la 07:23:04Z
+  și 200 la 07:23:32Z, adică pe live în cel mult 3 minute și jumătate.
 - `scripts/smoke.sh` trece după fiecare.
 Modificarea postărilor (PR 9), întrebările similare (PR 10) și fuziunea (PR 11) sunt pe live,
 dar nu au fost încă verificate în browser; rândurile lor spun „pe live, neverificat în browser”.
@@ -36,7 +38,7 @@ Actualizat: 2026-12-13.
 | M-03 | Răspunsuri student și staff separate vizual, „răspuns validat”, comentarii, voturi „și eu vreau să știu” | todo | Răspunsuri separate (staff / studenți), validate de profesor: `src/routes/answers.js`; comentarii: `src/routes/comments.js`; voturi: `src/routes/votes.js`; paginile: `public/js/question.js`, `public/js/answers.js` | `test/answers.test.js`, `test/comments.test.js`, `test/votes.test.js` | un răspuns, validarea lui, un comentariu și un vot în cursul de test: verificarea din 2026-12-12 |
 | M-04 | Întrebări similare la scriere + fuziune de duplicate, cu păstrarea răspunsurilor | todo | Similare: `src/similar.js`, `src/routes/similar.js`, `public/js/ask.js` (D-018). Fuziune: `src/routes/merge.js`, `src/merged.js`, `public/js/merge.js` (D-019) | `test/similar.test.js`, `test/merge.test.js` | pe live, neverificat în browser |
 | M-05 | Căutare full-text cu filtre; pagina „întrebări fără răspuns” cu SLA și indicator | todo | – | – | – |
-| M-06 | Coada de office hours: sesiune fizică / online, înscriere cu subiect, poziție și timp estimat, chemare cu notificare, coada live, durata | todo | Parțial. Pe live (API): sesiunea, înscrierea cu subiect, poziția, chemarea, durata: `src/routes/queue.js`. Pe branch, nepublicat: pagina `public/queue.html`, coada live (SSE, D-020) și anunțul în pagină (sunet, titlu, notificare, D-022): `public/js/queue.js`. Lipsește timpul estimat (Q3) | `test/queue.test.js`, `test/queue-events.test.js` | `GET …/queue` 200 ca studentul de test, 2026-12-13 |
+| M-06 | Coada de office hours: sesiune fizică / online, înscriere cu subiect, poziție și timp estimat, chemare cu notificare, coada live, durata | todo | Parțial. Pe live (API): sesiunea, înscrierea cu subiect, poziția, chemarea, durata: `src/routes/queue.js`. Pe live: pagina `public/queue.html`, coada live (SSE, D-020) și anunțul în pagină (sunet, titlu, notificare, D-022): `public/js/queue.js`. Lipsește timpul estimat (Q3) | `test/queue.test.js`, `test/queue-events.test.js` | `GET …/queue` 200 ca studentul de test, 2026-12-13 |
 | M-07 | Digest zilnic / săptămânal configurabil + notificări la răspuns | todo | – | – | – |
 | M-08 | Statistici pentru profesor: teme, timp mediu de răspuns, participare | todo | – | – | – |
 | M-09 | Roluri: student, asistent, profesor, admin | todo | Parțial: rolurile de curs `migrations/1797055519137_courses.js:31`, admin `src/auth/require-role.js`. Adminul nu are încă nicio funcție proprie | `test/roles.test.js` (matrice rol × rută) | login pe cele 4 conturi, cu rolurile pe curs: `scripts/smoke.sh`, 2026-12-12 |
@@ -46,14 +48,14 @@ Actualizat: 2026-12-13.
 |---|---|---|---|---|---|
 | T-01 | Anonimat pe server în API, export, notificări, căutare + test de ne-scurgere pe toate rutele | todo | Parțial, API-ul de acum: `src/authorship.js` (D-010, D-013). Lipsesc exportul, notificările, căutarea | `test/no-leak.test.js` (toate rutele de acum), `test/authorship.test.js`, `test/edit.test.js` (modificarea nu arată autorul) | profesorul și asistentul nu au primit numele sau emailul autorului anonim: verificarea din 2026-12-12. Modificarea postărilor: pe live, neverificat în browser |
 | T-02 | Similaritate pe text normalizat, cu prag, testată pe întrebările reale din pilot | todo | Parțial: trigrame pe titlul normalizat, prag provizoriu 0,3: `src/similar.js` (D-018, Q-005). Lipsește calibrarea pe întrebările din pilot | `test/similar.test.js` | pe live, neverificat în browser |
-| T-03 | Coada în timp real (SSE / WebSocket), corectă la înscrieri / retrageri simultane | todo | Corectă la înscrieri, retrageri și chemări simultane (blocarea sesiunii, pe live): `src/routes/queue.js`. Pe branch, nepublicat: timpul real prin SSE (D-020): `src/live.js`, `public/js/queue.js`; verificat local în două browsere, și după ce legătura cade | `test/queue.test.js`, `test/queue-events.test.js` | – |
+| T-03 | Coada în timp real (SSE / WebSocket), corectă la înscrieri / retrageri simultane | done | Corectă la înscrieri, retrageri și chemări simultane (blocarea sesiunii): `src/routes/queue.js`. Timpul real prin SSE (D-020): `src/live.js`, `public/js/queue.js`; verificat local în două browsere, și după ce legătura cade | `test/queue.test.js`, `test/queue-events.test.js` | Pe live, în cursul de test, 2026-12-13 07:23–07:26Z: fluxul studentului de test răspunde 200 `text/event-stream`; profesorul de test deschide o sesiune și `data: changed` ajunge la student după 68 ms; fluxul rămâne deschis 150 s, cu linia de menținere la 23, 48, 73, 98, 123 și 148 s (proxy-ul Render nu îl oprește și nu îl ține în buffer); sesiunea închisă la final (204, `changed` după 258 ms) |
 | T-04 | Digest dintr-un job, cu grupare, fără duplicate | todo | – (D-004) | – | – |
 
 ## Twist
 | ID | Cerință | Status | Cod | Test | Dovadă live |
 |---|---|---|---|---|---|
 | W-01 | Prioritate non-FIFO: așteptare, a câta vizită, scurtă / lungă, subiect prioritar (regula stabilită cu profesorul) | todo | Pe live: `src/queue-rule.js` (D-021), cu valori provizorii până răspunde profesorul (Q-003) | `test/queue-rule.test.js`, `test/queue.test.js` | – |
-| W-02 | Poziție stabilă și explicabilă | todo | Pe live (API): ordinea nu depinde de ceas, nimeni nu e depășit de mai mult de 2 ori, iar API-ul spune poziția și de câte ori a fost depășit: `src/queue-rule.js` (D-021). Pe branch, nepublicat: pagina explică locul fiecăruia: `public/js/queue-text.js` | `test/queue-rule.test.js`, `test/page-scripts.test.js` | – |
+| W-02 | Poziție stabilă și explicabilă | todo | Pe live (API): ordinea nu depinde de ceas, nimeni nu e depășit de mai mult de 2 ori, iar API-ul spune poziția și de câte ori a fost depășit: `src/queue-rule.js` (D-021). Pe live: pagina explică locul fiecăruia: `public/js/queue-text.js` | `test/queue-rule.test.js`, `test/page-scripts.test.js` | – |
 | W-03 | Timp estimat învățat din duratele reale | todo | – | – | – |
 | W-04 | O postare anonimă editată, citată, exportată sau trimisă în digest nu dezvăluie autorul | todo | Parțial, modificarea: `src/routes/questions.js`, `answers.js`, `comments.js`. Lipsesc citarea, exportul, digestul | `test/edit.test.js`, `test/no-leak.test.js` | pe live, neverificat în browser |
 | W-05 | Staff-ul vede autorul doar la nivelul permis | todo | Pentru întrebări, răspunsuri și comentarii: `src/authorship.js` (D-013) | `test/authorship.test.js`, `test/no-leak.test.js` | profesorul și asistentul nu au primit numele sau emailul autorului anonim: verificarea din 2026-12-12 |
