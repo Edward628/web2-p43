@@ -147,7 +147,7 @@ export function queueRouter(pool, hub) {
         link: own.status === 'called' && session.mode === 'online' ? session.place : null,
       };
       // My estimated wait, while I wait: from the latest real durations (src/eta.js).
-      view.estimate = kindsAhead && waitFor(kindsAhead, perKind(await durationsOf(req.course.id), ETA));
+      view.estimate = kindsAhead && { ...waitFor(kindsAhead, perKind(await durationsOf(req.course.id), ETA)), startMinutes: ETA.startMinutes };
       res.json(view);
     } catch (err) {
       next(err);

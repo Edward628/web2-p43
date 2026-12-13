@@ -44,3 +44,12 @@ export function ruleNote(folderName, maxPasses) {
   const passing = folderName ? `întrebările scurte și cele din subiectul prioritar (${folderName})` : 'întrebările scurte';
   return `Cine vine primul intră primul, dar ${passing} pot trece înaintea celor lungi. Înaintea fiecăruia pot trece cel mult ${maxPasses} întrebări.`;
 }
+
+// "timp estimat: în jur de 20 de minute". Only shown with someone ahead, so never 0.
+export const waitText = (minutes) => `timp estimat: în jur de ${count(Math.max(minutes, 1), 'minut', 'minute')}`;
+
+// basedOn: how many real durations the estimate comes from (0: the start values).
+export function estimateNote(basedOn, start) {
+  if (basedOn) return 'Timpul estimat vine din durata consultațiilor de până acum.';
+  return `Nu avem încă durate reale pentru întrebările dinaintea ta, așa că timpul estimat pornește de la ${formatCount(start.short, 'minut', 'minute')} pentru o întrebare scurtă și ${formatCount(start.long, 'minut', 'minute')} pentru una lungă.`;
+}
