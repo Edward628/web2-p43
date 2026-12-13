@@ -155,5 +155,5 @@ test('the estimated wait, and where it comes from', async () => {
   assert.equal(text.waitText(0), 'timp estimat: în jur de un minut'); // someone is ahead: never "0 minute"
   assert.equal(text.estimateNote(3), 'Timpul estimat vine din durata consultațiilor de până acum.');
   assert.equal(text.estimateNote(0, { short: 5, long: 15 }),
-    'Încă nu s-a terminat nicio consultație, așa că timpul estimat pornește de la 5 minute pentru o întrebare scurtă și 15 minute pentru una lungă.');
+    'Nu avem încă durate reale pentru întrebările dinaintea ta, așa că timpul estimat pornește de la 5 minute pentru o întrebare scurtă și 15 minute pentru una lungă.');
 });
