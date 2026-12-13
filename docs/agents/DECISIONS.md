@@ -207,7 +207,7 @@
 - **Rule:** Postgres compares titles with `pg_trgm`, after lower case and `unaccent`, within one course. At most 3 questions above the threshold are suggested. A suggestion never blocks sending a question, and nothing is merged automatically. The threshold is one named constant, 0.3 until it is calibrated on the pilot's questions (Q-005). The draft title travels in a request body and is not stored.
 - **Why:** The project sheet allows TF-IDF, local embeddings or trigrams. Trigrams need no new dependency. On 10 made-up title pairs they scored 5 of 6 duplicates at 0.44 or more, but also "tema 3" / "tema 4" at 0.85, so only a person can decide.
 - **Rejected:** TF-IDF (unreliable with few questions); local embeddings (a heavy dependency for Render Free).
-- **Evidence:** README.md (Cerințe tehnice specifice); https://neon.com/docs/extensions/pg-extensions (pg_trgm, unaccent); no code yet
+- **Evidence:** README.md (Cerințe tehnice specifice); https://neon.com/docs/extensions/pg-extensions (pg_trgm, unaccent); src/similar.js, src/routes/similar.js, public/js/ask.js, test/similar.test.js
 - **Source:** user, similar questions plan · confidence high
 - **Confirmed:** 2026-12-12
 
