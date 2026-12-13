@@ -16,3 +16,6 @@ Agent: Claude Code, cu skill-ul Graffino (AGENTS.md, registrul din `docs/agents/
 
 ## 2026-12-11 · Anonimatul, din interviuri (PR #4, D-010)
 **De ce contează:** Clar ca pentru studenti a fi anonimazati le-ar oferi siguranta in raspunde la intrebari si nu i-ar expune la alti factori
+
+## 2026-12-13 · Un agent care nu a citit cursurile (anul 2, Grafică)
+**Ce s-a întâmplat:** Cand eram in anul 2 si invatam pentru grafica i-am dat la un agent cursurile si agentul a reusit cumva sa imi ofere informatii despre altceva si nu intelegeam de ce nu a citit cursurile.A trebuit sa folosesc un alt agent pentru a putea sa imi faca rezumatul cursurilor
