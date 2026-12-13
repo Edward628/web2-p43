@@ -191,6 +191,61 @@ already merged into it follow. DELETE separates this question only. Nothing else
 - `409 {"error":"merged"}`: `into` is a duplicate itself, or this question is already
   merged into another one.
 
+### The office-hours queue (D-021)
+One open session per course. Staff are the assistants and the professor; the order
+and its values are in `src/queue-rule.js` (provisional, Q-003).
+
+#### GET /api/courses/:courseId/queue
+- `200 {"session":null}`: no open session.
+- For a student: `200 {"session":{...},"waiting":number,"mine":null|{...}}`. `session`:
+  `{"id","mode":"in_person"|"online","place","openedAt","priorityFolderId","maxPasses","noShowMinutes"}`;
+  `place` is the room, and `null` for an online session (the link goes only to the
+  student called). `mine` is my latest entry in the session:
+  `{"id","subject","kind","folderId","status","joinedAt","calledAt","position","ahead","passedBy","priority","link"}`;
+  `position`, `ahead`, `passedBy` and `priority` (`"short"`, `"folder"` or null) are set
+  only while I wait; `link` only when I am called to an online session. Nothing about
+  anyone else, beyond how many wait.
+- For staff: `200 {"session":{...},"waiting":number,"entries":[...]}`, with `place` always
+  set. `entries`: those called, then those waiting in order:
+  `{"id","name":{"displayName"},"subject","kind","folderId","status","joinedAt","calledAt","position","passedBy","priority"}`.
+  No answer has a user's id or email.
+
+#### POST /api/courses/:courseId/sessions
+Staff open a session. Body `{"mode":"in_person","place":room}` (1 to 150 characters) or
+`{"mode":"online","place":link}` (an `https://` link, at most 500 characters).
+- `201 {"session":{"id"}}`
+- `400 {"error":"bad_request"}`, `403 {"error":"forbidden"}` (a student),
+  `409 {"error":"session_open"}` (one is open).
+
+#### DELETE /api/courses/:courseId/sessions/:sessionId
+Staff close it. `204`, also when it is closed already; `403`; `404 {"error":"not_found"}`.
+
+#### PUT /api/courses/:courseId/sessions/:sessionId/priority
+Staff mark the folder whose questions pass like short ones. Body `{"folderId": id | null}`.
+`204`; `400` (not a folder of the course); `403`; `404`; `409 {"error":"closed"}`.
+
+#### POST /api/courses/:courseId/sessions/:sessionId/entries
+A student joins. Body `{"subject": 1 to 150 characters, "kind":"short"|"long","folderId": id}`.
+- `201 {"entry":{"id"}}`
+- `400`; `403` (staff); `404`; `409 {"error":"in_queue"}` (already waiting or called);
+  `409 {"error":"closed"}`. Joining again after leaving, being seen or removed is a new arrival.
+
+#### DELETE /api/courses/:courseId/sessions/:sessionId/entries/mine
+I leave. `204`, also when I was not in the queue; `404` (no such session).
+
+#### PUT /api/courses/:courseId/sessions/:sessionId/entries/:entryId/kind
+Staff change a waiting question's kind. Body `{"kind":"short"|"long"}`.
+`204`; `400`; `403`; `404`; `409 {"error":"not_waiting"}`.
+
+#### POST /api/courses/:courseId/sessions/:sessionId/next
+Staff call the first in order. `200 {"entry":{"id"}}`; `403`; `404`;
+`409 {"error":"empty"}`; `409 {"error":"closed"}`.
+
+#### PUT …/sessions/:sessionId/entries/:entryId/done and …/no-show
+Staff, for a student called. `done` records the time from the call (the duration);
+`no-show` removes a student called at least `noShowMinutes` ago, with no duration.
+`204`; `403`; `404`; `409 {"error":"not_called"}`; `409 {"error":"too_early"}` (no-show only).
+
 ### Editing one's own post
 - PUT /api/courses/:courseId/questions/:questionId, body `{"title","body","folderId","anonymity"?}`
 - PUT /api/courses/:courseId/questions/:questionId/answers/:answerId, body `{"body","anonymity"?}`

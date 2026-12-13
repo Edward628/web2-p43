@@ -25,7 +25,8 @@ Pilotul de 2 săptămâni trebuie să pornească cel târziu pe 26 decembrie.
 - [x] PR 11: fuziunea duplicatelor (D-019)
 - [ ] După ce pilotul are destule întrebări: calibrarea pragului ([Q-005](docs/agents/OPEN-QUESTIONS.md)), cu duplicatele reale prinse și cele ratate, și de ce
 - [ ] Căutare cu filtre; pagina „întrebări fără răspuns” cu SLA ([Q-004](docs/agents/OPEN-QUESTIONS.md))
-- [ ] Coada de consultații, twist partea B ([Q-003](docs/agents/OPEN-QUESTIONS.md)), și o sesiune reală
+- [ ] Coada de consultații, twist partea B ([Q-003](docs/agents/OPEN-QUESTIONS.md)): Q1 (sesiuni, înscriere, regula, API) gata pe branch, nepublicat; apoi machetele DS-p43-queue, Q2 (timp real și pagina), Q3 (timpul estimat)
+- [ ] O sesiune reală de consultații: 6 sau 7 ianuarie (D-009); 16–17 decembrie doar dacă e totul pe live la timp
 - [ ] Notificări și digest ([Q-010](docs/agents/OPEN-QUESTIONS.md), [Q-013](docs/agents/OPEN-QUESTIONS.md)); de ales un serviciu de email
 - [ ] Statistici pentru profesor, validate de el (demo înainte de 10 ianuarie, D-009)
 - [ ] Atașamente ([Q-009](docs/agents/OPEN-QUESTIONS.md)), anunțuri, urmărirea întrebărilor

@@ -34,7 +34,7 @@ Actualizat: 2026-12-13.
 | M-03 | Răspunsuri student și staff separate vizual, „răspuns validat”, comentarii, voturi „și eu vreau să știu” | todo | Răspunsuri separate (staff / studenți), validate de profesor: `src/routes/answers.js`; comentarii: `src/routes/comments.js`; voturi: `src/routes/votes.js`; paginile: `public/js/question.js`, `public/js/answers.js` | `test/answers.test.js`, `test/comments.test.js`, `test/votes.test.js` | un răspuns, validarea lui, un comentariu și un vot în cursul de test: verificarea din 2026-12-12 |
 | M-04 | Întrebări similare la scriere + fuziune de duplicate, cu păstrarea răspunsurilor | todo | Similare: `src/similar.js`, `src/routes/similar.js`, `public/js/ask.js` (D-018). Fuziune: `src/routes/merge.js`, `src/merged.js`, `public/js/merge.js` (D-019) | `test/similar.test.js`, `test/merge.test.js` | pe live, neverificat în browser |
 | M-05 | Căutare full-text cu filtre; pagina „întrebări fără răspuns” cu SLA și indicator | todo | – | – | – |
-| M-06 | Coada de office hours: sesiune fizică / online, înscriere cu subiect, poziție și timp estimat, chemare cu notificare, coada live, durata | todo | – | – | – |
+| M-06 | Coada de office hours: sesiune fizică / online, înscriere cu subiect, poziție și timp estimat, chemare cu notificare, coada live, durata | todo | Parțial, pe branch, nepublicat: sesiunea, înscrierea cu subiect, poziția, chemarea, durata (API): `src/routes/queue.js`. Lipsesc pagina, timpul real, notificarea și timpul estimat | `test/queue.test.js` | – |
 | M-07 | Digest zilnic / săptămânal configurabil + notificări la răspuns | todo | – | – | – |
 | M-08 | Statistici pentru profesor: teme, timp mediu de răspuns, participare | todo | – | – | – |
 | M-09 | Roluri: student, asistent, profesor, admin | todo | Parțial: rolurile de curs `migrations/1797055519137_courses.js:31`, admin `src/auth/require-role.js`. Adminul nu are încă nicio funcție proprie | `test/roles.test.js` (matrice rol × rută) | login pe cele 4 conturi, cu rolurile pe curs: `scripts/smoke.sh`, 2026-12-12 |
@@ -42,16 +42,16 @@ Actualizat: 2026-12-13.
 ## Cerințe tehnice specifice
 | ID | Cerință | Status | Cod | Test | Dovadă live |
 |---|---|---|---|---|---|
-| T-01 | Anonimat pe server în API, export, notificări, căutare + test de ne-scurgere pe toate rutele | todo | Parțial, API-ul de acum: `src/authorship.js` (D-010, D-013). Lipsesc exportul, notificările, căutarea | `test/no-leak.test.js` (toate rutele de acum), `test/authorship.test.js`, `test/edit.test.js` (modificarea nu arată autorul) | profesorul și asistentul nu au primit numele sau emailul autorului anonim: verificarea din 2026-12-12. Modificarea postărilor: în așteptarea deploy-ului |
+| T-01 | Anonimat pe server în API, export, notificări, căutare + test de ne-scurgere pe toate rutele | todo | Parțial, API-ul de acum: `src/authorship.js` (D-010, D-013). Lipsesc exportul, notificările, căutarea | `test/no-leak.test.js` (toate rutele de acum), `test/authorship.test.js`, `test/edit.test.js` (modificarea nu arată autorul) | profesorul și asistentul nu au primit numele sau emailul autorului anonim: verificarea din 2026-12-12. Modificarea postărilor: pe live, neverificat în browser |
 | T-02 | Similaritate pe text normalizat, cu prag, testată pe întrebările reale din pilot | todo | Parțial: trigrame pe titlul normalizat, prag provizoriu 0,3: `src/similar.js` (D-018, Q-005). Lipsește calibrarea pe întrebările din pilot | `test/similar.test.js` | pe live, neverificat în browser |
-| T-03 | Coada în timp real (SSE / WebSocket), corectă la înscrieri / retrageri simultane | todo | – | – | – |
+| T-03 | Coada în timp real (SSE / WebSocket), corectă la înscrieri / retrageri simultane | todo | Parțial, pe branch: corectă la înscrieri, retrageri și chemări simultane (blocarea sesiunii): `src/routes/queue.js`. Lipsește timpul real (D-020) | `test/queue.test.js` | – |
 | T-04 | Digest dintr-un job, cu grupare, fără duplicate | todo | – (D-004) | – | – |
 
 ## Twist
 | ID | Cerință | Status | Cod | Test | Dovadă live |
 |---|---|---|---|---|---|
-| W-01 | Prioritate non-FIFO: așteptare, a câta vizită, scurtă / lungă, subiect prioritar (regula stabilită cu profesorul) | todo | – (Q-003) | – | – |
-| W-02 | Poziție stabilă și explicabilă | todo | – | – | – |
+| W-01 | Prioritate non-FIFO: așteptare, a câta vizită, scurtă / lungă, subiect prioritar (regula stabilită cu profesorul) | todo | Pe branch, nepublicat: `src/queue-rule.js` (D-021), cu valori provizorii până răspunde profesorul (Q-003) | `test/queue-rule.test.js`, `test/queue.test.js` | – |
+| W-02 | Poziție stabilă și explicabilă | todo | Pe branch, nepublicat: ordinea nu depinde de ceas, nimeni nu e depășit de mai mult de 2 ori, iar API-ul spune poziția și de câte ori a fost depășit: `src/queue-rule.js` (D-021). Lipsește pagina | `test/queue-rule.test.js` | – |
 | W-03 | Timp estimat învățat din duratele reale | todo | – | – | – |
 | W-04 | O postare anonimă editată, citată, exportată sau trimisă în digest nu dezvăluie autorul | todo | Parțial, modificarea: `src/routes/questions.js`, `answers.js`, `comments.js`. Lipsesc citarea, exportul, digestul | `test/edit.test.js`, `test/no-leak.test.js` | pe live, neverificat în browser |
 | W-05 | Staff-ul vede autorul doar la nivelul permis | todo | Pentru întrebări, răspunsuri și comentarii: `src/authorship.js` (D-013) | `test/authorship.test.js`, `test/no-leak.test.js` | profesorul și asistentul nu au primit numele sau emailul autorului anonim: verificarea din 2026-12-12 |
@@ -70,13 +70,13 @@ Actualizat: 2026-12-13.
 | ID | Cerință | Status | Cod / document | Test | Dovadă |
 |---|---|---|---|---|---|
 | COM-01 | API documentat + contract C- | done | `docs/API.md`; C-001 în `docs/agents/CONTRACTS.md` | testele HTTP din `test/` | – |
-| COM-02 | ≥ 6 tabele cu relații reale | done | 11 tabele ale aplicației: `migrations/`; diagrama: `docs/agents/ARCHITECTURE.md` | `test/migrations.test.js:18` | toate pe live: migrările rulează înainte de start, `GET /api/courses` răspunde din tabelele cursurilor, iar întrebarea, răspunsul, comentariul și votul din verificarea din 2026-12-12 folosesc celelalte 4 |
+| COM-02 | ≥ 6 tabele cu relații reale | done | 13 tabele ale aplicației (2 pe branch, nepublicate: `oh_sessions`, `queue_entries`): `migrations/`; diagrama: `docs/agents/ARCHITECTURE.md` | `test/migrations.test.js:18` | toate pe live: migrările rulează înainte de start, `GET /api/courses` răspunde din tabelele cursurilor, iar întrebarea, răspunsul, comentariul și votul din verificarea din 2026-12-12 folosesc celelalte 4 |
 | COM-03 | Migrări versionate, rulate la deploy | done | `migrations/`, `scripts/migrate.js` | `test/migrations.test.js:18`, `:45` | login-ul pe live merge pe schema creată de prima migrare (2026-12-11) |
 | COM-04 | Seed real | todo | Doar conturile și cursul de test: `scripts/seed-test-accounts.js` | `test/seed.test.js` | – |
 | COM-05 | Docker Compose | done | `docker-compose.yml` (baza de date locală) | rulează sub toate testele locale | – |
 | COM-06 | ≥ 2 roluri | done | `src/auth/require-role.js` | `test/roles.test.js` | `scripts/smoke.sh`, login cu 4 roluri, 2026-12-12 |
 | COM-07 | Validarea datelor de intrare | todo | Pentru rutele de acum: `src/routes/auth.js:34`, `src/routes/register.js:14`, `src/posts.js` | `test/auth.test.js:55`; `test/register.test.js:138` | – |
-| COM-08 | ≥ 10 teste, ≥ 4 pe twist | todo | 397 de teste; pe twist, partea A: `test/authorship.test.js`, `test/no-leak.test.js` | `npm test` | – |
+| COM-08 | ≥ 10 teste, ≥ 4 pe twist | todo | 487 de teste; pe twist, partea A: `test/authorship.test.js`, `test/no-leak.test.js`; partea B: `test/queue-rule.test.js`, `test/queue.test.js` | `npm test` | – |
 | COM-09 | CI pe Postgres real | done | `.github/workflows/ci.yml` | – | [rularea de pe `main`, 2026-12-12](https://github.com/Edward628/web2-p43/actions/runs/48941270110) |
 | COM-10 | Live, cu HTTPS | done | `docs/DEPLOY.md` | `test/health.test.js` | https://web2-p43.onrender.com/health: 200 |
 | COM-11 | ≥ 25 de commit-uri pe ≥ 8 zile | todo | 44 de commit-uri (fără merge-uri) pe 3 zile | – | `git log` pe `main`, 2026-12-12 |
