@@ -3,8 +3,8 @@
 // list comes whole, so the folder filter works here, without another request.
 // Text is set with textContent only.
 import { askUrl, idFromUrl, loadPage, questionUrl } from './page.js';
-import { ROLE, describeAuthor, formatCount, formatWhen } from './format.js';
-import { icon, textElement } from './posts.js';
+import { ROLE, describeAuthor, formatAnswers, formatWhen } from './format.js';
+import { icon, textElement, validatedFact } from './posts.js';
 
 const courseId = idFromUrl('course');
 const byId = (id) => document.getElementById(id);
@@ -28,13 +28,9 @@ function questionRow(question, folderName, answers, votes) {
   link.href = questionUrl(courseId, question.id);
   const facts = textElement('p', '', 'facts');
   facts.append(textElement('span', folderName), authorFact(question), textElement('span', formatWhen(question.createdAt)));
-  facts.append(textElement('span', answers ? formatCount(answers.count, 'răspuns', 'răspunsuri') : 'niciun răspuns'));
+  facts.append(textElement('span', formatAnswers(answers?.count)));
   if (votes) facts.append(textElement('span', votes.count === 1 ? '1 vrea să știe' : `${votes.count} vor să știe`));
-  if (answers?.validated) {
-    const validated = textElement('span', 'Răspuns validat', 'ok');
-    validated.prepend(icon('check'));
-    facts.append(validated);
-  }
+  if (answers?.validated) facts.append(validatedFact());
   item.append(link, facts);
   return item;
 }

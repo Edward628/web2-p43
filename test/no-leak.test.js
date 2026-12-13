@@ -137,6 +137,10 @@ const CASES = {
       body: { title: 'T', body: 'B', folderId, anonymity, authorId: AUTHORS.anonymous_to_professor.id },
     })),
   ],
+  'POST /api/courses/:courseId/questions/similar': () => [
+    ...badBodies(inCourse('/questions/similar')),
+    ...Object.keys(AUTHORS).map((level) => ({ path: inCourse('/questions/similar'), body: { title: `titlu ${level}` } })),
+  ],
   'GET /api/courses/:courseId/questions/:questionId': () => [
     ...Object.values(questions).map((id) => ({ path: inCourse(`/questions/${id}`) })),
     ...BAD_IDS.map((id) => ({ path: inCourse(`/questions/${id}`) })),

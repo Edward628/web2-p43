@@ -24,6 +24,8 @@
 - D-015 · Markdown reaches the page as a tree of allowed elements, never as HTML
 - D-016 · An answer keeps the role its author had when writing it
 - D-017 · A changed answer loses its validation; a changed anonymity level does not
+- D-018 · Similar questions are found by trigrams on the normalized title, and only suggested
+- D-019 · A merge is a reversible link; each question keeps its own author, level, answers and comments
 
 ---
 
@@ -197,4 +199,24 @@
 - **Rejected:** keeping the validation after the text changes.
 - **Evidence:** src/routes/answers.js; test/edit.test.js ("a new text takes the validation back")
 - **Source:** user, answer to Q-016 · confidence high
+- **Confirmed:** 2026-12-12
+
+## D-018 · Similar questions are found by trigrams on the normalized title, and only suggested
+- **Status:** approved
+- **Date:** 2026-12-12
+- **Rule:** Postgres compares titles with `pg_trgm`, after lower case and `unaccent`, within one course. At most 3 questions above the threshold are suggested. A suggestion never blocks sending a question, and nothing is merged automatically. The threshold is one named constant, 0.3 until it is calibrated on the pilot's questions (Q-005). The draft title travels in a request body and is not stored.
+- **Why:** The project sheet allows TF-IDF, local embeddings or trigrams. Trigrams need no new dependency. On 10 made-up title pairs they scored 5 of 6 duplicates at 0.44 or more, but also "tema 3" / "tema 4" at 0.85, so only a person can decide.
+- **Rejected:** TF-IDF (unreliable with few questions); local embeddings (a heavy dependency for Render Free).
+- **Evidence:** README.md (Cerințe tehnice specifice); https://neon.com/docs/extensions/pg-extensions (pg_trgm, unaccent); src/similar.js, src/routes/similar.js, public/js/ask.js, test/similar.test.js
+- **Source:** user, similar questions plan · confidence high
+- **Confirmed:** 2026-12-12
+
+## D-019 · A merge is a reversible link; each question keeps its own author, level, answers and comments
+- **Status:** approved
+- **Date:** 2026-12-12
+- **Rule:** Staff (assistants too) merge a duplicate into an earlier question of the same course. Only a link is stored on the duplicate; nothing is moved or copied, and staff can separate it again. A link never points to a duplicate: when a question that has duplicates is merged, its duplicates follow it to the earlier question, and each can be separated later. A duplicate takes no new answers or votes and links to the earlier question; its answers still take comments, and a voter can take back a vote. The question list shows only the earlier question, with the answers and votes of its duplicates counted too, each voter once.
+- **Why:** The project sheet wants the answers and each question's anonymity level kept. With a link they are kept by construction, and a wrong merge can be undone.
+- **Rejected:** moving the answers to the earlier question (hard to undo, and it loses which question they answered); chains of duplicates.
+- **Evidence:** README.md (Twist); CONTEXT.md (Merge, Duplicate, Staff); no code yet
+- **Source:** user, similar questions plan · confidence high
 - **Confirmed:** 2026-12-12

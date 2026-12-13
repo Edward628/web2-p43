@@ -7,8 +7,10 @@
 <!--
   Mock for DS-p43-ask (status: approved). Tokens: docs/design/DESIGN.md.
   The form for a new question; the same page edits an own question (state edit, PR 9). Nothing is preselected for the folder and the anonymity level. Staff have no level (D-013).
+  States similar and similar-long (draft, PR 10): after the title is written, up to 3 similar questions of the course
+  (D-018). Nothing is shown when none is found or the search fails. The links open a new tab, so the text is kept.
   Mock controls (above the screen, not part of it): theme and state.
-  The same can be set in the URL: ?theme=light|dark|system&state=default|staff|missing|sending|unreachable|long|edit
+  The same can be set in the URL: ?theme=light|dark|system&state=default|staff|missing|sending|unreachable|long|edit|similar|similar-long
   data-in="a b" = shown only in states a and b (mock only). All names and posts are examples.
 -->
 <style>
@@ -248,6 +250,10 @@
   .inline-form { margin-top: var(--space-4); }
   .note { padding: var(--space-4); background: var(--color-surface); border-radius: var(--radius-md); font: var(--text-sm); }
   .note p { margin: var(--space-1) 0 0; }
+  .similar { margin: 0 0 var(--space-4); }
+  .similar > p:first-child { margin: 0; }
+  .similar .rows { margin: var(--space-3) 0; }
+  .similar .rows li { padding: var(--space-3) 0; }
   .page { min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: var(--space-12) var(--space-4); }
   .panel { width: 100%; max-width: calc(var(--space-12) * 8); background: var(--color-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-card); padding: var(--space-8) var(--space-6); }
   .panel .app-name { margin: 0 0 var(--space-2); font: var(--text-sm); color: var(--color-text-muted); }
@@ -296,6 +302,8 @@
         <option value="sending">Se trimite</option>
         <option value="unreachable">Server indisponibil</option>
         <option value="long">Text prea lung</option>
+        <option value="similar">Întrebări asemănătoare (PR 10)</option>
+        <option value="similar-long">Asemănătoare, titluri lungi (PR 10)</option>
         <option value="edit">Modificarea întrebării (PR 9)</option>
       </select></span>
   </div>
@@ -306,17 +314,23 @@
   </header>
   <main class="content">
     <a class="back" href="DS-p43-course.html">← Ingineria sistemelor de programare</a>
-    <h1 style="margin-bottom: var(--space-6)"><span data-in="default staff sending missing unreachable long">Pune o întrebare</span><span data-in="edit">Modifică întrebarea</span></h1>
+    <h1 style="margin-bottom: var(--space-6)"><span data-in="default staff sending missing unreachable long similar similar-long">Pune o întrebare</span><span data-in="edit">Modifică întrebarea</span></h1>
     <div class="alert" role="alert" data-in="unreachable"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><p><strong>Serverul nu răspunde acum.</strong> <span>Întrebarea nu s-a trimis. Textul tău a rămas aici; încearcă din nou.</span></p></div>
     <form novalidate>
       <div class="field"><label for="t">Titlu</label>
-        <input id="t" type="text" maxlength="150" value="Cum pornim baza de date în Docker la laboratorul 5?" data-in="default staff sending unreachable long edit">
+        <input id="t" type="text" maxlength="150" value="Cum pornim baza de date în Docker la laboratorul 5?" data-in="default staff sending unreachable long edit similar similar-long">
         <input type="text" aria-label="Titlu" data-in="missing" aria-invalid="true"><p class="field-error" data-in="missing">Scrie un titlu.</p></div>
+      <div class="note similar" role="status" data-in="similar"><p><strong>Există deja întrebări asemănătoare:</strong></p>
+        <ul class="rows"><li><a href="DS-p43-question.html" target="_blank" rel="noopener">Docker: cum pornesc baza de date?</a><p class="facts"><span>3 răspunsuri</span><span class="ok"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Răspuns validat</span></p></li><li><a href="DS-p43-question.html" target="_blank" rel="noopener">Nu pornește baza de date la laborator</a><p class="facts"><span>niciun răspuns</span></p></li></ul>
+        <p>Se deschid într-o filă nouă, iar textul tău rămâne aici. Dacă nu găsești răspunsul, pune întrebarea mai departe.</p></div>
+      <div class="note similar" role="status" data-in="similar-long"><p><strong>Există deja întrebări asemănătoare:</strong></p>
+        <ul class="rows"><li><a href="DS-p43-question.html" target="_blank" rel="noopener">De ce primesc „ECONNREFUSED 127.0.0.1:5432 dupa_docker_compose_up_fara_wait_pe_un_calculator_lent” când rulez testele de integrare imediat după pornire?</a><p class="facts"><span>20 de răspunsuri</span><span class="ok"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Răspuns validat</span></p></li><li><a href="DS-p43-question.html" target="_blank" rel="noopener">Docker: cum pornesc baza de date?</a><p class="facts"><span>1 răspuns</span></p></li><li><a href="DS-p43-question.html" target="_blank" rel="noopener">Nu pornește baza de date la laborator</a><p class="facts"><span>niciun răspuns</span></p></li></ul>
+        <p>Se deschid într-o filă nouă, iar textul tău rămâne aici. Dacă nu găsești răspunsul, pune întrebarea mai departe.</p></div>
       <div class="field"><label for="f">Folder</label>
-        <select id="f" data-invalid-in="missing" data-in="default staff missing long unreachable"><option>Alege un folder</option><option>Teme și laborator</option><option>Proiect</option><option>Examen</option><option>Logistică</option><option>Altele</option></select>
+        <select id="f" data-invalid-in="missing" data-in="default staff missing long unreachable similar similar-long"><option>Alege un folder</option><option>Teme și laborator</option><option>Proiect</option><option>Examen</option><option>Logistică</option><option>Altele</option></select>
         <select aria-label="Folder" data-in="sending edit"><option>Teme și laborator</option></select><p class="field-error" data-in="missing">Alege un folder.</p></div>
       <div class="field"><label for="b">Întrebarea</label>
-        <textarea id="b" data-in="default staff sending unreachable long edit" data-invalid-in="long">Am rulat `docker compose up -d`, dar testele nu se conectează:
+        <textarea id="b" data-in="default staff sending unreachable long edit similar similar-long" data-invalid-in="long">Am rulat `docker compose up -d`, dar testele nu se conectează:
 
 ```
 connect ECONNREFUSED 127.0.0.1:5432
@@ -327,7 +341,7 @@ Trebuie să mai aștept ceva?</textarea>
         <p class="field-error" data-in="missing">Scrie întrebarea.</p>
         <p class="field-error" data-in="long">Textul are 12.480 de caractere. Limita este 10.000.</p>
         <p class="muted">Poți folosi markdown: **îngroșat**, `cod`, liste. Pentru mai multe linii de cod, pune ``` pe linia dinainte și pe cea de după.</p></div>
-      <div data-in="default missing unreachable long"><fieldset class="field"><legend>Cine îți vede numele?</legend>
+      <div data-in="default missing unreachable long similar similar-long"><fieldset class="field"><legend>Cine îți vede numele?</legend>
         <label class="choice"><input type="radio" name="a" value="public" required><span><b>Public</b><span>Toți membrii cursului îți văd numele.</span></span></label>
         <label class="choice"><input type="radio" name="a" value="classmates" required><span><b>Anonim pentru colegi</b><span>Colegii nu îți văd numele. Profesorul și asistenții îl văd.</span></span></label>
         <label class="choice"><input type="radio" name="a" value="staff" required><span><b>Anonim și pentru profesor</b><span>Nimeni nu îți vede numele în aplicație, nici profesorul.</span></span></label>
@@ -340,7 +354,7 @@ Trebuie să mai aștept ceva?</textarea>
         <p class="muted">Nu scrie în text ceva după care poți fi recunoscut.</p></fieldset></div>
       <p class="note" data-in="staff">Postezi ca profesor, cu numele tău. Doar studenții pot posta anonim.</p>
       <p class="note" data-in="edit">Cine a citit deja întrebarea poate să țină minte numele tău, chiar dacă alegi acum un nivel mai anonim.</p>
-      <div class="actions" style="margin-top: var(--space-4)"><button class="button" type="submit" data-in="default staff missing unreachable long">Trimite întrebarea</button><button class="button" type="submit" data-in="sending" aria-busy="true">Se trimite…</button><button class="button" type="submit" data-in="edit">Salvează modificările</button>
+      <div class="actions" style="margin-top: var(--space-4)"><button class="button" type="submit" data-in="default staff missing unreachable long similar similar-long">Trimite întrebarea</button><button class="button" type="submit" data-in="sending" aria-busy="true">Se trimite…</button><button class="button" type="submit" data-in="edit">Salvează modificările</button>
       <a class="button-secondary" href="DS-p43-course.html">Renunță</a></div>
     </form>
   </main>

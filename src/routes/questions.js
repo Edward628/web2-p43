@@ -2,9 +2,7 @@ import { Router } from 'express';
 import { parseId } from '../auth/require-member.js';
 import { describeAuthors } from '../authorship.js';
 import { renderMarkdown } from '../markdown.js';
-import { isBody, readAnonymity, readEditedAnonymity, viewerOf } from '../posts.js';
-
-const MAX_TITLE = 150;
+import { cleanTitle, isBody, readAnonymity, readEditedAnonymity, viewerOf } from '../posts.js';
 
 // All routes here run after requireMember (app.js), and every query is limited
 // to req.course.id, so a question is reachable only through its own course.
@@ -16,15 +14,13 @@ function toSummary(row, author) {
   return { id: row.id, title: row.title, folderId: row.folder_id, createdAt: row.created_at, ...author };
 }
 
-// The cleaned fields, or null when one is missing or malformed. Postgres text
-// cannot hold a NUL character.
+// The cleaned fields, or null when one is missing or malformed.
 function readQuestion(body) {
-  const { title, body: source, folderId } = body ?? {};
-  if (typeof title !== 'string' || !isBody(source) || !Number.isInteger(folderId)) return null;
-  const cleanTitle = title.replace(/\s+/g, ' ').trim();
-  if (!cleanTitle || cleanTitle.length > MAX_TITLE || cleanTitle.includes('\0')) return null;
+  const { body: source, folderId } = body ?? {};
+  const title = cleanTitle(body?.title);
+  if (title === null || !isBody(source) || !Number.isInteger(folderId)) return null;
   if (parseId(String(folderId)) === null) return null;
-  return { title: cleanTitle, source, folderId };
+  return { title, source, folderId };
 }
 
 export function questionsRouter(pool) {
