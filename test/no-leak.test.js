@@ -332,6 +332,8 @@ test('the same holds for comments', async () => {
 });
 
 test('staff do see who waits in the queue, and nobody else does', async () => {
+  // The cases above have called the queuer and finished; they wait again here.
+  await pool.query("UPDATE queue_entries SET status = 'waiting', called_at = NULL, finished_at = NULL WHERE id = $1", [queuerEntry]);
   for (const who of MEMBERS) {
     const text = await (await request(app.baseUrl, inCourse('/queue'), { cookie: cookies[who] })).text();
     assert.equal(text.includes(QUEUER.displayName), STAFF.includes(who), who);
