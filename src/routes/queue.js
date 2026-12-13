@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import { parseId } from '../auth/require-member.js';
 import { describeQueuers } from '../authorship.js';
-import { createHub } from '../live.js';
 import { cleanTitle, viewerOf } from '../posts.js';
 import { RULE, orderQueue } from '../queue-rule.js';
 
@@ -34,9 +33,8 @@ const orderOf = (session, rows) => orderQueue(forRule(rows), { priorityFolderId:
 // students and record how long it took; students join with a subject and see
 // only their own place (Q-003). All routes here run after requireMember (app.js),
 // and every query is limited to req.course.id.
-export function queueRouter(pool) {
+export function queueRouter(pool, hub) {
   const router = Router();
-  const hub = createHub();
   // After a change is committed: every open page of the course reads its view again.
   const announce = (req) => hub.publish(req.course.id);
 

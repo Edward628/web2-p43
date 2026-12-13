@@ -19,6 +19,7 @@ import { votesRouter } from './routes/votes.js';
 import { similarRouter } from './routes/similar.js';
 import { mergeRouter } from './routes/merge.js';
 import { queueRouter } from './routes/queue.js';
+import { createHub } from './live.js';
 
 const PgStore = connectPgSimple(session);
 
@@ -27,6 +28,7 @@ export function createApp(config) {
   const store = new PgStore({ pool, tableName: 'session', createTableIfMissing: false });
 
   const app = express();
+  const hub = createHub(); // the live streams of the queue (D-020)
   // Render terminates TLS in one proxy hop: trust its X-Forwarded-Proto / -For.
   app.set('trust proxy', 1);
 
@@ -67,7 +69,7 @@ export function createApp(config) {
   app.use(votesRouter(pool));
   app.use(similarRouter(pool));
   app.use(mergeRouter(pool));
-  app.use(queueRouter(pool));
+  app.use(queueRouter(pool, hub));
 
   // eslint-disable-next-line no-unused-vars -- Express needs four arguments to see an error handler
   app.use((err, req, res, next) => {
@@ -82,5 +84,5 @@ export function createApp(config) {
     await pool.end();
   }
 
-  return { app, close };
+  return { app, close, endStreams: hub.endAll };
 }

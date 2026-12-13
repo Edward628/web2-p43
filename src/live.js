@@ -19,6 +19,7 @@ export function createHub({ heartbeatMs = 25_000 } = {}) {
       if (!streams.has(courseId)) streams.set(courseId, new Set());
       streams.get(courseId).add(res);
       const heartbeat = setInterval(() => res.write(':\n\n'), heartbeatMs);
+      heartbeat.unref(); // never what keeps the process alive
       res.on('close', () => {
         clearInterval(heartbeat);
         streams.get(courseId)?.delete(res);
@@ -27,6 +28,12 @@ export function createHub({ heartbeatMs = 25_000 } = {}) {
     },
     publish(courseId) {
       for (const res of streams.get(courseId) ?? []) res.write(CHANGED);
+    },
+    // On shutdown: an open stream would keep server.close() waiting. The pages
+    // reconnect by themselves, to the next instance.
+    endAll() {
+      for (const set of streams.values()) for (const res of set) res.end();
+      streams.clear();
     },
     listeners: (courseId) => streams.get(courseId)?.size ?? 0,
   };
