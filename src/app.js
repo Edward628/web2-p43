@@ -18,6 +18,7 @@ import { commentsRouter } from './routes/comments.js';
 import { votesRouter } from './routes/votes.js';
 import { similarRouter } from './routes/similar.js';
 import { mergeRouter } from './routes/merge.js';
+import { queueRouter } from './routes/queue.js';
 
 const PgStore = connectPgSimple(session);
 
@@ -66,6 +67,7 @@ export function createApp(config) {
   app.use(votesRouter(pool));
   app.use(similarRouter(pool));
   app.use(mergeRouter(pool));
+  app.use(queueRouter(pool));
 
   // eslint-disable-next-line no-unused-vars -- Express needs four arguments to see an error handler
   app.use((err, req, res, next) => {

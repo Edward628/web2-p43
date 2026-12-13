@@ -27,6 +27,11 @@ const AUTHORS = {
 // Who may see the name at each level. The id and the email: no one, ever.
 const SEES_NAME = { anonymous_to_professor: [], anonymous_to_classmates: STAFF, public: MEMBERS };
 
+// A student waiting in the office-hours queue: only staff see the name (Q-003).
+const QUEUER = { id: 637_548_296, displayName: 'Quirinus Asteptescu', email: 'qasteptescu@ascuns.test' };
+const sessions = {}; // open, closed → id
+let queuerEntry;
+
 let pool;
 let app;
 let course;
@@ -55,8 +60,24 @@ before(async () => {
     author.password = user.password;
     members[author.id] = 'student';
   }
+  const queuer = await createUser(pool, { ...QUEUER, role: 'user' });
+  await pool.query('UPDATE users SET id = $1 WHERE id = $2', [QUEUER.id, queuer.id]);
+  members[QUEUER.id] = 'student';
   course = await createCourse(pool, { name: 'Curs', members, folders: ['Teme'] });
   folderId = (await pool.query('SELECT id FROM folders')).rows[0].id;
+  // A closed session and an open one, where the queuer waits.
+  for (const state of ['closed', 'open']) {
+    const res = await request(app.baseUrl, `/api/courses/${course.id}/sessions`, {
+      method: 'POST', cookie: cookies.professor, body: { mode: 'online', place: 'https://meet.example.test/oh' },
+    });
+    sessions[state] = (await res.json()).session.id;
+    if (state === 'closed') await request(app.baseUrl, `/api/courses/${course.id}/sessions/${sessions.closed}`, { method: 'DELETE', cookie: cookies.professor });
+  }
+  const { cookie: queuerCookie } = await login(app.baseUrl, QUEUER.email, queuer.password);
+  const joined = await request(app.baseUrl, `/api/courses/${course.id}/sessions/${sessions.open}/entries`, {
+    method: 'POST', cookie: queuerCookie, body: { subject: 'Subiect la consultatii', kind: 'long', folderId },
+  });
+  queuerEntry = (await joined.json()).entry.id;
   // The authors post through the app, as in real use.
   for (const [anonymity, author] of Object.entries(AUTHORS)) {
     const { cookie } = await login(app.baseUrl, author.email, author.password);
@@ -98,6 +119,18 @@ const mergeCases = () => [...Object.values(questions), ...BAD_IDS].flatMap((id) 
   const path = inCourse(`/questions/${id}/merge`);
   return [...badBodies(path), ...[...Object.values(questions), AUTHORS.public.id].map((into) => ({ path, body: { into } }))];
 });
+
+const sessionIds = () => [sessions.open, sessions.closed, ...BAD_IDS];
+const sessionCases = (suffix, bodies = [undefined]) => () => sessionIds().flatMap((id) => {
+  const path = inCourse(`/sessions/${id}${suffix}`);
+  return bodies.map((body) => (body === 'bad' ? badBodies(path) : [{ path, body }])).flat();
+});
+const entryCases = (suffix, bodies = [undefined]) => () => [sessions.open, sessions.closed].flatMap((session) => (
+  [queuerEntry, ...BAD_IDS].flatMap((id) => {
+    const path = inCourse(`/sessions/${session}/entries/${id}${suffix}`);
+    return bodies.map((body) => (body === 'bad' ? badBodies(path) : [{ path, body }])).flat();
+  })
+));
 
 const voteCases = () => [...Object.values(questions), ...BAD_IDS].map((id) => ({ path: inCourse(`/questions/${id}/vote`) }));
 
@@ -182,6 +215,18 @@ const CASES = {
   'GET /api/courses/:courseId/questions/:questionId/duplicates': duplicateCases,
   'PUT /api/courses/:courseId/questions/:questionId/merge': mergeCases,
   'DELETE /api/courses/:courseId/questions/:questionId/merge': separateCases,
+  'GET /api/courses/:courseId/queue': () => [{ path: inCourse('/queue') }],
+  'POST /api/courses/:courseId/sessions': () => [
+    ...badBodies(inCourse('/sessions')), { path: inCourse('/sessions'), body: { mode: 'in_person', place: 'Sala' } },
+  ],
+  'DELETE /api/courses/:courseId/sessions/:sessionId': () => [sessions.closed, ...BAD_IDS].map((id) => ({ path: inCourse(`/sessions/${id}`) })),
+  'PUT /api/courses/:courseId/sessions/:sessionId/priority': sessionCases('/priority', ['bad', { folderId: null }, { get folderId() { return folderId; } }]),
+  'POST /api/courses/:courseId/sessions/:sessionId/entries': sessionCases('/entries', ['bad', { subject: 'S', kind: 'short', get folderId() { return folderId; } }]),
+  'DELETE /api/courses/:courseId/sessions/:sessionId/entries/mine': sessionCases('/entries/mine'),
+  'PUT /api/courses/:courseId/sessions/:sessionId/entries/:entryId/kind': entryCases('/kind', ['bad', { kind: 'short' }]),
+  'POST /api/courses/:courseId/sessions/:sessionId/next': sessionCases('/next'),
+  'PUT /api/courses/:courseId/sessions/:sessionId/entries/:entryId/done': entryCases('/done'),
+  'PUT /api/courses/:courseId/sessions/:sessionId/entries/:entryId/no-show': entryCases('/no-show'),
   'GET /api/courses/:courseId/vote-counts': () => [{ path: inCourse('/vote-counts') }],
   'PUT /api/courses/:courseId/questions/:questionId/vote': voteCases,
   'DELETE /api/courses/:courseId/questions/:questionId/vote': voteCases,
@@ -216,6 +261,8 @@ function assertNoLeak(text, who, where) {
     assert.ok(!found(text, author.email.split('@')[0]), `${where}: the email of the ${level} author`);
     if (!SEES_NAME[level].includes(who)) assert.ok(!nameIn(text, author), `${where}: the name of the ${level} author`);
   }
+  assert.ok(!found(text, QUEUER.id) && !found(text, QUEUER.email.split('@')[0]), `${where}: the id or email of the queuer`);
+  if (!STAFF.includes(who)) assert.ok(!nameIn(text, QUEUER), `${where}: the name of the queuer`);
 }
 
 for (const route of Object.keys(CASES)) {
@@ -281,6 +328,15 @@ test('the same holds for comments', async () => {
       assert.deepEqual(comment.author, visible ? { displayName: author.displayName } : null, `${level} as ${who}`);
       assert.equal(comment.anonymity, visible ? level : null, `${level} as ${who}`);
     }
+  }
+});
+
+test('staff do see who waits in the queue, and nobody else does', async () => {
+  // The cases above have called the queuer and finished; they wait again here.
+  await pool.query("UPDATE queue_entries SET status = 'waiting', called_at = NULL, finished_at = NULL WHERE id = $1", [queuerEntry]);
+  for (const who of MEMBERS) {
+    const text = await (await request(app.baseUrl, inCourse('/queue'), { cookie: cookies[who] })).text();
+    assert.equal(text.includes(QUEUER.displayName), STAFF.includes(who), who);
   }
 });
 

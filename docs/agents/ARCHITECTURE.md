@@ -28,10 +28,11 @@ GitHub Actions schedule ──────────────────�
 | App factory | src/app.js | helmet, static files, JSON body, sessions, routes, error handler | everything below |
 | Database pool | src/db.js | One `pg` pool per app, 5 s connection timeout | Postgres |
 | Auth | src/auth/ | argon2id hashing, login rate limit, loading the user, and the one membership check for every path under `/api/courses/:courseId` (`require-member.js`) | Postgres |
-| Routes | src/routes/ | `/health`, `/api/auth/*`, `/api/register`, `/api/me`, `/api/courses`, `/api/courses/:courseId`, questions, similar and merged questions, answers, comments and votes under it | src/auth/, Postgres |
+| Routes | src/routes/ | `/health`, `/api/auth/*`, `/api/register`, `/api/me`, `/api/courses`, `/api/courses/:courseId`, questions, similar and merged questions, answers, comments, votes and the office-hours queue under it | src/auth/, Postgres |
 | Authorship | src/authorship.js | The one place that decides who sees the author of a post; reads only the names that may be shown (D-010, D-013) | Postgres |
 | Posts | src/posts.js | What the routes for questions, answers and comments share: the title and body limits and the anonymity level a role may choose, for a new post and for an edit (D-013) | src/authorship.js |
 | Merged questions | src/merged.js | Answer and vote counts over a question and its duplicates (D-019) | Postgres |
+| Queue rule | src/queue-rule.js | The order of the office-hours queue, a pure function, and its provisional values (D-021, Q-003) | nothing |
 | Similarity | src/similar.js | Finds similar questions by title, with `pg_trgm` and `unaccent`; holds the threshold (D-018) | Postgres |
 | Markdown | src/markdown.js | Markdown → a tree of allowed elements, never HTML; nesting limited to 20 levels (D-015) | – |
 | Pages | public/ | Login (`/login.html`), join (`/join.html#<token>`), home (`/`), course (`/course.html?course=`), ask (`/ask.html?course=`) and question (`/question.html?course=&question=`); one module script per page, with the shared parts in `page.js` (loading, log out), `compose.js` (forms), `api.js`, `posts.js`, `answers.js` (the answers with their comments), `inline-form.js` (the forms inside an answer), `format.js` and `markdown.js`; `textContent` only, no inline code (CSP) | C-001 over fetch |
@@ -75,6 +76,11 @@ erDiagram
     questions |o--o{ questions : "merged_into (D-019)"
     questions ||--o{ question_votes : "has votes"
     users ||--o{ question_votes : "votes"
+    courses ||--o{ oh_sessions : "has office hours"
+    folders |o--o{ oh_sessions : "priority folder (same course)"
+    oh_sessions ||--o{ queue_entries : "has entries (same course)"
+    users ||--o{ queue_entries : "waits"
+    folders ||--o{ queue_entries : "subject folder (same course)"
     users |o..o{ session : "userId inside sess (no FK)"
     users |o..o{ login_attempts : "same email (no FK)"
 
@@ -139,6 +145,28 @@ erDiagram
         integer user_id PK, FK "never shown"
         timestamptz created_at
     }
+    oh_sessions {
+        integer id PK
+        integer course_id FK "one open per course"
+        text mode "in_person, online"
+        text place "room or https link; link only to the student called"
+        integer priority_folder_id FK "with course_id; null = none"
+        integer opened_by FK
+        timestamptz opened_at
+        timestamptz closed_at "null = open"
+    }
+    queue_entries {
+        integer id PK
+        integer session_id FK "with course_id"
+        integer user_id FK "name only to staff (src/authorship.js)"
+        integer folder_id FK "with course_id"
+        text subject "1 to 150"
+        text kind "short, long"
+        text status "waiting, called, done, left, no_show; one waiting or called per student and session"
+        timestamptz joined_at "clock_timestamp()"
+        timestamptz called_at
+        timestamptz finished_at "done: duration = finished_at - called_at"
+    }
     course_invites {
         integer id PK
         integer course_id FK
@@ -174,6 +202,7 @@ node-pg-migrate also keeps its own `pgmigrations` table.
 | Answers | Postgres `answers` | src/routes/answers.js | keeps the author's role from when it was written, so a change of role does not point at the author of an old anonymous answer; CHECK: staff answers are public |
 | Comments | Postgres `comments` | src/routes/comments.js | plain text; level CHECK |
 | Votes | Postgres `question_votes` | src/routes/votes.js | one row per member and question (primary key); the API gives only counts and the viewer's own vote |
+| Office hours | Postgres `oh_sessions`, `queue_entries` | src/routes/queue.js | entries are never deleted: all of them count for the order (D-021); changes run with the session row locked (`FOR UPDATE`), so joins, leaves and calls take turns |
 | Invites | Postgres `course_invites` | src/routes/register.js, scripts/course-admin.js | only the SHA-256 of the token; a place is taken in the same transaction that creates the account; staff invites single-use (CHECK) |
 | Sessions | Postgres `session` | express-session + connect-pg-simple | 7 days, rolling; expired rows pruned by the store |
 | Failed logins | Postgres `login_attempts` | src/auth/rate-limit.js | rows older than 60 s deleted on each login |
