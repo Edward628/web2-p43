@@ -217,6 +217,6 @@
 - **Rule:** Staff (assistants too) merge a duplicate into an earlier question of the same course. Only a link is stored on the duplicate; nothing is moved or copied, and staff can separate it again. A link never points to a duplicate: when a question that has duplicates is merged, its duplicates follow it to the earlier question, and each can be separated later. A duplicate takes no new answers or votes and links to the earlier question; its answers still take comments, and a voter can take back a vote. The question list shows only the earlier question, with the answers and votes of its duplicates counted too, each voter once.
 - **Why:** The project sheet wants the answers and each question's anonymity level kept. With a link they are kept by construction, and a wrong merge can be undone.
 - **Rejected:** moving the answers to the earlier question (hard to undo, and it loses which question they answered); chains of duplicates.
-- **Evidence:** README.md (Twist); CONTEXT.md (Merge, Duplicate, Staff); no code yet
+- **Evidence:** README.md (Twist); CONTEXT.md (Merge, Duplicate, Staff); migrations/1797080487423_merged-questions.js, src/routes/merge.js, src/merged.js, public/js/merge.js, test/merge.test.js
 - **Source:** user, similar questions plan · confidence high
 - **Confirmed:** 2026-12-12
