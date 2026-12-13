@@ -10,7 +10,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  migrate, createPool, resetDb, createUser, createCourse, randomPassword, startApp, request, login,
+  migrate, createPool, resetDb, createUser, createCourse, randomPassword, startApp, request, login, openStream,
 } from './helpers.js';
 
 const STAFF = ['assistant', 'professor'];
@@ -216,6 +216,7 @@ const CASES = {
   'PUT /api/courses/:courseId/questions/:questionId/merge': mergeCases,
   'DELETE /api/courses/:courseId/questions/:questionId/merge': separateCases,
   'GET /api/courses/:courseId/queue': () => [{ path: inCourse('/queue') }],
+  'GET /api/courses/:courseId/queue/events': () => [{ path: inCourse('/queue/events'), stream: true }],
   'POST /api/courses/:courseId/sessions': () => [
     ...badBodies(inCourse('/sessions')), { path: inCourse('/sessions'), body: { mode: 'in_person', place: 'Sala' } },
   ],
@@ -240,6 +241,17 @@ async function call(route, who, { path, body, rawBody, freshLogin, invite }) {
   const sent = invite ? { ...body, token: await newInvite() } : body;
   const ip = `198.51.100.${VIEWERS.indexOf(who) + 1}`;
   return request(app.baseUrl, path, { method: route.split(' ')[0], cookie, body: sent, rawBody, ip });
+}
+
+// A stream does not end: what it sends while staff change the queue (closing
+// the closed session again is a change that alters nothing).
+async function streamWhileChanging(who, { path }) {
+  const ip = `198.51.100.${VIEWERS.indexOf(who) + 1}`;
+  const stream = await openStream(app.baseUrl, path, { cookie: cookies[who], ip });
+  await request(app.baseUrl, inCourse(`/sessions/${sessions.closed}`), { method: 'DELETE', cookie: cookies.professor });
+  const body = await stream.text(150);
+  stream.close();
+  return { status: stream.res.status, headers: stream.res.headers, text: async () => body };
 }
 
 async function newInvite() {
@@ -269,7 +281,7 @@ for (const route of Object.keys(CASES)) {
   for (const who of VIEWERS) {
     test(`no leak: ${route} as ${who}`, async () => {
       for (const req of CASES[route](who)) {
-        const res = await call(route, who, req);
+        const res = req.stream ? await streamWhileChanging(who, req) : await call(route, who, req);
         const text = `${res.status} ${JSON.stringify([...res.headers])}\n${await res.text()}`;
         assert.notEqual(res.status, 500, `${route} ${req.path}`);
         assertNoLeak(text, who, `${route} ${req.path} as ${who}`);

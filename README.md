@@ -111,6 +111,7 @@ dacă o rută nouă nu are un caz în test sau lipsește din lista aceasta.
 - `PUT /api/courses/:courseId/questions/:questionId/vote`
 - `DELETE /api/courses/:courseId/questions/:questionId/vote`
 - `GET /api/courses/:courseId/queue`
+- `GET /api/courses/:courseId/queue/events`
 - `POST /api/courses/:courseId/sessions`
 - `DELETE /api/courses/:courseId/sessions/:sessionId`
 - `PUT /api/courses/:courseId/sessions/:sessionId/priority`
