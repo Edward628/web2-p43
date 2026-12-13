@@ -28,9 +28,10 @@ GitHub Actions schedule ──────────────────�
 | App factory | src/app.js | helmet, static files, JSON body, sessions, routes, error handler | everything below |
 | Database pool | src/db.js | One `pg` pool per app, 5 s connection timeout | Postgres |
 | Auth | src/auth/ | argon2id hashing, login rate limit, loading the user, and the one membership check for every path under `/api/courses/:courseId` (`require-member.js`) | Postgres |
-| Routes | src/routes/ | `/health`, `/api/auth/*`, `/api/register`, `/api/me`, `/api/courses`, `/api/courses/:courseId`, questions, similar questions, answers, comments and votes under it | src/auth/, Postgres |
+| Routes | src/routes/ | `/health`, `/api/auth/*`, `/api/register`, `/api/me`, `/api/courses`, `/api/courses/:courseId`, questions, similar and merged questions, answers, comments and votes under it | src/auth/, Postgres |
 | Authorship | src/authorship.js | The one place that decides who sees the author of a post; reads only the names that may be shown (D-010, D-013) | Postgres |
 | Posts | src/posts.js | What the routes for questions, answers and comments share: the title and body limits and the anonymity level a role may choose, for a new post and for an edit (D-013) | src/authorship.js |
+| Merged questions | src/merged.js | Answer and vote counts over a question and its duplicates (D-019) | Postgres |
 | Similarity | src/similar.js | Finds similar questions by title, with `pg_trgm` and `unaccent`; holds the threshold (D-018) | Postgres |
 | Markdown | src/markdown.js | Markdown → a tree of allowed elements, never HTML; nesting limited to 20 levels (D-015) | – |
 | Pages | public/ | Login (`/login.html`), join (`/join.html#<token>`), home (`/`), course (`/course.html?course=`), ask (`/ask.html?course=`) and question (`/question.html?course=&question=`); one module script per page, with the shared parts in `page.js` (loading, log out), `compose.js` (forms), `api.js`, `posts.js`, `answers.js` (the answers with their comments), `inline-form.js` (the forms inside an answer), `format.js` and `markdown.js`; `textContent` only, no inline code (CSP) | C-001 over fetch |
@@ -71,6 +72,7 @@ erDiagram
     users ||--o{ answers : "writes"
     answers ||--o{ comments : "has comments"
     users ||--o{ comments : "writes"
+    questions |o--o{ questions : "merged_into (D-019)"
     questions ||--o{ question_votes : "has votes"
     users ||--o{ question_votes : "votes"
     users |o..o{ session : "userId inside sess (no FK)"
@@ -112,6 +114,7 @@ erDiagram
         text title "1 to 150"
         text body "markdown, 1 to 10000"
         timestamptz created_at
+        integer merged_into FK "earlier question, same course; null = not a duplicate"
     }
     answers {
         integer id PK

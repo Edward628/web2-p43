@@ -92,6 +92,13 @@ const validationCases = () => Object.entries(questions).flatMap(([level, id]) =>
   [answers[level], ...BAD_IDS].map((answer) => ({ path: inCourse(`/questions/${id}/answers/${answer}/validation`) }))
 ));
 
+const duplicateCases = () => [...Object.values(questions), ...BAD_IDS].map((id) => ({ path: inCourse(`/questions/${id}/duplicates`) }));
+const separateCases = () => [...Object.values(questions), ...BAD_IDS].map((id) => ({ path: inCourse(`/questions/${id}/merge`) }));
+const mergeCases = () => [...Object.values(questions), ...BAD_IDS].flatMap((id) => {
+  const path = inCourse(`/questions/${id}/merge`);
+  return [...badBodies(path), ...[...Object.values(questions), AUTHORS.public.id].map((into) => ({ path, body: { into } }))];
+});
+
 const voteCases = () => [...Object.values(questions), ...BAD_IDS].map((id) => ({ path: inCourse(`/questions/${id}/vote`) }));
 
 // Edits of other people's posts, good and malformed, at each level.
@@ -172,6 +179,9 @@ const CASES = {
     editCases('/questions/:question/answers/:answer/comments/:comment', () => ({ body: 'B' })),
   'GET /api/courses/:courseId/questions/:questionId/source': sourceCases(() => ''),
   'GET /api/courses/:courseId/questions/:questionId/answers/:answerId/source': sourceCases((id) => `/answers/${id}`),
+  'GET /api/courses/:courseId/questions/:questionId/duplicates': duplicateCases,
+  'PUT /api/courses/:courseId/questions/:questionId/merge': mergeCases,
+  'DELETE /api/courses/:courseId/questions/:questionId/merge': separateCases,
   'GET /api/courses/:courseId/vote-counts': () => [{ path: inCourse('/vote-counts') }],
   'PUT /api/courses/:courseId/questions/:questionId/vote': voteCases,
   'DELETE /api/courses/:courseId/questions/:questionId/vote': voteCases,
@@ -272,6 +282,26 @@ test('the same holds for comments', async () => {
       assert.equal(comment.anonymity, visible ? level : null, `${level} as ${who}`);
     }
   }
+});
+
+// All of it again with the questions merged. Last, because it changes them.
+test('no route leaks when the questions are merged', async () => {
+  const [first, ...later] = Object.values(questions);
+  await pool.query('UPDATE questions SET merged_into = NULL');
+  await pool.query('UPDATE questions SET merged_into = $1 WHERE id = ANY($2)', [first, later]);
+  for (const who of VIEWERS) {
+    for (const route of Object.keys(CASES).filter((r) => r.includes('/questions') || r.includes('-counts'))) {
+      if (route.endsWith('/merge')) continue; // would change what is merged
+      for (const req of CASES[route](who)) {
+        const res = await call(route, who, req);
+        const text = `${res.status} ${JSON.stringify([...res.headers])}\n${await res.text()}`;
+        assert.notEqual(res.status, 500, `${route} ${req.path}`);
+        assertNoLeak(text, who, `merged: ${route} ${req.path} as ${who}`);
+      }
+    }
+  }
+  const res = await request(app.baseUrl, inCourse(`/questions/${first}/duplicates`), { cookie: cookies.professor });
+  assert.equal((await res.json()).duplicates.length, later.length);
 });
 
 // [method, path] of every route registered in the app.

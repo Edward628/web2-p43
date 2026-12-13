@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { parseId } from '../auth/require-member.js';
 import { describeAuthors } from '../authorship.js';
 import { renderMarkdown } from '../markdown.js';
+import { countAnswers } from '../merged.js';
 import { isBody, readAnonymity, readEditedAnonymity, viewerOf } from '../posts.js';
 
 // All routes here run after requireMember (app.js), and every query is limited
@@ -10,6 +11,24 @@ import { isBody, readAnonymity, readEditedAnonymity, viewerOf } from '../posts.j
 const ANSWERS = '/api/courses/:courseId/questions/:questionId/answers';
 const notFound = (res) => res.status(404).json({ error: 'not_found' });
 
+// The answers of a question, oldest first.
+export async function listAnswers(pool, viewer, questionId) {
+  const { rows } = await pool.query(
+    `SELECT id, author_id, author_role, anonymity, body, created_at, validated_at
+     FROM answers WHERE question_id = $1 ORDER BY created_at, id`,
+    [questionId],
+  );
+  const authors = await describeAuthors(pool, viewer, rows);
+  return rows.map((row, i) => ({
+    id: row.id,
+    createdAt: row.created_at,
+    authorRole: row.author_role,
+    validated: row.validated_at !== null,
+    ...authors[i],
+    body: renderMarkdown(row.body),
+  }));
+}
+
 export function answersRouter(pool) {
   const router = Router();
 
@@ -17,41 +36,18 @@ export function answersRouter(pool) {
   // Questions without answers are left out.
   router.get('/api/courses/:courseId/answer-counts', async (req, res, next) => {
     try {
-      const { rows } = await pool.query(
-        `SELECT q.id AS "questionId", count(*)::int AS count, bool_or(a.validated_at IS NOT NULL) AS validated
-         FROM answers a JOIN questions q ON q.id = a.question_id
-         WHERE q.course_id = $1
-         GROUP BY q.id ORDER BY q.id`,
-        [req.course.id],
-      );
-      res.json({ answerCounts: rows });
+      res.json({ answerCounts: await countAnswers(pool, req.course.id) });
     } catch (err) {
       next(err);
     }
   });
 
-  // Oldest first.
   router.get(ANSWERS, async (req, res, next) => {
     const questionId = parseId(req.params.questionId);
     try {
       const question = await pool.query('SELECT 1 FROM questions WHERE course_id = $1 AND id = $2', [req.course.id, questionId]);
       if (!question.rows.length) return notFound(res);
-      const { rows } = await pool.query(
-        `SELECT id, author_id, author_role, anonymity, body, created_at, validated_at
-         FROM answers WHERE question_id = $1 ORDER BY created_at, id`,
-        [questionId],
-      );
-      const authors = await describeAuthors(pool, viewerOf(req), rows);
-      res.json({
-        answers: rows.map((row, i) => ({
-          id: row.id,
-          createdAt: row.created_at,
-          authorRole: row.author_role,
-          validated: row.validated_at !== null,
-          ...authors[i],
-          body: renderMarkdown(row.body),
-        })),
-      });
+      res.json({ answers: await listAnswers(pool, viewerOf(req), questionId) });
     } catch (err) {
       next(err);
     }
@@ -63,14 +59,17 @@ export function answersRouter(pool) {
     const { anonymity, error } = readAnonymity(req.member.role, level);
     if (error) return res.status(400).json({ error });
     try {
-      // Inserts nothing when the question is not one of this course's.
-      const { rows } = await pool.query(
-        `INSERT INTO answers (question_id, author_id, author_role, anonymity, body)
-         SELECT id, $3, $4, $5, $6 FROM questions WHERE course_id = $1 AND id = $2
-         RETURNING id`,
-        [req.course.id, parseId(req.params.questionId), req.user.id, req.member.role, anonymity, body],
+      const { rows: [question] } = await pool.query(
+        'SELECT id, merged_into FROM questions WHERE course_id = $1 AND id = $2',
+        [req.course.id, parseId(req.params.questionId)],
       );
-      if (!rows.length) return notFound(res);
+      if (!question) return notFound(res);
+      // The answers to a duplicate go to the earlier question (D-019).
+      if (question.merged_into !== null) return res.status(409).json({ error: 'merged' });
+      const { rows } = await pool.query(
+        'INSERT INTO answers (question_id, author_id, author_role, anonymity, body) VALUES ($1, $2, $3, $4, $5) RETURNING id',
+        [question.id, req.user.id, req.member.role, anonymity, body],
+      );
       res.status(201).json({ answer: { id: rows[0].id } });
     } catch (err) {
       next(err);

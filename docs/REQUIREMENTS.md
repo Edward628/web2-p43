@@ -24,7 +24,7 @@ Actualizat: 2026-12-12.
 | M-01 | Cursuri cu membri (student, asistent, profesor), foldere / etichete, anunțuri | todo | Parțial: cursuri, membri, foldere: `src/routes/courses.js:8`, `src/auth/require-member.js:16`; înscriere prin link: `src/routes/register.js:65`; pagina cursului, cu filtru pe folder: `public/js/course.js`. Lipsesc anunțurile | `test/courses.test.js:27`, `:67`, `:80`; `test/register.test.js:44` | `GET /api/courses` pe live, cu contul de student: cursul de test și rolul, 2026-12-12; `/join.html` 200. Pagina cursului e pe live, dar nu apare separat în verificarea din 2026-12-12 |
 | M-02 | Întrebări: markdown + cod, atașamente, 3 niveluri de anonimat, urmărire | todo | Parțial: întrebări cu markdown și cele 3 niveluri: `src/routes/questions.js`, `src/markdown.js`; paginile: `public/ask.html`, `public/question.html`. Lipsesc atașamentele, urmărirea | `test/questions.test.js`, `test/markdown.test.js`, `test/page-scripts.test.js`, `test/pages.test.js` | o întrebare în cursul de test: verificarea din 2026-12-12 |
 | M-03 | Răspunsuri student și staff separate vizual, „răspuns validat”, comentarii, voturi „și eu vreau să știu” | todo | Răspunsuri separate (staff / studenți), validate de profesor: `src/routes/answers.js`; comentarii: `src/routes/comments.js`; voturi: `src/routes/votes.js`; paginile: `public/js/question.js`, `public/js/answers.js` | `test/answers.test.js`, `test/comments.test.js`, `test/votes.test.js` | un răspuns, validarea lui, un comentariu și un vot în cursul de test: verificarea din 2026-12-12 |
-| M-04 | Întrebări similare la scriere + fuziune de duplicate, cu păstrarea răspunsurilor | todo | Parțial, întrebările similare: `src/similar.js`, `src/routes/similar.js`, `public/js/ask.js` (D-018). Lipsește fuziunea | `test/similar.test.js` | în așteptarea deploy-ului |
+| M-04 | Întrebări similare la scriere + fuziune de duplicate, cu păstrarea răspunsurilor | todo | Pe branch, nepublicat. Similare: `src/similar.js`, `src/routes/similar.js`, `public/js/ask.js` (D-018). Fuziune: `src/routes/merge.js`, `src/merged.js`, `public/js/merge.js` (D-019) | `test/similar.test.js`, `test/merge.test.js` | în așteptarea deploy-ului |
 | M-05 | Căutare full-text cu filtre; pagina „întrebări fără răspuns” cu SLA și indicator | todo | – | – | – |
 | M-06 | Coada de office hours: sesiune fizică / online, înscriere cu subiect, poziție și timp estimat, chemare cu notificare, coada live, durata | todo | – | – | – |
 | M-07 | Digest zilnic / săptămânal configurabil + notificări la răspuns | todo | – | – | – |
@@ -47,7 +47,7 @@ Actualizat: 2026-12-12.
 | W-03 | Timp estimat învățat din duratele reale | todo | – | – | – |
 | W-04 | O postare anonimă editată, citată, exportată sau trimisă în digest nu dezvăluie autorul | todo | Parțial, modificarea: `src/routes/questions.js`, `answers.js`, `comments.js`. Lipsesc citarea, exportul, digestul | `test/edit.test.js`, `test/no-leak.test.js` | în așteptarea deploy-ului |
 | W-05 | Staff-ul vede autorul doar la nivelul permis | todo | Pentru întrebări, răspunsuri și comentarii: `src/authorship.js` (D-013) | `test/authorship.test.js`, `test/no-leak.test.js` | profesorul și asistentul nu au primit numele sau emailul autorului anonim: verificarea din 2026-12-12 |
-| W-06 | Fuziunea păstrează anonimatul fiecărei întrebări | todo | – | – | – |
+| W-06 | Fuziunea păstrează anonimatul fiecărei întrebări | todo | Pe branch, nepublicat: `src/routes/merge.js`, `src/authorship.js` (D-019) | `test/merge.test.js`, `test/no-leak.test.js` | în așteptarea deploy-ului |
 
 ## Definition of Done
 | ID | Cerință | Status | Dovadă |
@@ -68,7 +68,7 @@ Actualizat: 2026-12-12.
 | COM-05 | Docker Compose | done | `docker-compose.yml` (baza de date locală) | rulează sub toate testele locale | – |
 | COM-06 | ≥ 2 roluri | done | `src/auth/require-role.js` | `test/roles.test.js` | `scripts/smoke.sh`, login cu 4 roluri, 2026-12-12 |
 | COM-07 | Validarea datelor de intrare | todo | Pentru rutele de acum: `src/routes/auth.js:34`, `src/routes/register.js:14`, `src/posts.js` | `test/auth.test.js:55`; `test/register.test.js:138` | – |
-| COM-08 | ≥ 10 teste, ≥ 4 pe twist | todo | 363 de teste; pe twist, partea A: `test/authorship.test.js`, `test/no-leak.test.js` | `npm test` | – |
+| COM-08 | ≥ 10 teste, ≥ 4 pe twist | todo | 397 de teste; pe twist, partea A: `test/authorship.test.js`, `test/no-leak.test.js` | `npm test` | – |
 | COM-09 | CI pe Postgres real | done | `.github/workflows/ci.yml` | – | [rularea de pe `main`, 2026-12-12](https://github.com/Edward628/web2-p43/actions/runs/48941270110) |
 | COM-10 | Live, cu HTTPS | done | `docs/DEPLOY.md` | `test/health.test.js` | https://web2-p43.onrender.com/health: 200 |
 | COM-11 | ≥ 25 de commit-uri pe ≥ 8 zile | todo | 44 de commit-uri (fără merge-uri) pe 3 zile | – | `git log` pe `main`, 2026-12-12 |

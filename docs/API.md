@@ -110,10 +110,12 @@ other field is ignored; the author is the signed-in member.
 
 ### POST /api/courses/:courseId/questions/similar
 Questions of the course like the one being written (D-018). Body: `{"title": string}`,
-with the same rules as for a question. The title is not stored.
+with the same rules as for a question. The title is not stored. Optional `"before": id`:
+only questions earlier than that one, for merging. For a similar duplicate the earlier
+question is given (D-019).
 - `200 {"questions":[{"id","title","answerCount","validated"}]}`: at most 3, the most
   similar first. Nothing about the authors.
-- `400 {"error":"bad_request"}`: no valid title.
+- `400 {"error":"bad_request"}`: no valid title, or `before` is not an id.
 
 ### GET /api/courses/:courseId/questions/:questionId
 - `200 {"question":{...as in the list, "body":[node]}}`
@@ -132,6 +134,7 @@ other field is ignored.
 - `201 {"answer":{"id"}}`
 - `400 {"error":"bad_request"}`, `400 {"error":"staff_not_anonymous"}`: as for a question.
 - `404 {"error":"not_found"}`: no such question in this course.
+- `409 {"error":"merged"}`: the question is a duplicate; answer the earlier one (D-019).
 
 ### PUT and DELETE /api/courses/:courseId/questions/:questionId/answers/:answerId/validation
 PUT marks the answer as validated, DELETE takes it back. Several answers can be validated.
@@ -140,7 +143,8 @@ PUT marks the answer as validated, DELETE takes it back. Several answers can be 
 - `404 {"error":"not_found"}`: no such answer to this question.
 
 ### GET /api/courses/:courseId/answer-counts
-For the question list: the questions of the course that have answers.
+For the question list: the questions of the course that have answers. The answers of a
+duplicate count for the earlier question (D-019).
 - `200 {"answerCounts":[{"questionId","count","validated"}]}`; `validated`: at least one
   answer is validated.
 
@@ -161,11 +165,31 @@ most 1,000 characters. Any other field is ignored.
 PUT adds my "Și eu vreau să știu" vote, DELETE takes it back; one vote per member.
 - `200 {"vote":{"count":number,"mine":boolean}}`, also when nothing changes.
 - `403 {"error":"own_question"}`: nobody votes on their own question.
+- `409 {"error":"merged"}`: PUT on a duplicate; the vote goes to the earlier question.
+- DELETE on an earlier question takes back my votes on its duplicates too.
 - `404 {"error":"not_found"}`: no such question in this course.
 
 ### GET /api/courses/:courseId/vote-counts
-The questions of the course that have votes. No answer says who voted.
+The questions of the course that have votes. No answer says who voted. An earlier question
+counts the votes of its duplicates too, each voter once and without its own author; a
+duplicate has only its own votes (D-019).
 - `200 {"voteCounts":[{"questionId","count","mine"}]}`; `mine`: I voted.
+
+### GET /api/courses/:courseId/questions/:questionId/duplicates
+The questions merged into this one, oldest first, or the one it was merged into (D-019).
+- `200 {"mergedInto":{"id","title"}|null,"duplicates":[{...as one question, "answers":[...],"comments":[...]}]}`.
+  Every question, answer and comment has its own author fields, as on its own page.
+- `404 {"error":"not_found"}`: no such question in this course.
+
+### PUT and DELETE /api/courses/:courseId/questions/:questionId/merge
+Staff only. PUT merges the question into an earlier one, body `{"into": id}`; the questions
+already merged into it follow. DELETE separates this question only. Nothing else changes.
+- `204`, also when nothing changes.
+- `400 {"error":"bad_request"}`: `into` is not an earlier question of this course.
+- `403 {"error":"forbidden"}`: a student.
+- `404 {"error":"not_found"}`: no such question in this course.
+- `409 {"error":"merged"}`: `into` is a duplicate itself, or this question is already
+  merged into another one.
 
 ### Editing one's own post
 - PUT /api/courses/:courseId/questions/:questionId, body `{"title","body","folderId","anonymity"?}`

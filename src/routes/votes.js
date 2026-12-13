@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { parseId } from '../auth/require-member.js';
+import { countVotes } from '../merged.js';
 
 const VOTE = '/api/courses/:courseId/questions/:questionId/vote';
 
@@ -12,41 +13,45 @@ export function votesRouter(pool) {
   // Questions without votes are left out.
   router.get('/api/courses/:courseId/vote-counts', async (req, res, next) => {
     try {
-      const { rows } = await pool.query(
-        `SELECT q.id AS "questionId", count(*)::int AS count, bool_or(v.user_id = $2) AS mine
-         FROM question_votes v JOIN questions q ON q.id = v.question_id
-         WHERE q.course_id = $1
-         GROUP BY q.id ORDER BY q.id`,
-        [req.course.id, req.user.id],
-      );
-      res.json({ voteCounts: rows });
+      res.json({ voteCounts: await countVotes(pool, req.course.id, req.user.id) });
     } catch (err) {
       next(err);
     }
   });
 
-  // change: the query that adds or removes the viewer's vote; doing it twice
-  // changes nothing more.
-  const vote = (change, mine) => async (req, res, next) => {
+  router.put(VOTE, (req, res, next) => changeVote(req, res, next, async ({ id, merged_into: earlier }) => {
+    // The votes for a duplicate go to the earlier question (D-019).
+    if (earlier !== null) return 'merged';
+    await pool.query('INSERT INTO question_votes (question_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [id, req.user.id]);
+  }));
+
+  // Takes back my votes on its duplicates too: they are shown as one.
+  router.delete(VOTE, (req, res, next) => changeVote(req, res, next, async ({ id }) => {
+    await pool.query(
+      'DELETE FROM question_votes WHERE user_id = $2 AND question_id IN (SELECT id FROM questions WHERE id = $1 OR merged_into = $1)',
+      [id, req.user.id],
+    );
+  }));
+
+  // change(question) may give an error code, for a 409. Doing it twice changes
+  // nothing more.
+  async function changeVote(req, res, next, change) {
     const questionId = parseId(req.params.questionId);
     try {
-      const { rows } = await pool.query(
-        'SELECT author_id = $3 AS own FROM questions WHERE course_id = $1 AND id = $2',
+      const { rows: [question] } = await pool.query(
+        'SELECT id, merged_into, author_id = $3 AS own FROM questions WHERE course_id = $1 AND id = $2',
         [req.course.id, questionId, req.user.id],
       );
-      if (!rows.length) return res.status(404).json({ error: 'not_found' });
-      if (rows[0].own) return res.status(403).json({ error: 'own_question' });
-      await pool.query(change, [questionId, req.user.id]);
-      const { rows: [{ count }] } = await pool.query(
-        'SELECT count(*)::int AS count FROM question_votes WHERE question_id = $1', [questionId],
-      );
-      res.json({ vote: { count, mine } });
+      if (!question) return res.status(404).json({ error: 'not_found' });
+      if (question.own) return res.status(403).json({ error: 'own_question' });
+      const error = await change(question);
+      if (error) return res.status(409).json({ error });
+      const counts = (await countVotes(pool, req.course.id, req.user.id)).find((c) => c.questionId === questionId);
+      res.json({ vote: { count: counts?.count ?? 0, mine: counts?.mine ?? false } });
     } catch (err) {
       next(err);
     }
-  };
-  router.put(VOTE, vote('INSERT INTO question_votes (question_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', true));
-  router.delete(VOTE, vote('DELETE FROM question_votes WHERE question_id = $1 AND user_id = $2', false));
+  }
 
   return router;
 }

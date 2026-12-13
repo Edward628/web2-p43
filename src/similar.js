@@ -6,14 +6,17 @@ export const SIMILARITY_THRESHOLD = 0.3;
 const MAX_SIMILAR = 3;
 
 // The most similar questions of the course, the best one first: { id, title }.
-export async function findSimilar(pool, courseId, title) {
+// When a duplicate is similar, its earlier question is given instead (D-019).
+// before: only questions earlier than this one; null for all.
+export async function findSimilar(pool, courseId, title, before = null) {
   const { rows } = await pool.query(
-    `SELECT id, title FROM (
-       SELECT id, title, similarity(lower(unaccent(title)), lower(unaccent($2))) AS score
+    `SELECT shown.id, shown.title FROM (
+       SELECT coalesce(merged_into, id) AS id, similarity(lower(unaccent(title)), lower(unaccent($2))) AS score
        FROM questions WHERE course_id = $1
-     ) scored
-     WHERE score >= $3::real ORDER BY score DESC, id LIMIT $4`,
-    [courseId, title, SIMILARITY_THRESHOLD, MAX_SIMILAR],
+     ) scored JOIN questions shown ON shown.id = scored.id
+     WHERE score >= $3::real AND ($5::integer IS NULL OR shown.id < $5)
+     GROUP BY shown.id ORDER BY max(score) DESC, shown.id LIMIT $4`,
+    [courseId, title, SIMILARITY_THRESHOLD, MAX_SIMILAR, before],
   );
   return rows;
 }

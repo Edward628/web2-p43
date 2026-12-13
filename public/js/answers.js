@@ -63,7 +63,7 @@ function createCommentItem(comment, { path, role, onComment }) {
 
 // path: the answer in the API. role: the viewer's, in the course. onAnswer(id)
 // runs after the answer is edited, onComment(id) after a comment is sent or edited.
-export function createAnswerCard(answer, { path, role, onAnswer, onComment }) {
+function createAnswerCard(answer, { path, role, onAnswer, onComment }) {
   const card = textElement('article', '', answer.authorRole === 'student' ? 'post' : 'post post-staff');
   card.id = `answer-${answer.id}`;
   card.tabIndex = -1; // takes the focus after it is sent
@@ -150,4 +150,46 @@ export function createAnswerCard(answer, { path, role, onAnswer, onComment }) {
   });
 
   return { card, update, setComments };
+}
+
+// The answers of one question, kept up to date after each one sent or edited.
+// path: the question in the API. show({ byStaff, byStudents }) puts the cards on
+// the page.
+export function createAnswerList({ path, role, show }) {
+  const cards = new Map(); // answer id → its card
+
+  function showAnswers({ answers }) {
+    for (const answer of answers) {
+      const known = cards.get(answer.id);
+      if (known) known.update(answer);
+      else cards.set(answer.id, createAnswerCard(answer, { path: `${path}/answers/${answer.id}`, role, onAnswer, onComment }));
+    }
+    const cardsOf = (list) => list.map(({ id }) => cards.get(id).card);
+    show({
+      byStaff: cardsOf(answers.filter((answer) => answer.authorRole !== 'student')),
+      byStudents: cardsOf(answers.filter((answer) => answer.authorRole === 'student')),
+    });
+  }
+
+  function showComments({ comments }) {
+    for (const [answerId, { setComments }] of cards) {
+      setComments(comments.filter((comment) => comment.answerId === answerId));
+    }
+  }
+
+  // After a post is sent or edited: gets the list again and moves to that post.
+  async function refresh(kind, showList, newId) {
+    const res = await call(`${path}/${kind}`);
+    const list = res?.ok ? await res.json().catch(() => null) : null;
+    if (!list) {
+      location.reload(); // the post is sent; loading the page says what is wrong now
+      return;
+    }
+    showList(list);
+    document.getElementById(newId)?.focus();
+  }
+  const onAnswer = (id) => refresh('answers', showAnswers, `answer-${id}`);
+  const onComment = (id) => refresh('comments', showComments, `comment-${id}`);
+
+  return { showAnswers, showComments, onAnswer };
 }

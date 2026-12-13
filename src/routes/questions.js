@@ -6,12 +6,17 @@ import { cleanTitle, isBody, readAnonymity, readEditedAnonymity, viewerOf } from
 
 // All routes here run after requireMember (app.js), and every query is limited
 // to req.course.id, so a question is reachable only through its own course.
-const COLUMNS = 'id, folder_id, author_id, anonymity, title, created_at';
+export const QUESTION_COLUMNS = 'id, folder_id, author_id, anonymity, title, created_at';
 
 // What every member may know about a question; the author fields come only from
 // describeAuthors.
 function toSummary(row, author) {
   return { id: row.id, title: row.title, folderId: row.folder_id, createdAt: row.created_at, ...author };
+}
+
+// With the text, for its page.
+export function toQuestion(row, author) {
+  return { ...toSummary(row, author), body: renderMarkdown(row.body) };
 }
 
 // The cleaned fields, or null when one is missing or malformed.
@@ -26,15 +31,15 @@ function readQuestion(body) {
 export function questionsRouter(pool) {
   const router = Router();
 
-  // Newest first; ?folder=<id> keeps one folder.
+  // Newest first, without the duplicates (D-019); ?folder=<id> keeps one folder.
   router.get('/api/courses/:courseId/questions', async (req, res, next) => {
     const { folder } = req.query;
     const folderId = typeof folder === 'string' ? parseId(folder) : null;
     if (folder !== undefined && folderId === null) return res.status(400).json({ error: 'bad_request' });
     try {
       const { rows } = await pool.query(
-        `SELECT ${COLUMNS} FROM questions
-         WHERE course_id = $1 AND ($2::integer IS NULL OR folder_id = $2)
+        `SELECT ${QUESTION_COLUMNS} FROM questions
+         WHERE course_id = $1 AND merged_into IS NULL AND ($2::integer IS NULL OR folder_id = $2)
          ORDER BY created_at DESC, id DESC`,
         [req.course.id, folderId],
       );
@@ -69,12 +74,12 @@ export function questionsRouter(pool) {
     const id = parseId(req.params.questionId);
     try {
       const { rows } = await pool.query(
-        `SELECT ${COLUMNS}, body FROM questions WHERE course_id = $1 AND id = $2`,
+        `SELECT ${QUESTION_COLUMNS}, body FROM questions WHERE course_id = $1 AND id = $2`,
         [req.course.id, id],
       );
       if (!rows.length) return res.status(404).json({ error: 'not_found' });
       const [author] = await describeAuthors(pool, viewerOf(req), rows);
-      res.json({ question: { ...toSummary(rows[0], author), body: renderMarkdown(rows[0].body) } });
+      res.json({ question: toQuestion(rows[0], author) });
     } catch (err) {
       next(err);
     }

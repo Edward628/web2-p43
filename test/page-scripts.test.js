@@ -30,12 +30,15 @@ test('formatWhen: minutes for the last hour, then the day and the time', async (
 });
 
 test('formatCount: Romanian counts, with "de" from 20 on', async () => {
-  const { formatCount } = await import('../public/js/format.js');
+  const { formatCount, formatDay } = await import('../public/js/format.js');
   const counts = {
     0: '0 voturi', 1: '1 vot', 2: '2 voturi', 19: '19 voturi', 20: '20 de voturi', 100: '100 de voturi',
     101: '101 voturi', 119: '119 voturi', 120: '120 de voturi', 12480: '12.480 de voturi', 1000001: '1.000.001 voturi',
   };
   for (const [n, expected] of Object.entries(counts)) assert.equal(formatCount(Number(n), 'vot', 'voturi'), expected);
+  const day = new Date(2026, 11, 9, 11, 5);
+  assert.equal(formatDay(day, new Date(2026, 11, 12)), '9 dec.');
+  assert.equal(formatDay(day, new Date(2027, 0, 2)), '9 dec. 2026');
   const want = (n) => formatCount(n, 'persoană vrea să știe', 'persoane vor să știe');
   assert.deepEqual([1, 3, 20].map(want), ['1 persoană vrea să știe', '3 persoane vor să știe', '20 de persoane vor să știe']);
 });
