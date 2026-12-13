@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consultații · DS-p43-queue</title>
+<!--
+  Mock for DS-p43-queue (status: draft). Tokens: docs/design/DESIGN.md.
+  The office-hours queue of a course (M-06, D-021): a student joins with a subject, a folder and short/long,
+  sees their place, why they are there and the estimated wait, and is called; staff open a session, call the
+  next one, mark a priority folder, finish or mark a no-show, and see names, subjects and why each one is where
+  they are. Other students are never shown to a student, only how many wait (Q-003). Values are provisional (Q-003).
+  Live updates (D-020): the page changes by itself; called = a sound, the page title changes, and a browser
+  notification if the student turned it on. The estimated wait is built in Q3.
+  Mock controls (above the screen, not part of it): theme and state.
+  The same can be set in the URL: ?theme=light|dark|system&state=closed|open|join-missing|join-error|waiting|waiting-capped|waiting-first|leave-confirm|called|called-online|done|no-show|reconnecting|staff-closed|staff-closed-online|staff-open-missing|staff|staff-called|staff-no-show|staff-empty|staff-error|staff-close-confirm|staff-long|loading|load-error|not-found
+  data-in="a b" = shown only in states a and b (mock only). All names are examples.
+-->
+<style>
+  /* ---- Tokens (DESIGN.md). The only place with raw values. ---- */
+  :root {
+    --color-bg: #FFFFFF;
+    --color-surface: #F4F6F9;
+    --color-text: #1A1F2B;
+    --color-text-muted: #4A5466;
+    --color-border: #7A8599;
+    --color-primary: #1D4ED8;
+    --color-primary-hover: #1E40AF;
+    --color-on-primary: #FFFFFF;
+    --color-danger: #B42318;
+    --color-danger-bg: #FEF3F2;
+    --color-focus: #1D4ED8;
+    --focus-ring-width: 2px;   /* color-focus: 2px ring */
+    --focus-ring-offset: 2px;  /* color-focus: 2px offset */
+
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --text-sm: 400 14px/20px var(--font-sans);
+    --text-md: 400 16px/24px var(--font-sans);
+    --text-lg: 600 20px/28px var(--font-sans);
+    --text-xl: 600 28px/36px var(--font-sans);
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --text-code: 400 14px/20px var(--font-mono);
+    --weight-semibold: 600;  /* text-md buttons and strong text (600) */
+
+    --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+    --space-6: 24px; --space-8: 32px; --space-12: 48px;
+
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --shadow-card: 0 1px 3px rgb(0 0 0 / .12);
+    --motion-fast: 120ms;
+    --motion-normal: 200ms;
+    --hit-target: 44px;
+
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --color-bg: #0F131A;
+    --color-surface: #1A202B;
+    --color-text: #E6E9EF;
+    --color-text-muted: #A9B1C1;
+    --color-border: #6E788C;
+    --color-primary: #8AB0FF;
+    --color-primary-hover: #A9C4FF;
+    --color-on-primary: #0B1020;
+    --color-danger: #FF9B8F;
+    --color-danger-bg: #2A1613;
+    --color-focus: #8AB0FF;
+    --shadow-card: none;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --color-bg: #0F131A;
+      --color-surface: #1A202B;
+      --color-text: #E6E9EF;
+      --color-text-muted: #A9B1C1;
+      --color-border: #6E788C;
+      --color-primary: #8AB0FF;
+      --color-primary-hover: #A9C4FF;
+      --color-on-primary: #0B1020;
+      --color-danger: #FF9B8F;
+      --color-danger-bg: #2A1613;
+      --color-focus: #8AB0FF;
+      --shadow-card: none;
+      color-scheme: dark;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --motion-fast: 0ms; --motion-normal: 0ms; }
+  }
+
+
+
+  /* ---- Screen ---- */
+  *, *::before, *::after { box-sizing: border-box; }
+  /* `hidden` must win over the display rules below (.alert, buttons). */
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body {
+    background: var(--color-bg);
+    color: var(--color-text);
+    font: var(--text-md);
+  }
+  :focus-visible, .mock-focus {
+    outline: var(--focus-ring-width) solid var(--color-focus);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-2) var(--space-4);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+  .app-name {
+    margin: 0;
+    font-weight: var(--weight-semibold);
+  }
+  .button-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    min-height: var(--hit-target);
+    padding: var(--space-2) var(--space-4);
+    font: inherit;
+    font-weight: var(--weight-semibold);
+    color: var(--color-primary);
+    background: transparent;
+    border: thin solid var(--color-primary);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: color var(--motion-fast), border-color var(--motion-fast);
+  }
+  .button-secondary:hover { color: var(--color-primary-hover); border-color: var(--color-primary-hover); }
+
+  .content {
+    width: 100%;
+    max-width: calc(var(--space-12) * 16);
+    margin: 0 auto;
+    padding: var(--space-8) var(--space-4);
+  }
+  .alert {
+    display: flex;
+    gap: var(--space-2);
+    align-items: flex-start;
+    margin: 0 0 var(--space-6);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    border: thin solid var(--color-danger);
+    background: var(--color-danger-bg);
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+  }
+  .alert svg {
+    flex: none;
+    width: var(--space-6);
+    height: var(--space-6);
+    color: var(--color-danger);
+  }
+  .alert p { margin: 0; }
+  .alert strong { color: var(--color-danger); font-weight: var(--weight-semibold); }
+
+
+  h1, h2, h3 { margin: 0; overflow-wrap: anywhere; }
+  h1 { font: var(--text-xl); }
+  h2 { font: var(--text-lg); }
+  a { color: var(--color-primary); }
+  a:hover { color: var(--color-primary-hover); }
+  .app-name a { display: inline-flex; align-items: center; min-height: var(--hit-target); color: var(--color-text); text-decoration: none; }
+  .app-name a:hover { color: var(--color-primary-hover); }
+  .muted { margin: 0; font: var(--text-sm); color: var(--color-text-muted); overflow-wrap: anywhere; }
+  .stack-gap > * + * { margin-top: var(--space-4); }
+  .back { display: inline-flex; align-items: center; min-height: var(--hit-target); font: var(--text-sm); }
+  .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-4); margin: 0 0 var(--space-6); }
+  .head > div { flex: 1 1 calc(var(--space-12) * 5); min-width: 0; }
+  .icon { flex: none; width: var(--space-4); height: var(--space-4); }
+
+  /* Buttons: .button is the login's; here it is as wide as its text. */
+  .button {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+    min-height: var(--hit-target); padding: var(--space-2) var(--space-4);
+    font: inherit; font-weight: var(--weight-semibold); text-decoration: none;
+    color: var(--color-on-primary); background: var(--color-primary);
+    border: 0; border-radius: var(--radius-md); cursor: pointer;
+    transition: background-color var(--motion-fast);
+  }
+  .button:hover:not(:disabled) { color: var(--color-on-primary); background: var(--color-primary-hover); }
+  .button:disabled, .button-secondary:disabled { cursor: progress; }
+  .button-secondary { gap: var(--space-2); text-decoration: none; }
+  .button-secondary[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+
+  /* Fields */
+  .field { margin: 0 0 var(--space-4); }
+  .field > label, .field legend { display: block; margin: 0 0 var(--space-1); padding: 0; font: var(--text-sm); color: var(--color-text-muted); }
+  .field input[type="text"], .field input[type="email"], .field input[type="password"], .field textarea, .field select {
+    display: block; width: 100%; min-height: var(--hit-target); padding: var(--space-2) var(--space-3);
+    font: inherit; color: var(--color-text); background: var(--color-bg);
+    border: thin solid var(--color-border); border-radius: var(--radius-sm);
+  }
+  .field textarea { min-height: calc(var(--space-12) * 4); resize: vertical; }
+  .field textarea.short { min-height: calc(var(--space-12) * 2); }
+  .field [aria-invalid="true"] { border-color: var(--color-danger); }
+  .field .muted { margin-top: var(--space-1); }
+  .field-error { margin: var(--space-1) 0 0; font: var(--text-sm); color: var(--color-danger); }
+  fieldset.field { border: 0; padding: 0; min-width: 0; }
+  .field > .choice { display: flex; margin: 0; font: var(--text-md); color: var(--color-text); gap: var(--space-3); padding: var(--space-3); border: thin solid var(--color-border); cursor: pointer; }
+  .choice:first-of-type { border-radius: var(--radius-md) var(--radius-md) 0 0; }
+  .choice:last-of-type { border-radius: 0 0 var(--radius-md) var(--radius-md); }
+  .choice + .choice { border-top: 0; }
+  .choice:has(input:checked) { background: var(--color-surface); }
+  .choice input { flex: none; width: var(--space-4); height: var(--space-4); margin: var(--space-1) 0 0; accent-color: var(--color-primary); }
+  .choice b { display: block; font-weight: var(--weight-semibold); }
+  .choice > span > span { display: block; font: var(--text-sm); color: var(--color-text-muted); }
+  .filter { display: flex; align-items: center; gap: var(--space-2); margin: 0; }
+  .filter > label { margin: 0; }
+  .filter select { width: auto; }
+
+  /* Lists: courses and questions */
+  .rows { list-style: none; margin: 0; padding: 0; border-top: thin solid var(--color-border); }
+  .rows li { border-bottom: thin solid var(--color-border); padding: var(--space-4) 0; }
+  .rows a { display: inline-block; font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
+  .rows .facts { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: var(--space-1) 0 0; font: var(--text-sm); color: var(--color-text-muted); }
+  .facts span { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
+  .facts .ok { color: var(--color-primary); font-weight: var(--weight-semibold); }
+  .empty { padding: var(--space-8) var(--space-4); text-align: center; background: var(--color-surface); border-radius: var(--radius-md); }
+  .empty > * + * { margin-top: var(--space-2); }
+  .empty .button { margin-top: var(--space-4); }
+
+  /* Posts */
+  .byline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin: 0; font: var(--text-sm); color: var(--color-text-muted); }
+  .byline b { color: var(--color-text); font-weight: var(--weight-semibold); overflow-wrap: anywhere; min-width: 0; }
+  .badge { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); border: thin solid var(--color-border); border-radius: var(--radius-sm); color: var(--color-text); }
+  .badge-ok { border-color: var(--color-primary); color: var(--color-primary); font-weight: var(--weight-semibold); }
+  .md { overflow-wrap: anywhere; }
+  .md > * { margin: var(--space-3) 0 0; }
+  .md ul, .md ol { padding-left: var(--space-6); }
+  .md code { font: var(--text-code); background: var(--color-surface); border-radius: var(--radius-sm); padding: 0 var(--space-1); }
+  .md pre { overflow-x: auto; padding: var(--space-3); background: var(--color-surface); border-radius: var(--radius-md); }
+  .md pre code { padding: 0; overflow-wrap: normal; }
+  .section { margin-top: var(--space-8); }
+  .post { margin-top: var(--space-4); padding: var(--space-4); border: thin solid var(--color-border); border-radius: var(--radius-md); }
+  .post-staff { background: var(--color-surface); border-color: transparent; box-shadow: var(--shadow-card); }
+  .post-staff .md pre, .post-staff .md code { background: var(--color-bg); }
+  .comments { list-style: none; margin: var(--space-4) 0 0; padding: 0 0 0 var(--space-4); }
+  .comments li { padding: var(--space-2) 0; border-top: thin solid var(--color-border); overflow-wrap: anywhere; }
+  .post .actions { margin-top: var(--space-3); }
+  .inline-form { margin-top: var(--space-4); }
+  h3 { font: var(--text-md); font-weight: var(--weight-semibold); }
+  .duplicate { margin-top: var(--space-4); padding-top: var(--space-4); border-top: thin solid var(--color-border); }
+  .duplicate > .actions, .duplicate > .muted { margin-top: var(--space-3); }
+  .merged-into { margin: 0 0 var(--space-4); }
+  .merged-into p:first-child { margin: 0; }
+  .merged-into a { font: var(--text-md); font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
+  .note { padding: var(--space-4); background: var(--color-surface); border-radius: var(--radius-md); font: var(--text-sm); }
+  .note p { margin: var(--space-1) 0 0; }
+  .page { min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: var(--space-12) var(--space-4); }
+  .panel { width: 100%; max-width: calc(var(--space-12) * 8); background: var(--color-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-card); padding: var(--space-8) var(--space-6); }
+  .panel .app-name { margin: 0 0 var(--space-2); font: var(--text-sm); color: var(--color-text-muted); }
+  .panel h1 { margin: 0 0 var(--space-6); }
+  .panel .button { width: 100%; margin-top: var(--space-2); }
+  .panel .note { margin: 0 0 var(--space-4); background: var(--color-bg); }
+  .skeleton + .skeleton { margin-top: var(--space-3); }
+  .sk-title { height: var(--space-8); width: 60%; }
+  .sk-row { height: var(--space-12); }
+
+
+  /* ---- Queue (draft) ---- */
+  .queue-place { padding: var(--space-6) var(--space-4); background: var(--color-surface); border-radius: var(--radius-md); }
+  .queue-place > * { margin: 0; }
+  .queue-place .number { font: var(--text-xl); }
+  .queue-place > * + * { margin-top: var(--space-1); }
+  .called { padding: var(--space-6) var(--space-4); border: var(--focus-ring-width) solid var(--color-primary); border-radius: var(--radius-md); }
+  .called > * { margin: 0; }
+  .called > * + * { margin-top: var(--space-2); }
+  .called .actions { margin-top: var(--space-4); }
+  .why { margin: var(--space-4) 0 0; padding-left: var(--space-6); }
+  .why li + li { margin-top: var(--space-1); }
+  .queue { list-style: none; margin: var(--space-4) 0 0; padding: 0; border-top: thin solid var(--color-border); }
+  .queue li { display: flex; gap: var(--space-3); padding: var(--space-4) 0; border-bottom: thin solid var(--color-border); }
+  .queue .number { flex: none; min-width: var(--space-6); font: var(--text-lg); }
+  .queue li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .queue li > div > * { margin: 0; }
+  .queue li > div > * + * { margin-top: var(--space-1); }
+  .queue .actions { margin-top: var(--space-2); }
+  .session-facts { margin: 0 0 var(--space-6); }
+  .skeleton { display: block; background: var(--color-surface); border-radius: var(--radius-md); }
+  .session-facts > * { margin: 0; }
+
+  /* ---- Mock controls (not part of the screen) ---- */
+  .mock-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    padding: var(--space-2) var(--space-4);
+    border-bottom: thin dashed var(--color-border);
+    font: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .mock-bar label { margin: 0 var(--space-2) 0 0; }
+  .mock-bar select {
+    min-height: var(--hit-target);
+    font: inherit;
+    color: var(--color-text);
+    background: var(--color-bg);
+    border: thin solid var(--color-border);
+    border-radius: var(--radius-sm);
+  }
+</style>
+</head>
+<body>
+  <div class="mock-bar" role="region" aria-label="Controale machetă (nu fac parte din ecran)">
+    <span>DS-p43-queue · machetă</span>
+    <span><label for="mock-theme">Temă</label>
+      <select id="mock-theme">
+        <option value="system">Sistem</option>
+        <option value="light">Luminoasă</option>
+        <option value="dark">Întunecată</option>
+      </select></span>
+    <span><label for="mock-state">Stare</label>
+      <select id="mock-state">
+        <optgroup label="Student">
+        <option value="closed">Nicio sesiune deschisă</option>
+        <option value="open">Sesiune deschisă (fizic)</option>
+        <option value="join-missing">Înscriere, câmpuri lipsă</option>
+        <option value="join-error">Înscrierea nu s-a trimis</option>
+        <option value="waiting">În coadă, depășit o dată</option>
+        <option value="waiting-capped">În coadă, depășit de 2 ori</option>
+        <option value="waiting-first">Urmează</option>
+        <option value="leave-confirm">Ies din coadă?</option>
+        <option value="called">Chemat (fizic)</option>
+        <option value="called-online">Chemat (online)</option>
+        <option value="done">Consultația s-a încheiat</option>
+        <option value="no-show">Scos: nu a venit</option>
+        <option value="reconnecting">Legătura s-a întrerupt</option>
+        </optgroup>
+        <optgroup label="Profesor sau asistent">
+        <option value="staff-closed">Deschide o sesiune</option>
+        <option value="staff-closed-online">Deschide online</option>
+        <option value="staff-open-missing">Deschide, câmp lipsă</option>
+        <option value="staff">Coada</option>
+        <option value="staff-called">Un student chemat</option>
+        <option value="staff-no-show">Chemat de 6 minute</option>
+        <option value="staff-empty">Nu așteaptă nimeni</option>
+        <option value="staff-error">Chemarea nu s-a trimis</option>
+        <option value="staff-close-confirm">Închid sesiunea?</option>
+        <option value="staff-long">Text lung, mulți studenți</option>
+        </optgroup>
+        <optgroup label="Oricine">
+        <option value="loading">Se încarcă</option>
+        <option value="load-error">Nu s-a încărcat</option>
+        <option value="not-found">Curs inexistent sau fără acces</option>
+        </optgroup>
+      </select></span>
+  </div>
+
+  <header class="topbar">
+    <p class="app-name"><a href="DS-p43-home.html">Q&amp;A de curs</a></p>
+    <button class="button-secondary" type="button">Ieși din cont</button>
+  </header>
+  <main class="content">
+    <a class="back" href="DS-p43-course.html">← Ingineria sistemelor de programare</a>
+    <div class="alert" role="alert" data-in="load-error"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><p><strong>Serverul nu răspunde acum.</strong> <span>Dacă n-a fost folosit de ceva vreme, pornirea poate dura până la un minut. Încearcă din nou.</span></p></div>
+    <button class="button-secondary" type="button" data-in="load-error">Încearcă din nou</button>
+    <div data-in="not-found" class="empty"><h1>Nu găsim cursul</h1><p class="muted">Linkul e greșit sau nu ești membru la acest curs.</p><a class="button" href="DS-p43-home.html">Vezi cursurile tale</a></div>
+    <div role="status" aria-label="Se încarcă coada" data-in="loading"><span class="skeleton sk-title"></span><span class="skeleton sk-row"></span><span class="skeleton sk-row"></span></div>
+
+    <div data-in="closed open join-missing join-error waiting waiting-capped waiting-first leave-confirm called called-online done no-show reconnecting staff-closed staff-closed-online staff-open-missing staff staff-called staff-no-show staff-empty staff-error staff-close-confirm staff-long">
+      <div role="status"><p class="note" data-in="reconnecting">Legătura cu serverul s-a întrerupt. Locul tău se păstrează; reîncercăm singuri.</p></div>
+      <h1 style="margin-bottom: var(--space-4)">Consultații</h1>
+
+      <!-- Student -->
+      <div class="empty" data-in="closed"><p><strong>Nu sunt consultații deschise acum.</strong></p><p class="muted">Când profesorul deschide o sesiune, te poți înscrie aici. Pagina se actualizează singură.</p></div>
+      <div class="session-facts" data-in="open join-missing join-error waiting waiting-capped waiting-first leave-confirm done no-show reconnecting"><p>Sesiune deschisă din 9:00 · fizic, Sala BM 204</p><p class="muted">4 studenți așteaptă.</p></div>
+      <div class="session-facts" data-in="called-online"><p>Sesiune deschisă din 9:00 · online</p></div>
+
+      <div class="called" role="alert" data-in="called"><h2>E rândul tău!</h2><p>Mergi acum la <strong>Sala BM 204</strong>.</p><p class="muted">Dacă nu ajungi în 5 minute, ieși din coadă.</p></div>
+      <div class="called" role="alert" data-in="called-online"><h2>E rândul tău!</h2><p>Intră acum în întâlnire.</p><div class="actions"><a class="button" href="#">Intră în întâlnire</a></div><p class="muted" style="overflow-wrap: anywhere">https://meet.example.test/abc-defg-hij</p><p class="muted">Dacă nu intri în 5 minute, ieși din coadă.</p></div>
+
+      <div data-in="waiting waiting-capped waiting-first leave-confirm reconnecting">
+        <div class="queue-place" role="status">
+          <p class="muted">Locul tău în coadă</p>
+          <p class="number" data-in="waiting leave-confirm reconnecting">3</p><p class="number" data-in="waiting-capped">2</p><p class="number" data-in="waiting-first">1</p>
+          <p data-in="waiting leave-confirm reconnecting">2 studenți sunt înaintea ta · timp estimat: în jur de 20 de minute</p>
+          <p data-in="waiting-capped">Un student e înaintea ta · timp estimat: în jur de 15 minute</p>
+          <p data-in="waiting-first"><strong>Urmezi tu.</strong> Pregătește-te: profesorul te cheamă când termină consultația de acum.</p>
+        </div>
+        <ul class="why">
+          <li>Ai intrat la 10:05, cu o întrebare lungă: „Vreau să discutăm subiectele de la examenul din anul trecut” (Examen).</li>
+          <li data-in="waiting leave-confirm reconnecting">O întrebare scurtă a trecut înaintea ta. Mai poate trece cel mult una.</li>
+          <li data-in="waiting-capped">Două întrebări scurte au trecut înaintea ta. De acum nu mai trece nimeni înaintea ta.</li>
+          <li data-in="waiting-first">Nicio întrebare nu a trecut înaintea ta.</li>
+          <li>Timpul estimat vine din durata consultațiilor de până acum.</li>
+        </ul>
+        <p class="note" style="margin-top: var(--space-4)">Ține pagina deschisă: când e rândul tău, auzi un sunet și titlul paginii se schimbă.</p>
+        <div class="actions" style="margin-top: var(--space-4)" data-in="waiting waiting-capped waiting-first reconnecting"><button class="button-secondary" type="button">Anunță-mă și printr-o notificare</button><button class="button-secondary" type="button">Ieși din coadă</button></div>
+        <div class="note" data-in="leave-confirm" style="margin-top: var(--space-4)"><p style="margin: 0"><strong>Ieși din coadă?</strong> Dacă revii, intri la final.</p><div class="actions" style="margin-top: var(--space-3)"><button class="button" type="button">Ieși din coadă</button><button class="button-secondary" type="button">Rămân</button></div></div>
+      </div>
+
+      <p class="note" data-in="done">Consultația ta s-a încheiat. Mai ai o întrebare? Poți intra din nou în coadă, la final.</p>
+      <p class="note" data-in="no-show">Te-am chemat și nu ai venit în 5 minute, așa că ai ieșit din coadă. Poți intra din nou, la final.</p>
+      <section class="section" data-in="open join-missing join-error done no-show"><h2 style="margin-bottom: var(--space-4)" data-in="open join-missing join-error">Intră în coadă</h2>
+        <div class="alert" role="alert" data-in="join-error"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><p><strong>Serverul nu răspunde acum.</strong> <span>Nu ai intrat în coadă. Încearcă din nou.</span></p></div>
+        <form novalidate>
+          <div class="field"><label for="subject">Despre ce vrei să întrebi?</label><input id="subject" type="text" data-invalid-in="join-missing"><p class="field-error" data-in="join-missing">Scrie despre ce vrei să întrebi.</p><p class="muted">Doar profesorul și asistenții îți văd numele și ce scrii aici.</p></div>
+          <div class="field"><label for="folder">Folder</label><select id="folder" data-invalid-in="join-missing"><option value="">Alege folderul</option><option>Teme și laborator</option><option>Proiect</option><option>Examen</option><option>Logistică</option><option>Altele</option></select><p class="field-error" data-in="join-missing">Alege folderul.</p></div>
+          <fieldset class="field"><legend>Cât durează?</legend>
+            <label class="choice"><input type="radio" name="kind" required><span><b>Întrebare scurtă</b><span>Câteva minute: o lămurire, o confirmare.</span></span></label>
+            <label class="choice"><input type="radio" name="kind" required><span><b>Întrebare lungă</b><span>Ceva de discutat sau de depanat împreună.</span></span></label>
+            <p class="field-error" data-in="join-missing">Alege cât durează.</p></fieldset>
+          <p class="note">Cine vine primul intră primul, dar întrebările scurte și cele din subiectul prioritar (Examen) pot trece înaintea celor lungi. Înaintea fiecăruia pot trece cel mult 2 întrebări.</p>
+          <div class="actions" style="margin-top: var(--space-4)"><button class="button" type="submit">Intră în coadă</button></div></form></section>
+
+      <!-- Staff -->
+      <section data-in="staff-closed staff-closed-online staff-open-missing"><h2 style="margin-bottom: var(--space-4)">Deschide o sesiune</h2>
+        <form novalidate>
+          <fieldset class="field"><legend>Unde?</legend>
+            <label class="choice"><input type="radio" name="mode" data-checked-in="staff-closed staff-open-missing"><span><b>Fizic</b><span>Studenții văd sala.</span></span></label>
+            <label class="choice"><input type="radio" name="mode" data-checked-in="staff-closed-online"><span><b>Online</b><span>Linkul îl vede doar studentul chemat.</span></span></label></fieldset>
+          <div class="field" data-in="staff-closed staff-open-missing"><label for="room">Sala</label><input id="room" type="text" data-invalid-in="staff-open-missing"><p class="field-error" data-in="staff-open-missing">Scrie sala.</p></div>
+          <div class="field" data-in="staff-closed-online"><label for="link">Linkul întâlnirii</label><input id="link" type="text"><p class="muted">Un link care începe cu https://</p></div>
+          <div class="actions"><button class="button" type="submit">Deschide sesiunea</button></div></form></section>
+
+      <div data-in="staff staff-called staff-no-show staff-empty staff-error staff-close-confirm staff-long">
+        <div class="alert" role="alert" data-in="staff-error"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><p><strong>Serverul nu răspunde acum.</strong> <span>Niciun student nu a fost chemat. Încearcă din nou.</span></p></div>
+        <div class="session-facts"><p>Sesiune deschisă din 9:00 · fizic, Sala BM 204</p><p class="muted" data-in="staff staff-called staff-no-show staff-error staff-close-confirm">4 studenți așteaptă.</p><p class="muted" data-in="staff-long">12 studenți așteaptă.</p></div>
+        <div class="actions"><button class="button" type="button" data-in="staff staff-called staff-no-show staff-error staff-close-confirm staff-long">Cheamă următorul</button><button class="button-secondary" type="button" data-in="staff staff-called staff-no-show staff-empty staff-error staff-long">Închide sesiunea</button></div>
+        <div class="note" data-in="staff-close-confirm" style="margin-top: var(--space-4)"><p style="margin: 0"><strong>Închizi sesiunea?</strong> Cei 4 studenți care așteaptă nu vor mai fi chemați.</p><div class="actions" style="margin-top: var(--space-3)"><button class="button" type="button">Închide sesiunea</button><button class="button-secondary" type="button">Renunță</button></div></div>
+        <div class="field" style="margin-top: var(--space-6)"><label for="priority">Subiect prioritar</label><select id="priority"><option>Niciunul</option><option>Teme și laborator</option><option>Proiect</option><option selected>Examen</option><option>Logistică</option><option>Altele</option></select><p class="muted">Întrebările din acest folder trec înaintea celor lungi, ca întrebările scurte.</p></div>
+        <section class="section" data-in="staff-called"><h2>Acum la consultație</h2>
+        <div class="post post-staff"><p class="byline"><b>Elena Dobre</b><span class="badge">scurtă</span><span>Teme și laborator</span></p><p style="margin: var(--space-2) 0 0">Pot preda tema 3 o zi mai târziu?</p><p class="muted">Chemare trimisă acum 2 minute</p>
+          <div class="actions" style="margin-top: var(--space-3)"><button class="button" type="button">Am terminat</button><button class="button-secondary" type="button" disabled>Nu a venit</button></div>
+          <p class="muted" style="margin-top: var(--space-2)">Poți marca „Nu a venit” la 5 minute după chemare.</p></div></section>
+        <section class="section" data-in="staff-no-show"><h2>Acum la consultație</h2>
+        <div class="post post-staff"><p class="byline"><b>Elena Dobre</b><span class="badge">scurtă</span><span>Teme și laborator</span></p><p style="margin: var(--space-2) 0 0">Pot preda tema 3 o zi mai târziu?</p><p class="muted">Chemare trimisă acum 6 minute</p>
+          <div class="actions" style="margin-top: var(--space-3)"><button class="button" type="button">Am terminat</button><button class="button-secondary" type="button">Nu a venit</button></div>
+          </div></section>
+        <section class="section" data-in="staff staff-called staff-no-show staff-error staff-close-confirm"><h2>În coadă</h2><ol class="queue"><li><span class="number">1</span><div><p class="byline"><b>Ioana Radu</b><span class="badge">scurtă</span><span>Teme și laborator</span></p><p>Unde găsesc enunțul de la laboratorul 6?</p><p class="muted">A intrat la 10:12 · întrebare scurtă: trece înaintea celor lungi</p><div class="actions"><button class="button-secondary" type="button">Schimbă în lungă</button></div></div></li><li><span class="number">2</span><div><p class="byline"><b>Vlad Stan</b><span class="badge">lungă</span><span>Examen</span></p><p>Vreau să discutăm subiectele de la examenul din anul trecut</p><p class="muted">A intrat la 10:05 · o întrebare a trecut înainte (cel mult 2)</p><div class="actions"><button class="button-secondary" type="button">Schimbă în scurtă</button></div></div></li><li><span class="number">3</span><div><p class="byline"><b>Andrei Pop</b><span class="badge">lungă</span><span>Proiect</span></p><p>Nu pornește baza de date în Docker și nu știu de ce</p><p class="muted">A intrat la 10:09 · o întrebare a trecut înainte (cel mult 2)</p><div class="actions"><button class="button-secondary" type="button">Schimbă în scurtă</button></div></div></li><li><span class="number">4</span><div><p class="byline"><b>Mara Ilie</b><span class="badge">lungă</span><span>Teme și laborator</span></p><p>Am o eroare la testele de integrare</p><p class="muted">A intrat la 10:15 · nicio întrebare nu a trecut înainte</p><div class="actions"><button class="button-secondary" type="button">Schimbă în scurtă</button></div></div></li></ol></section>
+        <section class="section" data-in="staff-long"><h2>În coadă</h2><ol class="queue"><li><span class="number">1</span><div><p class="byline"><b>Alexandra-Maria Constantinescu-Popovici Wolfeschlegelsteinhausenbergerdorff</b><span class="badge">scurtă</span><span>Teme și laborator</span></p><p>De ce primesc „ECONNREFUSED 127.0.0.1:5432 dupa_docker_compose_up_fara_wait_pe_un_calculator_lent” când rulez testele de integrare?</p><p class="muted">A intrat la 10:12 · întrebare scurtă: trece înaintea celor lungi</p><div class="actions"><button class="button-secondary" type="button">Schimbă în lungă</button></div></div></li><li><span class="number">2</span><div><p class="byline"><b>Vlad Stan</b><span class="badge">lungă</span><span>Examen</span></p><p>Vreau să discutăm subiectele de la examenul din anul trecut</p><p class="muted">A intrat la 9:05 · 2 întrebări au trecut înainte: nu mai trece nimeni</p><div class="actions"><button class="button-secondary" type="button">Schimbă în scurtă</button></div></div></li><li><span class="number">3</span><div><p class="byline"><b>Student 3</b><span class="badge">lungă</span><span>Proiect</span></p><p>O întrebare despre proiect</p><p class="muted">A intrat la 10:13 · nicio întrebare nu a trecut înainte</p><div class="actions"><button class="button-secondary" type="button">Schimbă în scurtă</button></div></div></li><li><span class="number">4</span><div><p class="byline"><b>Student 4</b><span class="badge">lungă</span><span>Proiect</span></p><p>O întrebare despre proiect</p><p class="muted">A intrat la 10:14 · nicio întrebare nu a trecut înainte</p><div class="actions"><button class="button-secondary" type="button">Schimbă în scurtă</button></div></div></li><li><span class="number">5</span><div><p class="byline"><b>Student 5</b><span class="badge">lungă</span><span>Proiect</span></p><p>O întrebare despre proiect</p><p class="muted">A intrat la 10:15 · nicio întrebare nu a trecut înainte</p><div class="actions"><button class="button-secondary" type="button">Schimbă în scurtă</button></div></div></li><li><span class="number">6</span><div><p class="byline"><b>Student 6</b><span class="badge">lungă</span><span>Proiect</span></p><p>O întrebare despre proiect</p><p class="muted">A intrat la 10:16 · nicio întrebare nu a trecut înainte</p><div class="actions"><button class="button-secondary" type="button">Schimbă în scurtă</button></div></div></li><li><span class="number">7</span><div><p class="byline"><b>Student 7</b><span class="badge">lungă</span><span>Proiect</span></p><p>O întrebare despre proiect</p><p class="muted">A intrat la 10:17 · nicio întrebare nu a trecut înainte</p><div class="actions"><button class="button-secondary" type="button">Schimbă în scurtă</button></div></div></li><li><span class="number">8</span><div><p class="byline"><b>Student 8</b><span class="badge">lungă</span><span>Proiect</span></p><p>O întrebare despre proiect</p><p class="muted">A intrat la 10:18 · nicio întrebare nu a trecut înainte</p><div class="actions"><button class="button-secondary" type="button">Schimbă în scurtă</button></div></div></li><li><span class="number">9</span><div><p class="byline"><b>Student 9</b><span class="badge">lungă</span><span>Proiect</span></p><p>O întrebare despre proiect</p><p class="muted">A intrat la 10:19 · nicio întrebare nu a trecut înainte</p><div class="actions"><button class="button-secondary" type="button">Schimbă în scurtă</button></div></div></li><li><span class="number">10</span><div><p class="byline"><b>Student 10</b><span class="badge">lungă</span><span>Proiect</span></p><p>O întrebare despre proiect</p><p class="muted">A intrat la 10:20 · nicio întrebare nu a trecut înainte</p><div class="actions"><button class="button-secondary" type="button">Schimbă în scurtă</button></div></div></li><li><span class="number">11</span><div><p class="byline"><b>Student 11</b><span class="badge">lungă</span><span>Proiect</span></p><p>O întrebare despre proiect</p><p class="muted">A intrat la 10:21 · nicio întrebare nu a trecut înainte</p><div class="actions"><button class="button-secondary" type="button">Schimbă în scurtă</button></div></div></li><li><span class="number">12</span><div><p class="byline"><b>Student 12</b><span class="badge">lungă</span><span>Proiect</span></p><p>O întrebare despre proiect</p><p class="muted">A intrat la 10:22 · nicio întrebare nu a trecut înainte</p><div class="actions"><button class="button-secondary" type="button">Schimbă în scurtă</button></div></div></li></ol></section>
+        <div class="empty" data-in="staff-empty" style="margin-top: var(--space-6)"><p><strong>Nu așteaptă nimeni.</strong></p><p class="muted">Studenții care intră în coadă apar aici imediat.</p></div>
+      </div>
+    </div>
+  </main>
+
+<script>
+  // Mock only: switches theme and state.
+  (function () {
+    var root = document.documentElement;
+    var theme = document.getElementById('mock-theme');
+    var state = document.getElementById('mock-state');
+    function setTheme(value) {
+      if (value === 'light' || value === 'dark') root.setAttribute('data-theme', value);
+      else root.removeAttribute('data-theme');
+      theme.value = value === 'light' || value === 'dark' ? value : 'system';
+    }
+    function setState(value) {
+      state.value = value;
+      document.querySelectorAll('[data-in]').forEach(function (el) {
+        el.hidden = el.getAttribute('data-in').split(' ').indexOf(value) < 0;
+      });
+      document.querySelectorAll('[data-invalid-in]').forEach(function (el) {
+        if (el.getAttribute('data-invalid-in').split(' ').indexOf(value) >= 0) el.setAttribute('aria-invalid', 'true');
+        else el.removeAttribute('aria-invalid');
+      });
+      document.querySelectorAll('[data-checked-in]').forEach(function (el) {
+        el.checked = el.getAttribute('data-checked-in').split(' ').indexOf(value) >= 0;
+      });
+      document.title = (value === 'called' || value === 'called-online' ? '(!) E rândul tău · ' : '') + 'Consultații · DS-p43-queue';
+    }
+    var params = new URLSearchParams(location.search);
+    setTheme(params.get('theme') || 'system');
+    setState(params.get('state') || 'open');
+    theme.addEventListener('change', function () { setTheme(theme.value); });
+    state.addEventListener('change', function () { setState(state.value); });
+    document.addEventListener('submit', function (e) { e.preventDefault(); });
+  })();
+</script>
+</body>
+</html>

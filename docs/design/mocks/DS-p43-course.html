@@ -7,6 +7,7 @@
 <!--
   Mock for DS-p43-course (status: approved). Tokens: docs/design/DESIGN.md.
   The course page: its questions, newest first, with a folder filter. A non-member and a course that does not exist get the same message (404).
+  The link "Consultații" to DS-p43-queue (draft, queue Q2).
   Mock controls (above the screen, not part of it): theme and state.
   The same can be set in the URL: ?theme=light|dark|system&state=default|professor|filtered|empty|long|loading|load-error|not-found
   data-in="a b" = shown only in states a and b (mock only). All names and posts are examples.
@@ -312,7 +313,7 @@
     <div data-in="not-found" class="empty"><h1>Nu găsim cursul</h1><p class="muted">Linkul e greșit sau nu ești membru la acest curs.</p><a class="button" href="DS-p43-home.html">Vezi cursurile tale</a></div>
     <div data-in="default professor filtered empty long">
       <div class="head"><div><h1>Ingineria sistemelor de programare</h1><p class="muted">Rolul tău: <span data-in="default filtered empty long">student</span><span data-in="professor">profesor</span></p></div>
-        <a class="button" href="DS-p43-ask.html" data-in="default professor filtered long">Pune o întrebare</a></div>
+        <div class="actions" data-in="default professor filtered long empty"><a class="button-secondary" href="DS-p43-queue.html">Consultații</a><a class="button" href="DS-p43-ask.html" data-in="default professor filtered long">Pune o întrebare</a></div></div>
       <div data-in="default professor filtered long">
         <div class="head"><h2>Întrebări</h2>
           <p class="field filter"><label for="folder">Folder</label><select id="folder" data-in="default professor long"><option>Toate</option><option>Teme și laborator</option><option>Proiect</option><option>Examen</option><option>Logistică</option><option>Altele</option></select><select aria-label="Folder" data-in="filtered"><option>Logistică</option></select></p></div>
