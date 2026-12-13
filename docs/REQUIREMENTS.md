@@ -7,16 +7,24 @@ ID-urile vin din scheletul din [PLAN-P43.md](PLAN-P43.md) §6; rândul `C-*` de 
 **Status:** `done` = există cod, test (unde se poate testa) și dovadă reală. Orice altceva
 e `todo`, chiar dacă o parte e deja scrisă; coloana „Cod” spune ce există.
 **Dovadă live:** verificat pe https://web2-p43.onrender.com; `–` = nu se vede pe live.
-**Pe live rulează `97b4a4a`** (2026-12-12, deploy manual): până la PR 8 inclusiv. Auto-deploy-ul
-nu merge încă (Render nu primește evenimente de la GitHub), deci ce e în `main` după acest
-commit nu e pe live: modificarea postărilor proprii (PR 9) e în așteptarea deploy-ului.
+**Pe live rulează `62095aa`** (2026-12-13): `main` până la PR 11 inclusiv, adus pe live de
+auto-deploy. **Auto-deploy-ul merge** (Render GitHub App instalat pe repo; nimeni nu a apăsat
+Manual Deploy), verificat cu o cerere care răspunde altfel în versiunea nouă:
+- PR 10 (#20): merge la 05:46:13Z; ruta nouă `POST …/questions/similar` răspunde 200 ca
+  studentul de test la 05:56:53Z (prima verificare valabilă; ora exactă a deploy-ului nu e
+  cunoscută, a fost cel târziu atunci).
+- PR 11 (#22): merge la 06:01:45Z; aceeași rută refuză `"before": 0` cu 400 între 06:04:21Z
+  și 06:04:44Z (înainte răspundea 200), adică pe live în cel mult 3 minute.
+- `scripts/smoke.sh` trece după fiecare.
+Modificarea postărilor (PR 9), întrebările similare (PR 10) și fuziunea (PR 11) sunt pe live,
+dar nu au fost încă verificate în browser; rândurile lor spun „pe live, neverificat în browser”.
 
 **Verificat pe live de proprietar, 2026-12-12 (`97b4a4a`):** `scripts/smoke.sh` trece; în cursul
 de test merg o întrebare, un răspuns, validarea lui, un comentariu și un vot; profesorul și
 asistentul nu au primit numele sau emailul autorului anonim. Rândurile de mai jos citează
 această verificare ca „verificarea din 2026-12-12”.
 
-Actualizat: 2026-12-12.
+Actualizat: 2026-12-13.
 
 ## Cerințe funcționale (must)
 | ID | Cerință | Status | Cod | Test | Dovadă live |
@@ -24,7 +32,7 @@ Actualizat: 2026-12-12.
 | M-01 | Cursuri cu membri (student, asistent, profesor), foldere / etichete, anunțuri | todo | Parțial: cursuri, membri, foldere: `src/routes/courses.js:8`, `src/auth/require-member.js:16`; înscriere prin link: `src/routes/register.js:65`; pagina cursului, cu filtru pe folder: `public/js/course.js`. Lipsesc anunțurile | `test/courses.test.js:27`, `:67`, `:80`; `test/register.test.js:44` | `GET /api/courses` pe live, cu contul de student: cursul de test și rolul, 2026-12-12; `/join.html` 200. Pagina cursului e pe live, dar nu apare separat în verificarea din 2026-12-12 |
 | M-02 | Întrebări: markdown + cod, atașamente, 3 niveluri de anonimat, urmărire | todo | Parțial: întrebări cu markdown și cele 3 niveluri: `src/routes/questions.js`, `src/markdown.js`; paginile: `public/ask.html`, `public/question.html`. Lipsesc atașamentele, urmărirea | `test/questions.test.js`, `test/markdown.test.js`, `test/page-scripts.test.js`, `test/pages.test.js` | o întrebare în cursul de test: verificarea din 2026-12-12 |
 | M-03 | Răspunsuri student și staff separate vizual, „răspuns validat”, comentarii, voturi „și eu vreau să știu” | todo | Răspunsuri separate (staff / studenți), validate de profesor: `src/routes/answers.js`; comentarii: `src/routes/comments.js`; voturi: `src/routes/votes.js`; paginile: `public/js/question.js`, `public/js/answers.js` | `test/answers.test.js`, `test/comments.test.js`, `test/votes.test.js` | un răspuns, validarea lui, un comentariu și un vot în cursul de test: verificarea din 2026-12-12 |
-| M-04 | Întrebări similare la scriere + fuziune de duplicate, cu păstrarea răspunsurilor | todo | Pe branch, nepublicat. Similare: `src/similar.js`, `src/routes/similar.js`, `public/js/ask.js` (D-018). Fuziune: `src/routes/merge.js`, `src/merged.js`, `public/js/merge.js` (D-019) | `test/similar.test.js`, `test/merge.test.js` | în așteptarea deploy-ului |
+| M-04 | Întrebări similare la scriere + fuziune de duplicate, cu păstrarea răspunsurilor | todo | Similare: `src/similar.js`, `src/routes/similar.js`, `public/js/ask.js` (D-018). Fuziune: `src/routes/merge.js`, `src/merged.js`, `public/js/merge.js` (D-019) | `test/similar.test.js`, `test/merge.test.js` | pe live, neverificat în browser |
 | M-05 | Căutare full-text cu filtre; pagina „întrebări fără răspuns” cu SLA și indicator | todo | – | – | – |
 | M-06 | Coada de office hours: sesiune fizică / online, înscriere cu subiect, poziție și timp estimat, chemare cu notificare, coada live, durata | todo | – | – | – |
 | M-07 | Digest zilnic / săptămânal configurabil + notificări la răspuns | todo | – | – | – |
@@ -35,7 +43,7 @@ Actualizat: 2026-12-12.
 | ID | Cerință | Status | Cod | Test | Dovadă live |
 |---|---|---|---|---|---|
 | T-01 | Anonimat pe server în API, export, notificări, căutare + test de ne-scurgere pe toate rutele | todo | Parțial, API-ul de acum: `src/authorship.js` (D-010, D-013). Lipsesc exportul, notificările, căutarea | `test/no-leak.test.js` (toate rutele de acum), `test/authorship.test.js`, `test/edit.test.js` (modificarea nu arată autorul) | profesorul și asistentul nu au primit numele sau emailul autorului anonim: verificarea din 2026-12-12. Modificarea postărilor: în așteptarea deploy-ului |
-| T-02 | Similaritate pe text normalizat, cu prag, testată pe întrebările reale din pilot | todo | Parțial: trigrame pe titlul normalizat, prag provizoriu 0,3: `src/similar.js` (D-018, Q-005). Lipsește calibrarea pe întrebările din pilot | `test/similar.test.js` | în așteptarea deploy-ului |
+| T-02 | Similaritate pe text normalizat, cu prag, testată pe întrebările reale din pilot | todo | Parțial: trigrame pe titlul normalizat, prag provizoriu 0,3: `src/similar.js` (D-018, Q-005). Lipsește calibrarea pe întrebările din pilot | `test/similar.test.js` | pe live, neverificat în browser |
 | T-03 | Coada în timp real (SSE / WebSocket), corectă la înscrieri / retrageri simultane | todo | – | – | – |
 | T-04 | Digest dintr-un job, cu grupare, fără duplicate | todo | – (D-004) | – | – |
 
@@ -45,9 +53,9 @@ Actualizat: 2026-12-12.
 | W-01 | Prioritate non-FIFO: așteptare, a câta vizită, scurtă / lungă, subiect prioritar (regula stabilită cu profesorul) | todo | – (Q-003) | – | – |
 | W-02 | Poziție stabilă și explicabilă | todo | – | – | – |
 | W-03 | Timp estimat învățat din duratele reale | todo | – | – | – |
-| W-04 | O postare anonimă editată, citată, exportată sau trimisă în digest nu dezvăluie autorul | todo | Parțial, modificarea: `src/routes/questions.js`, `answers.js`, `comments.js`. Lipsesc citarea, exportul, digestul | `test/edit.test.js`, `test/no-leak.test.js` | în așteptarea deploy-ului |
+| W-04 | O postare anonimă editată, citată, exportată sau trimisă în digest nu dezvăluie autorul | todo | Parțial, modificarea: `src/routes/questions.js`, `answers.js`, `comments.js`. Lipsesc citarea, exportul, digestul | `test/edit.test.js`, `test/no-leak.test.js` | pe live, neverificat în browser |
 | W-05 | Staff-ul vede autorul doar la nivelul permis | todo | Pentru întrebări, răspunsuri și comentarii: `src/authorship.js` (D-013) | `test/authorship.test.js`, `test/no-leak.test.js` | profesorul și asistentul nu au primit numele sau emailul autorului anonim: verificarea din 2026-12-12 |
-| W-06 | Fuziunea păstrează anonimatul fiecărei întrebări | todo | Pe branch, nepublicat: `src/routes/merge.js`, `src/authorship.js` (D-019) | `test/merge.test.js`, `test/no-leak.test.js` | în așteptarea deploy-ului |
+| W-06 | Fuziunea păstrează anonimatul fiecărei întrebări | todo | `src/routes/merge.js`, `src/authorship.js` (D-019) | `test/merge.test.js`, `test/no-leak.test.js` | pe live, neverificat în browser |
 
 ## Definition of Done
 | ID | Cerință | Status | Dovadă |
