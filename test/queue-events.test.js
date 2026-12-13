@@ -3,8 +3,9 @@
 // nothing else; the page then reads its own view through GET /queue.
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { EventEmitter } from 'node:events';
-import { migrate, createPool, resetDb, createUser, createCourse, startApp, request, login, openStream, sleep } from './helpers.js';
+import { EventEmitter, once } from 'node:events';
+import { spawn } from 'node:child_process';
+import { migrate, createPool, resetDb, createUser, createCourse, startApp, request, login, openStream, sleep, testEnv } from './helpers.js';
 import { createHub } from '../src/live.js';
 
 const CHANGED = 'data: changed\n\n';
@@ -134,6 +135,7 @@ function fakeResponse() {
   res.written = [];
   res.writeHead = (status, headers) => { res.head = { status, headers }; return res; };
   res.write = (text) => { res.written.push(text); return true; };
+  res.end = () => { res.ended = true; res.emit('close'); };
   return res;
 }
 
@@ -158,4 +160,35 @@ test('the hub keeps quiet streams open and forgets closed ones', async () => {
   assert.equal(a.written.filter((text) => text === CHANGED).length, 1);
   a.emit('close');
   assert.equal(hub.listeners(1), 0);
+});
+
+test('the hub ends every stream when the server stops', () => {
+  const hub = createHub();
+  const [a, b] = [fakeResponse(), fakeResponse()];
+  hub.subscribe(1, a);
+  hub.subscribe(2, b);
+  hub.endAll();
+  assert.ok(a.ended && b.ended);
+  assert.equal(hub.listeners(1) + hub.listeners(2), 0);
+});
+
+// Render sends SIGTERM before a deploy replaces the instance. An open page must
+// not keep the old process alive: its stream ends, and the page reconnects.
+test('SIGTERM stops the server even while a page listens', async () => {
+  const port = 20_000 + Math.floor(Math.random() * 20_000);
+  const server = spawn(process.execPath, ['src/server.js'], {
+    cwd: new URL('..', import.meta.url), env: { ...testEnv(), PORT: String(port) }, stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  try {
+    await once(server.stdout, 'data'); // "Listening on port …"
+    const stream = await openStream(`http://127.0.0.1:${port}`, `/api/courses/${course.id}/queue/events`, { cookie: people.ana.cookie });
+    streams.push(stream);
+    assert.equal(stream.res.status, 200);
+    server.kill('SIGTERM');
+    const exited = once(server, 'exit');
+    const code = await Promise.race([exited.then(([c]) => c), sleep(5000).then(() => 'still running after 5 s')]);
+    assert.equal(code, 0);
+  } finally {
+    server.kill('SIGKILL');
+  }
 });
