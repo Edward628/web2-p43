@@ -74,6 +74,26 @@ test('a hidden author is never even asked for in the database', async () => {
   assert.deepEqual(asked, [60]);
 });
 
+test('describeQueuers: staff see the names of the people in the queue; a student sees no one else', async () => {
+  const { describeQueuers } = await load();
+  const ana = await createUser(pool, { email: 'ana@example.test', role: 'user', displayName: 'Ana' });
+  const dan = await createUser(pool, { email: 'dan@example.test', role: 'user', displayName: 'Dan' });
+  const entries = [{ user_id: ana.id }, { user_id: dan.id }, { user_id: ana.id }];
+  for (const role of ['assistant', 'professor']) {
+    assert.deepEqual(await describeQueuers(pool, { id: 999, role }, entries), [
+      { mine: false, name: { displayName: 'Ana' } }, { mine: false, name: { displayName: 'Dan' } }, { mine: false, name: { displayName: 'Ana' } },
+    ]);
+  }
+  for (const role of ['student', 'admin', undefined, 'PROFESSOR']) {
+    const asked = [];
+    const spy = { query: async (sql) => { asked.push(sql); return { rows: [] }; } };
+    assert.deepEqual(await describeQueuers(spy, { id: ana.id, role }, entries), [
+      { mine: true, name: null }, { mine: false, name: null }, { mine: true, name: null },
+    ], String(role));
+    assert.deepEqual(asked, [], `${role}: no name is even read`);
+  }
+});
+
 // Names can only leak from code that reads them. These files handle the
 // signed-in person's own account; everything else goes through authorship.js.
 const READS_USERS = ['authorship.js', 'auth/rate-limit.js', 'auth/require-role.js', 'routes/auth.js', 'routes/register.js'];

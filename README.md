@@ -110,6 +110,16 @@ dacă o rută nouă nu are un caz în test sau lipsește din lista aceasta.
 - `POST /api/courses/:courseId/questions/:questionId/answers/:answerId/comments`
 - `PUT /api/courses/:courseId/questions/:questionId/vote`
 - `DELETE /api/courses/:courseId/questions/:questionId/vote`
+- `GET /api/courses/:courseId/queue`
+- `POST /api/courses/:courseId/sessions`
+- `DELETE /api/courses/:courseId/sessions/:sessionId`
+- `PUT /api/courses/:courseId/sessions/:sessionId/priority`
+- `POST /api/courses/:courseId/sessions/:sessionId/entries`
+- `DELETE /api/courses/:courseId/sessions/:sessionId/entries/mine`
+- `PUT /api/courses/:courseId/sessions/:sessionId/entries/:entryId/kind`
+- `POST /api/courses/:courseId/sessions/:sessionId/next`
+- `PUT /api/courses/:courseId/sessions/:sessionId/entries/:entryId/done`
+- `PUT /api/courses/:courseId/sessions/:sessionId/entries/:entryId/no-show`
 - `GET /api/courses/:courseId/vote-counts`
 - `PUT /api/courses/:courseId/questions/:questionId`
 - `PUT /api/courses/:courseId/questions/:questionId/answers/:answerId`

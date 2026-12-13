@@ -26,6 +26,8 @@
 - D-017 · A changed answer loses its validation; a changed anonymity level does not
 - D-018 · Similar questions are found by trigrams on the normalized title, and only suggested
 - D-019 · A merge is a reversible link; each question keeps its own author, level, answers and comments
+- D-020 · Live updates are SSE from the one web process, and say only that something changed
+- D-021 · The queue: short or priority questions pass long ones, and nobody is passed more than N times
 
 ---
 
@@ -57,7 +59,7 @@
 - **Rejected:** Render Free Postgres (expires, then deleted); a VPS (cost).
 - **Evidence:** https://render.com/docs/free (Free Postgres expiry, ephemeral filesystem, spin-down after 15 min, ~1 min cold start); https://neon.com/docs/introduction/plans (Free: 1 GB/project, 100 CU-hours/month, no pause for inactivity, no scheduled backups, 6 h restore window)
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-11
+- **Confirmed:** 2026-12-13
 - **Owner note:** Open the live URL before the defense (cold start). Export the database by hand before delivery (no scheduled backups on Neon Free).
 
 ## D-004 · The digest is triggered by a scheduled GitHub Actions workflow
@@ -117,7 +119,7 @@
 - **Why:** The professor agreed to the pilot with two conditions: „Sa nu deranjeze si sa fie rezultatele anonimizate” (INTERVIEW.md, professor 1). Office hours: „Si fizic si online,miercuri si joi de la 9:00-13:00” (professor 9). Demo before 10 January agreed (professor 14).
 - **Evidence:** INTERVIEW.md, professor interview of 2026-12-11, answers 1, 9, 14
 - **Source:** professor interview, approved by the user · confidence high
-- **Confirmed:** 2026-12-11
+- **Confirmed:** 2026-12-13
 - **Owner note:** "Să nu deranjeze" is read as: no unsolicited notifications or emails to staff. Ask the professor before announcing the pilot on Classroom.
 
 ## D-010 · An anonymous post never reveals its author to the roles it is hidden from
@@ -220,3 +222,23 @@
 - **Evidence:** README.md (Twist); CONTEXT.md (Merge, Duplicate, Staff); migrations/1797080487423_merged-questions.js, src/routes/merge.js, src/merged.js, public/js/merge.js, test/merge.test.js
 - **Source:** user, similar questions plan · confidence high
 - **Confirmed:** 2026-12-12
+
+## D-020 · Live updates are SSE from the one web process, and say only that something changed
+- **Status:** approved
+- **Date:** 2026-12-13
+- **Rule:** Live pages (the office-hours queue) subscribe to a Server-Sent Events stream served by the web process. An event says only that something changed, with no data about people; each page then reads its own view through the normal routes, which apply every rule about who sees what. The subscribers live in the process's memory, which is enough while the app runs as one instance.
+- **Why:** The project sheet wants the queue in real time (SSE or WebSocket). Render Free runs one instance (D-003), so no shared broker is needed. Sending only "changed" keeps the per-role rules in one place and under the no-leak test.
+- **Rejected:** WebSocket (a new dependency, and the updates go one way); Postgres LISTEN/NOTIFY (only needed with several instances); polling (not real time).
+- **Evidence:** README.md (Cerințe tehnice specifice); docs/PLAN-P43.md (Bucata 4); no code yet
+- **Source:** user, queue plan · confidence high
+- **Confirmed:** 2026-12-13
+
+## D-021 · The queue: short or priority questions pass long ones, and nobody is passed more than N times
+- **Status:** approved
+- **Date:** 2026-12-13
+- **Rule:** The base order is arrival time. A short question, or one in the folder staff marked as priority, passes the long ones ahead of it, but not another short or priority one, and never a student who has already been passed N times. Every entry of the session counts, also those already called, gone or removed, so leaving or being called never moves anyone back. The order depends only on the entries, never on the clock. The values live in one place (`RULE`) and are provisional until the professor answers (Q-003).
+- **Why:** The professor: „Short as jump first” and „Daca l-am mutat sa nu intarie pe cei din urma” (INTERVIEW.md, professor 7, 8). The project sheet wants a rule that is not FIFO, with a position that is stable and explainable: here a student moves back only when someone passes them, at most N times, and the page can say why.
+- **Rejected:** a weighted score (harder to explain, and positions move with every recalculation).
+- **Evidence:** INTERVIEW.md (professor 7, 8); README.md (Twist); no code yet
+- **Pending:** the professor's agreement to the shape and the values (Q-003)
+- **Source:** user, queue plan · confidence medium
