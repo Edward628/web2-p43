@@ -14,6 +14,8 @@ import { chromium } from 'playwright';
 import { loadConfig } from '../src/config.js';
 import { createApp } from '../src/app.js';
 import { renderMarkdown } from '../src/markdown.js';
+import { orderQueue } from '../src/queue-rule.js';
+import { CAPPED, FIRST, LONG, ME, PRIORITY_FOLDER, SESSION } from './queue-mock.js';
 
 const SCREENS_DIR = 'docs/design/screens';
 const WIDTHS = [360, 1440];
@@ -194,6 +196,54 @@ async function submitJoin(page, { name = 'Ana Popescu', password = 'parola-exemp
   await page.click('#submit');
 }
 
+// The queue (DS-p43-queue): the people of the mock, in the order orderQueue gives.
+const minutesAgo = (n) => new Date(new Date(NOW).getTime() - n * 60_000).toISOString();
+const MEETING = 'https://meet.example.test/abc-defg-hij';
+const queueSession = (mode = 'in_person') => ({
+  id: 1, mode, place: mode === 'online' ? null : 'Sala BM 204', openedAt: '2026-12-12T09:00:00+02:00',
+  priorityFolderId: PRIORITY_FOLDER, maxPasses: 2, noShowMinutes: 5,
+});
+const withStatus = (entries, id, status) => entries.map((e) => (e.id === id ? { ...e, status } : e));
+function placesIn(entries) {
+  const order = orderQueue(entries, { priorityFolderId: PRIORITY_FOLDER });
+  return { order, of: (id) => order.find((p) => p.id === id) ?? { position: null, passedBy: null, priority: null } };
+}
+const entryFields = (e) => ({
+  id: e.id, subject: e.subject, kind: e.kind, folderId: e.folderId, status: e.status, joinedAt: e.joinedAt.toISOString(), calledAt: e.calledAt ?? null,
+});
+// calledMinutesAgo: Elena, the first seen, is called and not finished yet.
+function staffQueue(entries, { calledMinutesAgo } = {}) {
+  const all = calledMinutesAgo === undefined ? entries : withStatus(entries, 1, 'called').map((e) => (e.id === 1 ? { ...e, calledAt: minutesAgo(calledMinutesAgo) } : e));
+  const { order, of } = placesIn(all);
+  const shown = [...all.filter((e) => e.status === 'called'), ...order.map((p) => all.find((e) => e.id === p.id))];
+  const list = shown.map((e) => ({ ...entryFields(e), name: { displayName: e.name }, ...of(e.id) }));
+  return () => json(200, { session: queueSession(), waiting: order.length, entries: list });
+}
+// status: the student's own entry (Andrei's), or null when they have none.
+function studentQueue(entries, { status = 'waiting', mode = 'in_person' } = {}) {
+  const all = status ? withStatus(entries, ME, status) : entries.filter((e) => e.id !== ME);
+  const { order, of } = placesIn(all);
+  const own = all.find((e) => e.id === ME);
+  const { position, passedBy, priority } = own ? of(ME) : {};
+  const mine = own && {
+    ...entryFields({ ...own, calledAt: status === 'called' ? minutesAgo(1) : null }),
+    position, ahead: position ? position - 1 : null, passedBy, priority,
+    link: status === 'called' && mode === 'online' ? MEETING : null,
+  };
+  return () => json(200, { session: queueSession(mode), waiting: order.length, mine: mine ?? null });
+}
+const noSession = () => json(200, { session: null });
+const staffCourse = () => course('professor');
+
+async function joinQueue(page, { send = true } = {}) {
+  if (send) {
+    await page.fill('#subject', 'Nu pornește baza de date în Docker și nu știu de ce');
+    await page.selectOption('#folder', { label: 'Proiect' });
+    await page.check('[name=kind][value=long]');
+  }
+  await page.click('#join-submit');
+}
+
 // Each state: the API stubs, then what to do on the page before the screenshot.
 const SCREENS = {
   'DS-p43-login': {
@@ -284,6 +334,37 @@ const SCREENS = {
       'not-found': { course: notFound },
     },
   },
+  'DS-p43-queue': {
+    path: '/queue.html?course=1',
+    states: {
+      default: { queue: studentQueue(SESSION) },
+      closed: { queue: noSession },
+      open: { queue: studentQueue(SESSION, { status: null }) },
+      'join-missing': { queue: studentQueue(SESSION, { status: null }), act: (page) => joinQueue(page, { send: false }) },
+      'join-error': { queue: studentQueue(SESSION, { status: null }), join: 'abort', act: (page) => joinQueue(page) },
+      'waiting-capped': { queue: studentQueue(CAPPED) },
+      'waiting-first': { queue: studentQueue(FIRST) },
+      'leave-confirm': { queue: studentQueue(SESSION), act: (page) => page.click('#leave') },
+      called: { queue: studentQueue(SESSION, { status: 'called' }) },
+      'called-online': { queue: studentQueue(SESSION, { status: 'called', mode: 'online' }) },
+      done: { queue: studentQueue(SESSION, { status: 'done' }) },
+      'no-show': { queue: studentQueue(SESSION, { status: 'no_show' }) },
+      reconnecting: { queue: studentQueue(SESSION), events: 'abort' },
+      'staff-closed': { course: staffCourse, queue: noSession },
+      'staff-closed-online': { course: staffCourse, queue: noSession, act: (page) => page.check('[name=mode][value=online]') },
+      'staff-open-missing': { course: staffCourse, queue: noSession, act: (page) => page.click('#open-submit') },
+      staff: { course: staffCourse, queue: staffQueue(SESSION) },
+      'staff-called': { course: staffCourse, queue: staffQueue(SESSION, { calledMinutesAgo: 2 }) },
+      'staff-no-show': { course: staffCourse, queue: staffQueue(SESSION, { calledMinutesAgo: 6 }) },
+      'staff-empty': { course: staffCourse, queue: staffQueue(withStatus(SESSION, 2, 'done').map((e) => ({ ...e, status: 'done' }))) },
+      'staff-error': { course: staffCourse, queue: staffQueue(SESSION), next: 'abort', act: (page) => page.click('#call-next') },
+      'staff-close-confirm': { course: staffCourse, queue: staffQueue(SESSION), act: (page) => page.click('#close') },
+      'staff-long': { course: staffCourse, queue: staffQueue(LONG) },
+      loading: { queue: never },
+      'load-error': { queue: serverError },
+      'not-found': { course: notFound, queue: notFound },
+    },
+  },
   'DS-p43-question': {
     path: '/question.html?course=1&question=1',
     states: {
@@ -368,6 +449,10 @@ async function shoot(browser, baseUrl, id, screen, state, theme, width, file) {
   await stub(page, '/api/courses/1/questions', s.questions);
   await stub(page, '/api/courses/1/questions/similar', s.similar ?? (() => json(200, { questions: [] })));
   await stub(page, '/api/courses/1/answer-counts', answerCounts);
+  await stub(page, '/api/courses/1/queue', s.queue);
+  await stub(page, '/api/courses/1/queue/events', s.events ?? never); // open, and quiet
+  await stub(page, '/api/courses/1/sessions/*/entries', s.join);
+  await stub(page, '/api/courses/1/sessions/*/next', s.next);
   await stub(page, '/api/courses/1/vote-counts', s.votes ?? (() => voteCounts()));
   await stub(page, '/api/courses/1/questions/1', s.question);
   await stub(page, '/api/courses/1/questions/1', s.save, 'PUT');

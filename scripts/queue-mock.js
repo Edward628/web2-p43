@@ -11,7 +11,7 @@ import { aheadText, staffWhy, studentWhy, waitingText } from '../public/js/queue
 
 const MOCK = new URL('../docs/design/mocks/DS-p43-queue.html', import.meta.url);
 const FOLDERS = { 1: 'Teme și laborator', 2: 'Proiect', 3: 'Examen' };
-const PRIORITY_FOLDER = 3;
+export const PRIORITY_FOLDER = 3;
 // The start estimate of the plan (Q-003); Q3 replaces it with real durations.
 const MINUTES = { short: 5, long: 15 };
 
@@ -24,22 +24,23 @@ const PEOPLE = [
   [5, 'Mara Ilie', 'long', 1, '10:15', 'Am o eroare la testele de integrare'],
   [6, 'Radu Matei', 'short', 2, '10:20', 'Trebuie să pun și diagrama în README?'],
 ];
-const ME = 3; // the student whose page the student states show
+export const ME = 3; // the student whose page the student states show
 
 const entry = ([id, name, kind, folderId, at, subject], status = 'waiting') => {
   const [h, m] = at.split(':').map(Number);
-  return { id, name, kind, folderId, subject, at, status, joinedAt: new Date(Date.UTC(2027, 0, 6, h, m)) };
+  // at is Bucharest time, UTC+2 in January (the screenshots run in Europe/Bucharest).
+  return { id, name, kind, folderId, subject, at, status, joinedAt: new Date(Date.UTC(2027, 0, 6, h - 2, m)) };
 };
-const people = (statuses, ids = [1, 2, 3, 4, 5]) => PEOPLE.filter(([id]) => ids.includes(id)).map((p) => entry(p, statuses[p[0]]));
+export const people = (statuses, ids = [1, 2, 3, 4, 5]) => PEOPLE.filter(([id]) => ids.includes(id)).map((p) => entry(p, statuses[p[0]]));
 
 // Elena has been seen; the others wait.
-const SESSION = people({ 1: 'done' });
+export const SESSION = people({ 1: 'done' });
 // Later: Vlad and Ioana have been seen, and Radu's short question passed the long ones.
-const CAPPED = people({ 1: 'done', 2: 'done', 4: 'done' }, [1, 2, 3, 4, 5, 6]);
+export const CAPPED = people({ 1: 'done', 2: 'done', 4: 'done' }, [1, 2, 3, 4, 5, 6]);
 // Later still: Andrei is next.
-const FIRST = people({ 1: 'done', 2: 'done', 4: 'done' });
+export const FIRST = people({ 1: 'done', 2: 'done', 4: 'done' });
 // Many waiting, with long text.
-const LONG = [
+export const LONG = [
   entry([1, 'Vlad Stan', 'long', 3, '9:05', 'Vreau să discutăm subiectele de la examenul din anul trecut']),
   ...Array.from({ length: 10 }, (_, i) => entry([i + 3, `Student ${i + 3}`, 'long', 2, `9:${10 + i}`, 'O întrebare despre proiect'])),
   entry([20, 'Alexandra-Maria Constantinescu-Popovici Wolfeschlegelsteinhausenbergerdorff', 'short', 1, '10:12',

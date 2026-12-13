@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consultații · Q&amp;A de curs</title>
+<!-- DS-p43-queue, built from docs/design/mocks/DS-p43-queue.html. -->
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/app.css">
+<script type="module" src="/js/queue.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <p class="app-name"><a href="/">Q&amp;A de curs</a></p>
+    <button class="button-secondary" id="logout" type="button">Ieși din cont</button>
+  </header>
+
+  <main class="content" id="content" aria-busy="true">
+    <a class="back" id="back" href="/">← Cursurile tale</a>
+    <div class="alert" id="alert" role="alert" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <p><strong id="alert-title"></strong> <span id="alert-text"></span></p>
+    </div>
+    <button class="button-secondary" id="retry" type="button" hidden>Încearcă din nou</button>
+    <div class="empty" id="not-found" hidden>
+      <h1>Nu găsim cursul</h1>
+      <p class="help">Linkul e greșit sau nu ești membru la acest curs.</p>
+      <a class="button" href="/">Vezi cursurile tale</a>
+    </div>
+
+    <div id="ready" class="queue-page" hidden>
+      <div role="status"><p class="note" id="reconnecting" hidden></p></div>
+      <h1>Consultații</h1>
+
+      <!-- Student -->
+      <div id="student" hidden>
+        <div class="empty" id="closed" hidden>
+          <p><strong>Nu sunt consultații deschise acum.</strong></p>
+          <p class="help">Când profesorul deschide o sesiune, te poți înscrie aici. Pagina se actualizează singură.</p>
+        </div>
+        <div class="session-facts" id="facts" hidden><p id="facts-place"></p><p class="help" id="facts-waiting"></p></div>
+
+        <div class="called" id="called" role="alert" hidden>
+          <h2>E rândul tău!</h2>
+          <p id="called-room" hidden>Mergi acum la <strong id="room-name"></strong>.</p>
+          <p id="called-online" hidden>Intră acum în întâlnire.</p>
+          <div class="actions" id="meeting" hidden><a class="button" id="meeting-link">Intră în întâlnire</a></div>
+          <p class="help link-text" id="meeting-url" hidden></p>
+          <p class="help" id="called-note"></p>
+        </div>
+
+        <div id="waiting" hidden>
+          <div class="queue-place" role="status">
+            <p class="help">Locul tău în coadă</p>
+            <p class="number" id="position"></p>
+            <p id="ahead"></p>
+            <p id="first" hidden><strong>Urmezi tu.</strong> Pregătește-te: profesorul te cheamă când termină consultația de acum.</p>
+          </div>
+          <ul class="why" id="why"></ul>
+          <p class="note spaced">Ține pagina deschisă: când e rândul tău, auzi un sunet și titlul paginii se schimbă.</p>
+          <div class="actions spaced" id="waiting-actions">
+            <button class="button-secondary" id="notify" type="button" hidden>Anunță-mă și printr-o notificare</button>
+            <button class="button-secondary" id="leave" type="button">Ieși din coadă</button>
+          </div>
+          <div class="note spaced" id="leave-confirm" hidden>
+            <p class="first"><strong>Ieși din coadă?</strong> Dacă revii, intri la final.</p>
+            <div class="actions"><button class="button" id="leave-yes" type="button">Ieși din coadă</button><button class="button-secondary" id="leave-no" type="button">Rămân</button></div>
+          </div>
+        </div>
+
+        <p class="note" id="done-note" hidden>Consultația ta s-a încheiat. Mai ai o întrebare? Poți intra din nou în coadă, la final.</p>
+        <p class="note" id="no-show-note" hidden>Nu ai venit în 5 minute după ce ai fost chemat, așa că ai fost scos din coadă. Poți intra din nou, la final.</p>
+
+        <section class="section" id="join" hidden>
+          <h2 id="join-title">Intră în coadă</h2>
+          <div class="alert" id="join-error" role="alert" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+              <path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <p><strong>Serverul nu răspunde acum.</strong> <span>Nu ai intrat în coadă. Încearcă din nou.</span></p>
+          </div>
+          <form id="join-form" novalidate>
+            <div class="field">
+              <label for="subject">Despre ce vrei să întrebi?</label>
+              <input id="subject" type="text" maxlength="150" autocomplete="off" aria-describedby="subject-help">
+              <p class="field-error" id="subject-error" hidden></p>
+              <p class="help" id="subject-help">Doar profesorul și asistenții îți văd numele și ce scrii aici.</p>
+            </div>
+            <div class="field">
+              <label for="folder">Folder</label>
+              <select id="folder"><option value="">Alege folderul</option></select>
+              <p class="field-error" id="folder-error" hidden></p>
+            </div>
+            <fieldset class="field" id="kind">
+              <legend>Cât durează?</legend>
+              <label class="choice"><input type="radio" name="kind" value="short"><span><b>Întrebare scurtă</b><span>Câteva minute: o lămurire, o confirmare.</span></span></label>
+              <label class="choice"><input type="radio" name="kind" value="long"><span><b>Întrebare lungă</b><span>Ceva de discutat sau de depanat împreună.</span></span></label>
+              <p class="field-error" id="kind-error" hidden></p>
+            </fieldset>
+            <p class="note" id="rule-note"></p>
+            <div class="actions spaced"><button class="button" id="join-submit" type="submit">Intră în coadă</button></div>
+          </form>
+        </section>
+      </div>
+
+      <!-- Staff -->
+      <div id="staff" hidden>
+        <section id="open-session" hidden>
+          <h2>Deschide o sesiune</h2>
+          <form id="open-form" novalidate>
+            <fieldset class="field">
+              <legend>Unde?</legend>
+              <label class="choice"><input type="radio" name="mode" value="in_person" checked><span><b>Fizic</b><span>Studenții văd sala.</span></span></label>
+              <label class="choice"><input type="radio" name="mode" value="online"><span><b>Online</b><span>Linkul îl vede doar studentul chemat.</span></span></label>
+            </fieldset>
+            <div class="field" id="room-field">
+              <label for="room">Sala</label>
+              <input id="room" type="text" maxlength="150">
+              <p class="field-error" id="room-error" hidden></p>
+            </div>
+            <div class="field" id="link-field" hidden>
+              <label for="link">Linkul întâlnirii</label>
+              <input id="link" type="url" maxlength="500" aria-describedby="link-help">
+              <p class="field-error" id="link-error" hidden></p>
+              <p class="help" id="link-help">Un link care începe cu https://</p>
+            </div>
+            <div class="actions"><button class="button" id="open-submit" type="submit">Deschide sesiunea</button></div>
+          </form>
+        </section>
+
+        <div id="session" hidden>
+          <div class="alert" id="call-error" role="alert" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+              <path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <p><strong>Serverul nu răspunde acum.</strong> <span>Niciun student nu a fost chemat. Încearcă din nou.</span></p>
+          </div>
+          <div class="session-facts"><p id="staff-place"></p><p class="help" id="staff-waiting"></p></div>
+          <div class="actions">
+            <button class="button" id="call-next" type="button">Cheamă următorul</button>
+            <button class="button-secondary" id="close" type="button">Închide sesiunea</button>
+          </div>
+          <div class="note spaced" id="close-confirm" hidden>
+            <p class="first"><strong>Închizi sesiunea?</strong> <span id="close-text"></span></p>
+            <div class="actions"><button class="button" id="close-yes" type="button">Închide sesiunea</button><button class="button-secondary" id="close-no" type="button">Renunță</button></div>
+          </div>
+          <div class="field priority">
+            <label for="priority">Subiect prioritar</label>
+            <select id="priority" aria-describedby="priority-help"><option value="">Niciunul</option></select>
+            <p class="help" id="priority-help">Întrebările din acest folder trec înaintea celor lungi, ca întrebările scurte.</p>
+          </div>
+          <section class="section" id="called-section" hidden>
+            <h2>Acum la consultație</h2>
+            <div id="called-list"></div>
+          </section>
+          <section class="section" id="queue-section" hidden>
+            <h2>În coadă</h2>
+            <ol class="queue" id="queue"></ol>
+          </section>
+          <div class="empty spaced-lg" id="queue-empty" hidden>
+            <p><strong>Nu așteaptă nimeni.</strong></p>
+            <p class="help">Studenții care intră în coadă apar aici imediat.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="loading" role="status" aria-label="Se încarcă coada">
+      <span class="skeleton skeleton-h1" aria-hidden="true"></span>
+      <span class="skeleton skeleton-row" aria-hidden="true"></span>
+      <span class="skeleton skeleton-row" aria-hidden="true"></span>
+    </div>
+  </main>
+</body>
+</html>

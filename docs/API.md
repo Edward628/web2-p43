@@ -210,6 +210,14 @@ and its values are in `src/queue-rule.js` (provisional, Q-003).
   `{"id","name":{"displayName"},"subject","kind","folderId","status","joinedAt","calledAt","position","passedBy","priority"}`.
   No answer has a user's id or email.
 
+#### GET /api/courses/:courseId/queue/events
+The live stream of the queue (D-020), for every member: `200`, `Content-Type:
+text/event-stream`. After each change of the course's queue (a session opened or
+closed, the priority folder, someone joining, leaving, called, finished or removed)
+it sends `data: changed`, and nothing else: the page then reads `GET …/queue`, which
+says what this viewer may see. Refused requests send nothing. A comment line (`:`)
+every 25 s keeps a quiet stream open. `401` without a session, `404` for a non-member.
+
 #### POST /api/courses/:courseId/sessions
 Staff open a session. Body `{"mode":"in_person","place":room}` (1 to 150 characters) or
 `{"mode":"online","place":link}` (an `https://` link, at most 500 characters).

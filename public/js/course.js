@@ -2,7 +2,7 @@
 // GET /api/courses/:id, its /questions, /answer-counts and /vote-counts (C-001). The
 // list comes whole, so the folder filter works here, without another request.
 // Text is set with textContent only.
-import { askUrl, idFromUrl, loadPage, questionUrl } from './page.js';
+import { askUrl, idFromUrl, loadPage, questionUrl, queueUrl } from './page.js';
 import { ROLE, describeAuthor, formatAnswers, formatWhen } from './format.js';
 import { icon, textElement, validatedFact } from './posts.js';
 
@@ -39,6 +39,7 @@ function showCourse({ course }, { questions: all }, { answerCounts }, { voteCoun
   byId('course-name').textContent = course.name;
   byId('role').textContent = ROLE[course.role];
   for (const link of document.querySelectorAll('.ask-link')) link.href = askUrl(course.id);
+  byId('queue-link').href = queueUrl(course.id);
 
   const folderNames = new Map(course.folders.map(({ id, name }) => [id, name]));
   const answers = new Map(answerCounts.map((counts) => [counts.questionId, counts]));
