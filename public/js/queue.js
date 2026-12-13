@@ -8,7 +8,7 @@ import { showErrors } from './compose.js';
 import { formatCount, formatTime, formatWhen } from './format.js';
 import { courseUrl, hideAlert, idFromUrl, loadPage, showAlert } from './page.js';
 import { textElement } from './posts.js';
-import { aheadText, ruleNote, staffWhy, studentWhy, waitingText } from './queue-text.js';
+import { aheadText, estimateNote, ruleNote, staffWhy, studentWhy, waitText, waitingText } from './queue-text.js';
 
 const courseId = idFromUrl('course');
 const base = `/api/courses/${courseId}`;
@@ -129,7 +129,7 @@ function announceCalled(session) {
 
 // ---- Student ----
 
-function renderStudent({ session, waiting, mine }) {
+function renderStudent({ session, waiting, mine, estimate }) {
   show('closed', !session);
   const status = session ? mine?.status : null;
   const active = status === 'waiting' || status === 'called';
@@ -171,8 +171,9 @@ function renderStudent({ session, waiting, mine }) {
     byId('position').textContent = mine.position;
     show('ahead', mine.ahead > 0);
     show('first', mine.ahead === 0);
-    byId('ahead').textContent = aheadText(mine.ahead);
+    if (mine.ahead > 0) byId('ahead').textContent = `${aheadText(mine.ahead)} · ${waitText(estimate.minutes)}`;
     const why = studentWhy({ ...mine, at: formatTime(mine.joinedAt), folderName: folderNames.get(mine.folderId) }, session);
+    if (mine.ahead > 0) why.push(estimateNote(estimate.basedOn, estimate.startMinutes));
     byId('why').replaceChildren(...why.map((line) => textElement('li', line)));
     show('notify', canNotify());
     show('waiting-actions', confirming !== 'leave');

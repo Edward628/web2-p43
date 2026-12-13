@@ -15,7 +15,8 @@ import { loadConfig } from '../src/config.js';
 import { createApp } from '../src/app.js';
 import { renderMarkdown } from '../src/markdown.js';
 import { orderQueue } from '../src/queue-rule.js';
-import { CAPPED, FIRST, LONG, ME, PRIORITY_FOLDER, SESSION } from './queue-mock.js';
+import { waitFor } from '../src/eta.js';
+import { CAPPED, FIRST, HISTORY, LONG, ME, PRIORITY_FOLDER, SESSION } from './queue-mock.js';
 
 const SCREENS_DIR = 'docs/design/screens';
 const WIDTHS = [360, 1440];
@@ -220,7 +221,7 @@ function staffQueue(entries, { calledMinutesAgo } = {}) {
   return () => json(200, { session: queueSession(), waiting: order.length, entries: list });
 }
 // status: the student's own entry (Andrei's), or null when they have none.
-function studentQueue(entries, { status = 'waiting', mode = 'in_person' } = {}) {
+function studentQueue(entries, { status = 'waiting', mode = 'in_person', history = HISTORY } = {}) {
   const all = status ? withStatus(entries, ME, status) : entries.filter((e) => e.id !== ME);
   const { order, of } = placesIn(all);
   const own = all.find((e) => e.id === ME);
@@ -230,7 +231,9 @@ function studentQueue(entries, { status = 'waiting', mode = 'in_person' } = {}) 
     position, ahead: position ? position - 1 : null, passedBy, priority,
     link: status === 'called' && mode === 'online' ? MEETING : null,
   };
-  return () => json(200, { session: queueSession(mode), waiting: order.length, mine: mine ?? null });
+  const ahead = position ? order.slice(0, position - 1).map((p) => all.find((e) => e.id === p.id).kind) : null;
+  const estimate = ahead && { ...waitFor(ahead, history), startMinutes: { short: 5, long: 15 } };
+  return () => json(200, { session: queueSession(mode), waiting: order.length, mine: mine ?? null, ...(own ? { estimate } : {}) });
 }
 const noSession = () => json(200, { session: null });
 const staffCourse = () => course('professor');
@@ -342,6 +345,7 @@ const SCREENS = {
       open: { queue: studentQueue(SESSION, { status: null }) },
       'join-missing': { queue: studentQueue(SESSION, { status: null }), act: (page) => joinQueue(page, { send: false }) },
       'join-error': { queue: studentQueue(SESSION, { status: null }), join: 'abort', act: (page) => joinQueue(page) },
+      'waiting-no-history': { queue: studentQueue(SESSION, { history: { short: { minutes: 5, basedOn: 0 }, long: { minutes: 15, basedOn: 0 } } }) },
       'waiting-capped': { queue: studentQueue(CAPPED) },
       'waiting-first': { queue: studentQueue(FIRST) },
       'leave-confirm': { queue: studentQueue(SESSION), act: (page) => page.click('#leave') },

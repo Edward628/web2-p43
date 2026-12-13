@@ -7,13 +7,12 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { RULE, orderQueue } from '../src/queue-rule.js';
-import { aheadText, staffWhy, studentWhy, waitingText } from '../public/js/queue-text.js';
+import { waitFor } from '../src/eta.js';
+import { aheadText, estimateNote, staffWhy, studentWhy, waitText, waitingText } from '../public/js/queue-text.js';
 
 const MOCK = new URL('../docs/design/mocks/DS-p43-queue.html', import.meta.url);
 const FOLDERS = { 1: 'Teme și laborator', 2: 'Proiect', 3: 'Examen' };
 export const PRIORITY_FOLDER = 3;
-// The start estimate of the plan (Q-003); Q3 replaces it with real durations.
-const MINUTES = { short: 5, long: 15 };
 
 // [id, name, kind, folder, joined at (h:mm), subject]
 const PEOPLE = [
@@ -51,11 +50,9 @@ const order = (entries) => orderQueue(entries, { priorityFolderId: PRIORITY_FOLD
   ...place, ...entries.find((e) => e.id === place.id),
 }));
 
-const minutes = (n) => `${n}${n % 100 >= 20 ? ' de' : ''} minute`;
 const RULE_TEXT = { maxPasses: RULE.maxPasses, folderName: FOLDERS[PRIORITY_FOLDER] };
-// The page says the same (public/js/queue-text.js); the estimate is the mock's
-// own until Q3 learns it from real durations.
-const ESTIMATE_NOTE = 'Timpul estimat vine din durata consultațiilor de până acum.';
+// The mock's history: past consultations took 5 minutes (short) and 15 (long) on average.
+export const HISTORY = { short: { minutes: 5, basedOn: 4 }, long: { minutes: 15, basedOn: 6 } };
 
 const row = (e) => `<li><span class="number">${e.position}</span><div><p class="byline"><b>${e.name}</b><span class="badge">${e.kind === 'short' ? 'scurtă' : 'lungă'}</span><span>${FOLDERS[e.folderId]}</span></p><p>${e.subject}</p><p class="muted">${staffWhy(e, RULE_TEXT)}</p><div class="actions"><button class="button-secondary" type="button">${e.kind === 'short' ? 'Schimbă în lungă' : 'Schimbă în scurtă'}</button></div></div></li>`;
 
@@ -65,12 +62,12 @@ function place(states, entries) {
   const line = order(entries);
   const me = line.find((e) => e.id === ME);
   const ahead = line.slice(0, me.position - 1);
-  const wait = ahead.reduce((sum, e) => sum + MINUTES[e.kind], 0);
+  const wait = waitFor(ahead.map((e) => e.kind), HISTORY);
   const status = me.position === 1
     ? '<p><strong>Urmezi tu.</strong> Pregătește-te: profesorul te cheamă când termină consultația de acum.</p>'
-    : `<p>${aheadText(ahead.length)} · timp estimat: în jur de ${minutes(wait)}</p>`;
+    : `<p>${aheadText(ahead.length)} · ${waitText(wait.minutes)}</p>`;
   return `<div data-in="${states}"><div class="queue-place" role="status"><p class="muted">Locul tău în coadă</p><p class="number">${me.position}</p>${status}</div>
-          <ul class="why">${[...studentWhy({ ...me, folderName: FOLDERS[me.folderId] }, RULE_TEXT), ESTIMATE_NOTE].map((text) => `<li>${text}</li>`).join('')}</ul></div>`;
+          <ul class="why">${[...studentWhy({ ...me, folderName: FOLDERS[me.folderId] }, RULE_TEXT), ...(ahead.length ? [estimateNote(wait.basedOn)] : [])].map((text) => `<li>${text}</li>`).join('')}</ul></div>`;
 }
 
 const DEFAULT_STUDENT = 'open join-missing join-error waiting leave-confirm done no-show reconnecting';

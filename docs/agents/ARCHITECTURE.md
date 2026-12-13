@@ -33,6 +33,7 @@ GitHub Actions schedule ──────────────────�
 | Posts | src/posts.js | What the routes for questions, answers and comments share: the title and body limits and the anonymity level a role may choose, for a new post and for an edit (D-013) | src/authorship.js |
 | Merged questions | src/merged.js | Answer and vote counts over a question and its duplicates (D-019) | Postgres |
 | Live updates | src/live.js | The open event streams of each course, in this process's memory; a change sends them `changed` and nothing else (D-020) | – |
+| Estimated wait | src/eta.js | The estimated wait from the latest real durations, per kind, and its provisional values (`ETA`, Q-003) | nothing |
 | Queue rule | src/queue-rule.js | The order of the office-hours queue, a pure function, and its provisional values (D-021, Q-003) | nothing |
 | Similarity | src/similar.js | Finds similar questions by title, with `pg_trgm` and `unaccent`; holds the threshold (D-018) | Postgres |
 | Markdown | src/markdown.js | Markdown → a tree of allowed elements, never HTML; nesting limited to 20 levels (D-015) | – |
