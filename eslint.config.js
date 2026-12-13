@@ -9,6 +9,10 @@ const nodeGlobals = {
   fetch: 'readonly',
   setTimeout: 'readonly',
   clearTimeout: 'readonly',
+  setInterval: 'readonly',
+  clearInterval: 'readonly',
+  AbortController: 'readonly',
+  TextDecoder: 'readonly',
 };
 
 export default [

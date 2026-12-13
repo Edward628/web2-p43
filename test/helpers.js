@@ -113,7 +113,7 @@ export async function request(baseUrl, path, { method = 'GET', body, cookie, ip 
     headers['Content-Type'] = 'application/json';
     payload = JSON.stringify(body);
   }
-  return fetch(baseUrl + path, { method, headers, body: payload, redirect: 'manual' });
+  return fetch(baseUrl + path, { method, headers, body: payload, redirect: 'manual', signal });
 }
 
 // A Server-Sent Events stream. text(ms) waits ms and returns what arrived since
