@@ -1,12 +1,13 @@
 # TODO · P43
 
 Ce a rămas de făcut, în ordine. Starea fiecărei cerințe: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
-Termene: [docs/PLAN-P43.md](docs/PLAN-P43.md). Actualizat: 2026-12-12.
+Termene: [docs/PLAN-P43.md](docs/PLAN-P43.md). Actualizat: 2026-12-13.
 
 ## Acum
-- [ ] Auto-deploy-ul nu merge încă: Render nu primește evenimente de la GitHub, deci un merge în `main` nu ajunge singur pe live
+- [x] Auto-deploy la merge în `main` (2026-12-13; dovada, cu orele, în REQUIREMENTS.md)
 - [x] Manual Deploy pentru PR 5–8 (`97b4a4a`), smoke pe live și dovezile în REQUIREMENTS.md
-- [ ] Manual Deploy pentru PR 9, apoi dovada în REQUIREMENTS.md
+- [x] PR 9, 10 și 11 pe live prin auto-deploy (2026-12-13)
+- [ ] Verificarea în browser, pe live, a PR 9, 10 și 11, apoi dovada în REQUIREMENTS.md
 
 ## Q&A pentru pilot (twist, partea A)
 Pilotul de 2 săptămâni trebuie să pornească cel târziu pe 26 decembrie.
@@ -20,8 +21,8 @@ Pilotul de 2 săptămâni trebuie să pornească cel târziu pe 26 decembrie.
 - [x] PR 9: modificarea postărilor proprii
 
 ## După pornirea pilotului (câte un plan pentru fiecare)
-- [ ] PR 10: întrebări similare la scriere (D-018) (gata pe branch, nepublicat)
-- [ ] PR 11: fuziunea duplicatelor (D-019) (gata pe branch, nepublicat)
+- [x] PR 10: întrebări similare la scriere (D-018)
+- [x] PR 11: fuziunea duplicatelor (D-019)
 - [ ] După ce pilotul are destule întrebări: calibrarea pragului ([Q-005](docs/agents/OPEN-QUESTIONS.md)), cu duplicatele reale prinse și cele ratate, și de ce
 - [ ] Căutare cu filtre; pagina „întrebări fără răspuns” cu SLA ([Q-004](docs/agents/OPEN-QUESTIONS.md))
 - [ ] Coada de consultații, twist partea B ([Q-003](docs/agents/OPEN-QUESTIONS.md)), și o sesiune reală
