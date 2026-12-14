@@ -238,11 +238,11 @@
 ## D-021 · The queue: short or priority questions pass long ones, and nobody is passed more than N times
 - **Status:** approved
 - **Date:** 2026-12-13
-- **Rule:** The base order is arrival time. A short question, or one in the folder staff marked as priority, passes the long ones ahead of it, but not another short or priority one, and never a student who has already been passed N times. Every entry of the session counts, also those already called, gone or removed, so leaving or being called never moves anyone back. The order depends only on the entries, never on the clock. The values live in one place (`RULE`), so they can still change; they are the user's, from the interviews (Q-003).
+- **Rule:** The base order is arrival time. A short question, or one in the folder staff marked as priority, passes the long ones ahead of it, but not another short or priority one, and never a student who has already been passed N times. Every entry of the session counts, also those already called, gone or removed, so leaving or being called never moves anyone back. The order depends only on the entries, never on the clock. The values live in one place (`RULE`), so they can still change; they were proposed by the assistant (Claude), accepted by the user; the shape of the rule is from the professor's interview (Q-003).
 - **Why:** The professor: „Short as jump first” and „Daca l-am mutat sa nu intarie pe cei din urma” (INTERVIEW.md, professor 7, 8). The project sheet wants a rule that is not FIFO, with a position that is stable and explainable: here a student moves back only when someone passes them, at most N times, and the page can say why.
 - **Rejected:** a weighted score (harder to explain, and positions move with every recalculation).
 - **Evidence:** INTERVIEW.md (professor 7, 8); README.md (Twist); src/queue-rule.js, src/routes/queue.js, test/queue-rule.test.js, test/queue.test.js
-- **Source:** user, from INTERVIEW.md (professor 7, 8), queue plan; values: the user, 2026-12-14 (Q-003) · confidence high
+- **Source:** the shape of the rule from the professor's interview (INTERVIEW.md, professor 7, 8); the values proposed by the assistant (Claude), accepted by the user (Q-003); queue plan · confidence high
 - **Confirmed:** 2026-12-14
 
 ## D-022 · The queue: called in the page only; staff run it; the duration is measured; the link goes to the one called
@@ -262,5 +262,5 @@
 - **Why:** The project sheet: „Timpul estimat se învață din duratele reale”. The durations are measured by the server (D-022), so the estimate stays honest; the cap keeps a forgotten „Am terminat” from inflating it.
 - **Rejected:** durations typed by staff (D-022).
 - **Evidence:** README.md (Twist); src/eta.js, src/routes/queue.js, public/js/queue.js, public/js/queue-text.js, test/eta.test.js, test/queue.test.js, test/page-scripts.test.js; docs/API.md
-- **Source:** user, queue plan (Q3), values 2026-12-13, approved 2026-12-14 · confidence high
+- **Source:** the method and values proposed by the assistant (Claude), accepted by the user (queue plan Q3, 2026-12-13; approved 2026-12-14); the shape of the rule from the professor's interview (Q-003) · confidence high
 - **Confirmed:** 2026-12-14
