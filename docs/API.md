@@ -193,7 +193,7 @@ already merged into it follow. DELETE separates this question only. Nothing else
 
 ### The office-hours queue (D-021)
 One open session per course. Staff are the assistants and the professor; the order
-and its values are in `src/queue-rule.js` (provisional, Q-003).
+and its values are in `src/queue-rule.js` (Q-003); the estimated wait in `src/eta.js` (D-023).
 
 #### GET /api/courses/:courseId/queue
 - `200 {"session":null}`: no open session.
@@ -204,7 +204,12 @@ and its values are in `src/queue-rule.js` (provisional, Q-003).
   `{"id","subject","kind","folderId","status","joinedAt","calledAt","position","ahead","passedBy","priority","link"}`;
   `position`, `ahead`, `passedBy` and `priority` (`"short"`, `"folder"` or null) are set
   only while I wait; `link` only when I am called to an online session. Nothing about
-  anyone else, beyond how many wait.
+  anyone else, beyond how many wait. While I wait, also
+  `"estimate":{"minutes","basedOn","startMinutes":{"short","long"}}`: my estimated wait, the sum
+  over those ahead of the average of the latest 10 finished consultations of their kind in this
+  course (each counted as at most 60 minutes), or of the start value while there is none;
+  `basedOn` is how many real durations it comes from (0: only start values). `null` when I am
+  not waiting. Staff get no estimate and no durations.
 - For staff: `200 {"session":{...},"waiting":number,"entries":[...]}`, with `place` always
   set. `entries`: those called, then those waiting in order:
   `{"id","name":{"displayName"},"subject","kind","folderId","status","joinedAt","calledAt","position","passedBy","priority"}`.

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { parseId } from '../auth/require-member.js';
 import { describeQueuers } from '../authorship.js';
 import { cleanTitle, viewerOf } from '../posts.js';
+import { ETA, perKind, waitFor } from '../eta.js';
 import { RULE, orderQueue } from '../queue-rule.js';
 
 const SESSIONS = '/api/courses/:courseId/sessions';
@@ -43,6 +44,16 @@ export function queueRouter(pool, hub) {
      FROM queue_entries WHERE session_id = $1 ORDER BY id`,
     [sessionId],
   )).rows;
+
+  // The latest finished consultations of the course, per kind, newest first.
+  const durationsOf = async (courseId) => (await pool.query(
+    `SELECT kind, minutes FROM (
+       SELECT kind, extract(epoch FROM finished_at - called_at) / 60 AS minutes,
+              row_number() OVER (PARTITION BY kind ORDER BY finished_at DESC, id DESC) AS latest
+       FROM queue_entries WHERE course_id = $1 AND status = 'done' AND finished_at IS NOT NULL
+     ) d WHERE latest <= $2 ORDER BY latest`,
+    [courseId, ETA.etaWindow],
+  )).rows.map((row) => ({ kind: row.kind, minutes: Number(row.minutes) }));
 
   // Runs change(client, session) with the session locked, so that people
   // joining, leaving and being called take turns. change answers [status, body].
@@ -126,6 +137,7 @@ export function queueRouter(pool, hub) {
       const own = rows.filter((row) => row.user_id === req.user.id).at(-1);
       if (!own) return res.json({ ...view, mine: null });
       const { position, passedBy, priority } = placeOf(own);
+      const kindsAhead = position === null ? null : order.slice(0, position - 1).map((place) => rows.find((row) => row.id === place.id).kind);
       view.mine = {
         ...fields(own),
         position,
@@ -134,6 +146,8 @@ export function queueRouter(pool, hub) {
         priority,
         link: own.status === 'called' && session.mode === 'online' ? session.place : null,
       };
+      // My estimated wait, while I wait: from the latest real durations (src/eta.js).
+      view.estimate = kindsAhead && { ...waitFor(kindsAhead, perKind(await durationsOf(req.course.id), ETA)), startMinutes: ETA.startMinutes };
       res.json(view);
     } catch (err) {
       next(err);

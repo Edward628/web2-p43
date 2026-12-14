@@ -8,7 +8,7 @@
 // those before them. Every entry of the session counts, also those called, done,
 // gone or removed: so being called or leaving never moves anyone back.
 
-// Provisional until the professor answers (Q-003).
+// The values (the user, from the interviews, Q-003), in one place so they can change.
 export const RULE = Object.freeze({ maxPasses: 2, noShowMinutes: 5 });
 
 // 'short', 'folder' or null.

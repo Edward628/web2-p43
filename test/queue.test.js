@@ -259,6 +259,65 @@ test('finishing records how long it took, from the call', async () => {
   await refused(await send('PUT', done, 'professor'), 409, 'not_called');
 });
 
+// Finished consultations of the course, with set durations (minutes).
+async function finished(session, who, kind, minutes) {
+  const entry = await join(session, who, kind);
+  await pool.query(
+    "UPDATE queue_entries SET status = 'done', called_at = now() - make_interval(secs => $2 * 60), finished_at = now() WHERE id = $1",
+    [entry, minutes],
+  );
+}
+
+test('a waiting student sees the estimated wait: the start values until consultations are finished', async () => {
+  const session = await open();
+  await join(session, 'ana', 'short');
+  await join(session, 'ion', 'long');
+  await join(session, 'vera', 'long');
+  assert.deepEqual((await queue('ana')).estimate, { minutes: 0, basedOn: 0, startMinutes: { short: 5, long: 15 } });
+  assert.deepEqual((await queue('vera')).estimate, { minutes: 5 + 15, basedOn: 0, startMinutes: { short: 5, long: 15 } });
+});
+
+test('the estimate learns from the finished consultations of the course, per kind', async () => {
+  const session = await open();
+  await finished(session, 'dan', 'short', 3);
+  await finished(session, 'dan', 'long', 10);
+  await finished(session, 'dan', 'long', 200); // "Am terminat" forgotten: counts as 60
+  // Not durations: someone removed, and a consultation still going on.
+  const gone = await join(session, 'dan', 'long');
+  await pool.query("UPDATE queue_entries SET status = 'no_show', called_at = now() - interval '2 hours' WHERE id = $1", [gone]);
+  await join(session, 'ana', 'short');
+  await join(session, 'ion', 'long');
+  await join(session, 'vera', 'long');
+  assert.deepEqual((await queue('vera')).estimate, { minutes: 3 + 35, basedOn: 3, startMinutes: { short: 5, long: 15 } });
+
+  // Another course's durations do not count.
+  const other = await createCourse(pool, { name: 'Alt curs', members: { [people.ana.id]: 'student', [people.professor.id]: 'professor' }, folders: ['Teme'] });
+  const res = await request(app.baseUrl, `/api/courses/${other.id}/sessions`, { method: 'POST', cookie: people.professor.cookie, body: { mode: 'in_person', place: ROOM } });
+  const otherSession = (await res.json()).session.id;
+  const otherFolder = (await pool.query('SELECT id FROM folders WHERE course_id = $1', [other.id])).rows[0].id;
+  for (const kind of ['short', 'long']) {
+    const joined = await request(app.baseUrl, `/api/courses/${other.id}/sessions/${otherSession}/entries`, {
+      method: 'POST', cookie: people.ana.cookie, body: { subject: 'X', kind, folderId: otherFolder },
+    });
+    if (kind === 'short') {
+      await pool.query("UPDATE queue_entries SET status = 'done', called_at = now() - interval '50 minutes', finished_at = now() WHERE id = $1", [(await joined.json()).entry.id]);
+    }
+  }
+  const view = await (await request(app.baseUrl, `/api/courses/${other.id}/queue`, { cookie: people.ana.cookie })).json();
+  assert.deepEqual(view.estimate, { minutes: 0, basedOn: 0, startMinutes: { short: 5, long: 15 } });
+  assert.deepEqual((await queue('vera')).estimate, { minutes: 3 + 35, basedOn: 3, startMinutes: { short: 5, long: 15 } });
+});
+
+test('the estimate is only for the student waiting: none once called, and staff see no durations', async () => {
+  const session = await open();
+  await finished(session, 'dan', 'short', 3);
+  await join(session, 'ana', 'short');
+  await callNext(session);
+  assert.equal((await queue('ana')).estimate, null);
+  assert.equal((await queue('dan')).estimate, null);
+  assert.ok(!JSON.stringify(await queue('professor')).includes('estimate'));
+});
+
 test('a student called and absent for 5 minutes is removed, and can join again as new', async () => {
   const session = await open();
   const ana = await join(session, 'ana');

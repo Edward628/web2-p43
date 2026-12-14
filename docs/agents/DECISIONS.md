@@ -29,6 +29,7 @@
 - D-020 · Live updates are SSE from the one web process, and say only that something changed
 - D-021 · The queue: short or priority questions pass long ones, and nobody is passed more than N times
 - D-022 · The queue: called in the page only; staff run it; the duration is measured; the link goes to the one called
+- D-023 · The estimated wait: the average of the latest real durations of each kind in the course
 
 ---
 
@@ -237,12 +238,12 @@
 ## D-021 · The queue: short or priority questions pass long ones, and nobody is passed more than N times
 - **Status:** approved
 - **Date:** 2026-12-13
-- **Rule:** The base order is arrival time. A short question, or one in the folder staff marked as priority, passes the long ones ahead of it, but not another short or priority one, and never a student who has already been passed N times. Every entry of the session counts, also those already called, gone or removed, so leaving or being called never moves anyone back. The order depends only on the entries, never on the clock. The values live in one place (`RULE`) and are provisional until the professor answers (Q-003).
+- **Rule:** The base order is arrival time. A short question, or one in the folder staff marked as priority, passes the long ones ahead of it, but not another short or priority one, and never a student who has already been passed N times. Every entry of the session counts, also those already called, gone or removed, so leaving or being called never moves anyone back. The order depends only on the entries, never on the clock. The values live in one place (`RULE`), so they can still change; they are the user's, from the interviews (Q-003).
 - **Why:** The professor: „Short as jump first” and „Daca l-am mutat sa nu intarie pe cei din urma” (INTERVIEW.md, professor 7, 8). The project sheet wants a rule that is not FIFO, with a position that is stable and explainable: here a student moves back only when someone passes them, at most N times, and the page can say why.
 - **Rejected:** a weighted score (harder to explain, and positions move with every recalculation).
 - **Evidence:** INTERVIEW.md (professor 7, 8); README.md (Twist); src/queue-rule.js, src/routes/queue.js, test/queue-rule.test.js, test/queue.test.js
-- **Source:** user, from INTERVIEW.md (professor 7, 8), queue plan · confidence high
-- **Confirmed:** 2026-12-13
+- **Source:** user, from INTERVIEW.md (professor 7, 8), queue plan; values: the user, 2026-12-14 (Q-003) · confidence high
+- **Confirmed:** 2026-12-14
 
 ## D-022 · The queue: called in the page only; staff run it; the duration is measured; the link goes to the one called
 - **Status:** approved
@@ -250,6 +251,16 @@
 - **Rule:** A student is told they are called only in the open page: a sound, the page title, and a browser notification if they allowed it; no Web Push. Staff (assistants and the professor) open sessions and call students. The duration of a consultation is recorded by the server, from the call to "finished"; nobody types it. The meeting link of an online session is stored on the session and shown only to the student called (and to staff).
 - **Why:** Web Push would need a service worker and a new dependency; a student waiting keeps the page open. Recording the duration from the call keeps the data honest for the estimated wait (W-03).
 - **Rejected:** Web Push (a new dependency); durations typed by staff.
-- **Evidence:** src/routes/queue.js (staff only, called_at to finished_at, the link only to the student called), test/queue.test.js; the page: not built yet (Q2)
+- **Evidence:** src/routes/queue.js (staff only, called_at to finished_at, the link only to the student called), test/queue.test.js; the page: public/js/queue.js
 - **Source:** user, queue plan · confidence high
 - **Confirmed:** 2026-12-13
+
+## D-023 · The estimated wait: the average of the latest real durations of each kind in the course
+- **Status:** approved
+- **Date:** 2026-12-14
+- **Rule:** The estimated wait is, for each question ahead, the average of the latest 10 finished consultations of its kind in the course (call → „Am terminat”, each counted as at most 60 minutes), or the start value (5 min short, 15 min long) while there is none of that kind. Only the waiting student sees it, with how many real durations it comes from; staff and other students see no durations. The values live in one place (`ETA`), so they can still change.
+- **Why:** The project sheet: „Timpul estimat se învață din duratele reale”. The durations are measured by the server (D-022), so the estimate stays honest; the cap keeps a forgotten „Am terminat” from inflating it.
+- **Rejected:** durations typed by staff (D-022).
+- **Evidence:** README.md (Twist); src/eta.js, src/routes/queue.js, public/js/queue.js, public/js/queue-text.js, test/eta.test.js, test/queue.test.js, test/page-scripts.test.js; docs/API.md
+- **Source:** user, queue plan (Q3), values 2026-12-13, approved 2026-12-14 · confidence high
+- **Confirmed:** 2026-12-14

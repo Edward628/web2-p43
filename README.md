@@ -47,7 +47,7 @@ Platformă de întrebări și răspunsuri per curs, cu răspunsuri validate de p
 | Variabilă | Valoare | Unde se decide |
 |---|---|---|
 | Cursul real și profesorul | Ingineria sistemelor de programare, prof. Alex Dorobantiu (ULBS); consultații miercuri și joi, 9:00–13:00, fizic și online | D-009 |
-| Regula de prioritate din coadă | parțial, de la profesor: întrebările scurte trec în față, fără să-i întârzie pe cei din urmă; detaliile sunt încă deschise | Q-003 |
+| Regula de prioritate din coadă | forma, de la profesor: întrebările scurte trec în față, fără să-i întârzie pe cei din urmă; valorile sunt ale mele, din interviuri (nimeni nu e depășit de mai mult de 2 ori; „Nu a venit” marcat de profesor sau asistent după 5 minute) | Q-003, D-021, D-023 |
 | Pragul de similaritate | se calibrează pe întrebările din pilot | Q-005 |
 | SLA-ul de răspuns | încă nestabilit (profesorul: „Depinde de intrebare”) | Q-004 |
 

@@ -147,3 +147,13 @@ test('the queue explains each place in Romanian, from what orderQueue gives', as
   assert.equal(text.ruleNote('Examen', 2), 'Cine vine primul intră primul, dar întrebările scurte și cele din subiectul prioritar (Examen) pot trece înaintea celor lungi. Înaintea fiecăruia pot trece cel mult 2 întrebări.');
   assert.equal(text.ruleNote(null, 2), 'Cine vine primul intră primul, dar întrebările scurte pot trece înaintea celor lungi. Înaintea fiecăruia pot trece cel mult 2 întrebări.');
 });
+
+test('the estimated wait, and where it comes from', async () => {
+  const text = await import('../public/js/queue-text.js');
+  assert.equal(text.waitText(1), 'timp estimat: în jur de un minut');
+  assert.equal(text.waitText(20), 'timp estimat: în jur de 20 de minute');
+  assert.equal(text.waitText(0), 'timp estimat: în jur de un minut'); // someone is ahead: never "0 minute"
+  assert.equal(text.estimateNote(3), 'Timpul estimat vine din durata consultațiilor de până acum.');
+  assert.equal(text.estimateNote(0, { short: 5, long: 15 }),
+    'Nu avem încă durate reale pentru întrebările dinaintea ta, așa că timpul estimat pornește de la 5 minute pentru o întrebare scurtă și 15 minute pentru una lungă.');
+});
