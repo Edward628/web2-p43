@@ -223,3 +223,28 @@ test('without a search there is no words field', async () => {
   await ask('Prima');
   assert.ok(!('words' in await (await list('')).json()));
 });
+
+// In the any-word fallback only, words of 1–2 letters are left out, unless the
+// search has nothing else (D-025).
+test('"nu pornesc baza de date": with some of the words, „nu” and „de” alone find nothing', async () => {
+  await ask('Nu pornește baza de date în Docker', { hoursAgo: 3 });
+  await ask('Laboratorul de joi', { hoursAgo: 2 });
+  await ask('Nu știu ce să aleg', { hoursAgo: 1 });
+  const { questions, words } = await search('nu pornesc baza de date');
+  assert.equal(words, 'some');
+  assert.deepEqual(questions.map((question) => question.title), ['Nu pornește baza de date în Docker']);
+});
+
+test('a search of short words only still uses them when no question has them all', async () => {
+  await ask('Laboratorul de joi', { hoursAgo: 2 });
+  await ask('Ce e la examen?', { hoursAgo: 1 });
+  const { questions, words } = await search('de la');
+  assert.equal(words, 'some');
+  assert.deepEqual(questions.map((question) => question.title).sort(), ['Ce e la examen?', 'Laboratorul de joi']);
+});
+
+test('short words still count when every word must match', async () => {
+  await ask('Nu pornește baza de date');
+  await ask('Pornește baza de date');
+  assert.deepEqual((await search('nu baza')).questions.map((question) => question.title), ['Nu pornește baza de date']);
+});
