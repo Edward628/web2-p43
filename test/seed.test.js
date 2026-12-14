@@ -148,3 +148,101 @@ test('the seed writes nothing when a test email belongs to a real account', asyn
   assert.equal((await pool.query('SELECT count(*)::int AS n FROM users')).rows[0].n, 1);
   assert.equal((await pool.query('SELECT count(*)::int AS n FROM courses')).rows[0].n, 0);
 });
+
+// The demo of 17 Dec: a second test student and example questions, in the test
+// course only (D-014).
+const withSecondStudent = () => ({
+  ...accountsEnv(), TEST_STUDENT2_EMAIL: 'student2@example.test', TEST_STUDENT2_PASSWORD: randomPassword(),
+});
+
+test('the second test student is a student of the test course, only when both of its variables are set', async () => {
+  await seed(withSecondStudent());
+  const { rows } = await pool.query(
+    `SELECT u.is_test, u.role AS "userRole", m.role FROM users u JOIN course_members m ON m.user_id = u.id
+     JOIN courses c ON c.id = m.course_id WHERE u.email = 'student2@example.test' AND c.is_test`,
+  );
+  assert.deepEqual(rows, [{ is_test: true, userRole: 'user', role: 'student' }]);
+});
+
+test('the seed refuses a second student with only one of its two variables, naming the missing one', async () => {
+  for (const missing of ['TEST_STUDENT2_EMAIL', 'TEST_STUDENT2_PASSWORD']) {
+    const accounts = withSecondStudent();
+    delete accounts[missing];
+    await assert.rejects(seed(accounts), (err) => {
+      assert.match(err.stderr, new RegExp(missing));
+      return true;
+    });
+  }
+  assert.equal((await pool.query('SELECT count(*)::int AS n FROM users')).rows[0].n, 0);
+});
+
+async function exampleQuestions() {
+  const { rows } = await pool.query(
+    `SELECT q.id, q.title, q.anonymity, f.name AS folder, u.is_test AS "byTest", c.is_test AS "inTest",
+            (SELECT count(*)::int FROM answers a WHERE a.question_id = q.id) AS answers
+     FROM questions q JOIN folders f ON f.id = q.folder_id JOIN users u ON u.id = q.author_id
+     JOIN courses c ON c.id = q.course_id ORDER BY q.id`,
+  );
+  return rows;
+}
+
+for (const [name, env] of [['with', withSecondStudent], ['without', accountsEnv]]) {
+  test(`the example questions are added once, in the test course, by test accounts (${name} the second student)`, async () => {
+    const accounts = env();
+    await seed(accounts);
+    const first = await exampleQuestions();
+    await seed(accounts);
+    assert.deepEqual(await exampleQuestions(), first);
+    assert.ok(first.length >= 4 && first.length <= 5, `${first.length} questions`);
+    assert.ok(first.every((q) => q.byTest && q.inTest));
+    assert.ok(new Set(first.map((q) => q.folder)).size >= 3, 'different folders');
+    assert.deepEqual(new Set(first.map((q) => q.anonymity)), new Set(['public', 'anonymous_to_classmates', 'anonymous_to_professor']));
+    assert.ok(first.some((q) => q.answers === 0), 'one without answers');
+  });
+}
+
+test('the example answers: staff ones are named, written with the role of their author, and one is validated', async () => {
+  await seed(withSecondStudent());
+  const { rows } = await pool.query(
+    `SELECT a.author_role, a.anonymity, a.validated_at IS NOT NULL AS validated, m.role AS "memberRole",
+            a.created_at > q.created_at AS "afterQuestion"
+     FROM answers a JOIN questions q ON q.id = a.question_id
+     JOIN course_members m ON m.course_id = q.course_id AND m.user_id = a.author_id`,
+  );
+  assert.ok(rows.length >= 4);
+  for (const row of rows) {
+    assert.equal(row.author_role, row.memberRole);
+    if (row.author_role !== 'student') assert.equal(row.anonymity, 'public');
+    assert.ok(row.afterQuestion);
+  }
+  assert.ok(rows.some((row) => row.validated));
+  assert.ok(rows.some((row) => row.author_role === 'student') && rows.some((row) => row.author_role !== 'student'));
+});
+
+test('the example questions include a near-duplicate pair for the merge demo, neither of them merged', async () => {
+  const { SIMILARITY_THRESHOLD } = await import('../src/similar.js');
+  await seed(accountsEnv());
+  const { rows } = await pool.query(
+    `SELECT a.id AS earlier, b.id AS later, similarity(lower(unaccent(a.title)), lower(unaccent(b.title))) AS score
+     FROM questions a JOIN questions b ON a.id < b.id ORDER BY score DESC LIMIT 1`,
+  );
+  assert.ok(rows[0].score >= SIMILARITY_THRESHOLD + 0.2, `best pair scores ${rows[0].score}`);
+  assert.equal((await pool.query('SELECT count(*)::int AS n FROM questions WHERE merged_into IS NOT NULL')).rows[0].n, 0);
+});
+
+test('the seed leaves the questions and answers of other courses unchanged', async () => {
+  const ana = await createUser(pool, { email: 'ana@example.test', role: 'user' });
+  const course = await createCourse(pool, { name: 'Curs real', members: { [ana.id]: 'student' }, folders: ['Examen'] });
+  const courseId = course.id;
+  await pool.query(
+    `INSERT INTO questions (course_id, folder_id, author_id, anonymity, title, body)
+     SELECT $1, id, $2, 'public', 'Ce capitole intră la examen?', 'Un text.' FROM folders WHERE course_id = $1`,
+    [courseId, ana.id],
+  );
+  const rows = () => pool.query(
+    `SELECT to_jsonb(q)::text AS row FROM questions q JOIN courses c ON c.id = q.course_id WHERE NOT c.is_test ORDER BY 1`,
+  ).then((r) => r.rows);
+  const before = await rows();
+  await seed(accountsEnv());
+  assert.deepEqual(await rows(), before);
+});
