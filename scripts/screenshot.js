@@ -61,6 +61,10 @@ const searchList = () => json(200, { questions: [
   { id: 4, title: 'Docker nu pornește pe Windows după actualizare', folderId: 1, createdAt: '2026-12-11T09:30:00+02:00', ...by('Andrei Mureșan'), foundInAnswer: false },
   { id: 5, title: 'Testele de integrare pică la mine, dar la colegi merg', folderId: 1, createdAt: '2026-12-08T09:12:00+02:00', ...ANONYMOUS, foundInAnswer: true },
 ] });
+const someWordsList = () => json(200, { words: 'some', questions: [
+  { id: 6, title: 'Nu pornește baza de date în Docker la laboratorul 5', folderId: 1, createdAt: '2026-12-11T09:30:00+02:00', ...by('Andrei Mureșan'), foundInAnswer: false },
+  { id: 7, title: 'Cum predăm tema 3?', folderId: 1, createdAt: '2026-12-09T11:05:00+02:00', ...ANONYMOUS, foundInAnswer: false },
+] });
 const unansweredList = () => json(200, { questions: [
   { ...QUESTIONS[2], ...ANONYMOUS },
   { id: 4, title: 'Docker nu pornește pe Windows după actualizare', folderId: 1, createdAt: '2026-12-11T09:30:00+02:00', ...by('Andrei Mureșan') },
@@ -320,6 +324,7 @@ const SCREENS = {
       default: { questions: studentList },
       professor: { course: () => course('professor'), questions: () => questions(by('Ioana Radu', CLASSMATES), by('Mihai Ionescu'), ANONYMOUS) },
       search: { questions: studentList, list: searchList, act: (page) => searchFor(page, 'docker') },
+      'search-some': { questions: studentList, list: someWordsList, act: (page) => searchFor(page, 'cum pornesc baza de date') },
       'search-none': { questions: studentList, list: noQuestions, act: (page) => searchFor(page, 'proiectul de echipa') },
       unanswered: { questions: studentList, list: unansweredList, act: (page) => page.selectOption('#state', 'unanswered') },
       filtered: { questions: studentList, list: noQuestions, act: (page) => page.selectOption('#folder', { label: 'Logistică' }) },

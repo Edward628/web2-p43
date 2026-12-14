@@ -50,14 +50,14 @@ let latest = 0; // the newest list request; older answers are ignored
 
 const chosen = () => ({ search: search.value.trim() || null, folderId: Number(folder.value), state: state.value || null });
 
-function showList(list, filters) {
+function showList(list, filters, words) {
   shown = filters;
   const { folderNames, answers, votes } = page;
   questions.replaceChildren(...list.map((question) => (
     questionRow(question, folderNames.get(question.folderId), answers.get(question.id), votes.get(question.id))
   )));
   questions.hidden = !list.length;
-  const line = list.length ? foundLine(list.length, filters) : null;
+  const line = list.length ? foundLine(list.length, filters, words) : null;
   byId('found').hidden = !line;
   if (line) [byId('found-count').textContent, byId('found-rest').textContent] = line;
   const filtered = filters.search || filters.folderId || filters.state;
@@ -88,7 +88,7 @@ async function applyFilters() {
   searchButton.textContent = COPY.search;
   questions.removeAttribute('aria-busy');
   if (res?.status === 401) return location.replace('/login.html');
-  if (data) return showList(data.questions, filters);
+  if (data) return showList(data.questions, filters, data.words);
   folder.value = shown.folderId || '';
   state.value = shown.state ?? '';
   [byId('search-alert-title').textContent, byId('search-alert-text').textContent] = SEARCH_ERROR;

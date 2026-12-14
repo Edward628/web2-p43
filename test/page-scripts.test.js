@@ -172,3 +172,9 @@ test('course-text: the line above the results and the empty states (D-025)', asy
   const texts = JSON.stringify([foundLine(2, { state: 'unanswered' }), emptyText({ state: 'unanswered' }, null)]);
   assert.ok(!/staff/i.test(texts), 'no "staff" in text for students');
 });
+
+test('course-text: the line when only some of the words matched (D-025)', async () => {
+  const { foundLine } = await import('../public/js/course-text.js');
+  assert.deepEqual(foundLine(2, { search: 'cum pornesc baza de date', state: null }, 'some'), ['Niciun rezultat cu toate cuvintele;', ' acestea conțin o parte din ele.']);
+  assert.deepEqual(foundLine(2, { search: 'docker', state: null }, 'all'), ['2 întrebări', ' pentru „docker”, cele mai potrivite primele']);
+});

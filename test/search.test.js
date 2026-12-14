@@ -170,3 +170,56 @@ test('a student\'s answer keeps the role it was written with: a student made ass
   await pool.query("UPDATE course_members SET role = 'assistant' WHERE user_id = $1", [people.ana.id]);
   assert.deepEqual(await titles('?state=unanswered'), ['Întrebare veche']);
 });
+
+// When no question has all the words, any of them, by how many match (D-025).
+const search = async (text, who) => {
+  const res = await list(q(text), who);
+  assert.equal(res.status, 200);
+  return res.json();
+};
+
+test('"cum pornesc baza de date": with no question having all the words, the ones with some of them, most first', async () => {
+  await ask('Nu pornește baza de date în Docker', { hoursAgo: 3 });
+  await ask('Cum predăm tema?', { hoursAgo: 2 });
+  await ask('Ce capitole intră la examen?', { hoursAgo: 1 });
+  const { questions, words } = await search('cum pornesc baza de date');
+  assert.equal(words, 'some');
+  assert.deepEqual(questions.map((question) => question.title), ['Nu pornește baza de date în Docker', 'Cum predăm tema?']);
+});
+
+test('with a question that has all the words, only those, and words is "all"', async () => {
+  await ask('Cum pornim baza de date în Docker?');
+  await ask('Nu pornește baza de date în Docker');
+  const { questions, words } = await search('cum pornesc baza de date');
+  assert.equal(words, 'all');
+  assert.deepEqual(questions.map((question) => question.title), ['Cum pornim baza de date în Docker?']);
+});
+
+test('with some of the words, more matching words come first, and a word in the title counts more than one in a text', async () => {
+  await ask('O întrebare', { body: 'Când e examenul de laborator?', hoursAgo: 4 }); // 2 words, in the text: 2
+  await ask('Laboratorul de joi', { hoursAgo: 3 }); // 1 word, in the title: 2
+  await ask('Examenul și laboratorul', { hoursAgo: 2 }); // 2 words, in the title: 4
+  const inAnswer = await ask('Altceva', { hoursAgo: 1 });
+  await answer(inAnswer, 'assistant', 'Vezi laboratorul.'); // 1 word, in an answer: 1
+  // A tie (2 and 2) goes to the newer question.
+  const { questions, words } = await search('examen laborator orar');
+  assert.equal(words, 'some');
+  assert.deepEqual(questions.map((question) => question.title), ['Examenul și laboratorul', 'Laboratorul de joi', 'O întrebare', 'Altceva']);
+  assert.deepEqual(questions.map((question) => question.foundInAnswer), [false, false, false, true]);
+});
+
+test('with some of the words, the filters still apply; with none of them, nothing', async () => {
+  await ask('Nu pornește baza de date', { folder: 'Teme' });
+  await ask('Baza de date la examen', { folder: 'Examen' });
+  const examen = (await pool.query("SELECT id FROM folders WHERE course_id = $1 AND name = 'Examen'", [course.id])).rows[0].id;
+  const res = await list(`${q('cum pornesc baza de date')}&folder=${examen}`);
+  assert.deepEqual((await res.json()).questions.map((question) => question.title), ['Baza de date la examen']);
+  const none = await search('orar sala');
+  assert.deepEqual(none.questions, []);
+  assert.equal(none.words, 'all');
+});
+
+test('without a search there is no words field', async () => {
+  await ask('Prima');
+  assert.ok(!('words' in await (await list('')).json()));
+});

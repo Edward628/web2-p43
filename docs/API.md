@@ -93,7 +93,9 @@ The questions of the course, without the duplicates (D-019), filtered (D-025):
   whole list. Without `q` the list is newest first.
 - `200 {"questions":[{"id","title","folderId","createdAt","mine","author","anonymity"}]}`;
   with a search each question also has `"foundInAnswer"`: `true` when only the text of an
-  answer matched.
+  answer matched, and the answer has `"words"`: `"all"` when the results have every word,
+  `"some"` when no question had them all and these have some of them, the most words first
+  (a word counts 2 in a title, 1 in a text or an answer).
 - `400 {"error":"bad_request"}`: `folder` is not an id, `state` is not one of the two, or
   `q` is repeated or longer than 200 characters.
 

@@ -10,8 +10,10 @@ const STATE = {
 };
 
 // The line above the results, as [bold, rest]; null when there is nothing to say.
-// filters: { search, state }, search already trimmed.
-export function foundLine(count, { search, state }) {
+// filters: { search, state }, search already trimmed. words: 'some' when no question
+// had all the words of the search and these have some of them.
+export function foundLine(count, { search, state }, words = 'all') {
+  if (search && words === 'some') return ['Niciun rezultat cu toate cuvintele;', ' acestea conțin o parte din ele.'];
   if (search) return [questions(count), ` pentru „${search}”${count > 1 ? ', cele mai potrivite primele' : ''}`];
   if (state) return [questions(count), ` ${STATE[state]}`];
   return null;
