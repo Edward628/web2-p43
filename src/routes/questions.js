@@ -3,6 +3,7 @@ import { parseId } from '../auth/require-member.js';
 import { describeAuthors } from '../authorship.js';
 import { renderMarkdown } from '../markdown.js';
 import { cleanTitle, isBody, readAnonymity, readEditedAnonymity, viewerOf } from '../posts.js';
+import { unanswered, validated } from '../unanswered.js';
 
 // All routes here run after requireMember (app.js), and every query is limited
 // to req.course.id, so a question is reachable only through its own course.
@@ -28,23 +29,105 @@ function readQuestion(body) {
   return { title, source, folderId };
 }
 
+// The filters of the question list (D-025), or null when one is malformed.
+const STATES = { unanswered, validated };
+const MAX_SEARCH = 200;
+function readFilters({ folder, state, q }) {
+  const folderId = typeof folder === 'string' ? parseId(folder) : null;
+  if (folder !== undefined && folderId === null) return null;
+  if (state !== undefined && !(typeof state === 'string' && Object.hasOwn(STATES, state))) return null;
+  if (q !== undefined && (typeof q !== 'string' || q.length > MAX_SEARCH)) return null;
+  return { folderId, state: state ?? null, search: q?.trim() || null };
+}
+
+// Full-text search (D-025): Romanian, without diacritics on either side.
+const words = (text) => `to_tsvector('romanian', unaccent(${text}))`;
+
+// The words of a search found in a question with any of them (D-025): each counts
+// 2 in a title, 1 in a text or an answer; a duplicate counts for its earlier question.
+const SOME_WORDS = `
+  WITH sought AS (SELECT unnest(tsvector_to_array(${words('$3')})) AS lexeme),
+  docs AS (
+    SELECT coalesce(q.merged_into, q.id) AS id, tsvector_to_array(${words('q.title')}) AS title,
+           tsvector_to_array(${words('q.body')}) AS text, true AS in_question
+    FROM questions q WHERE q.course_id = $1
+    UNION ALL
+    SELECT coalesce(q.merged_into, q.id), '{}', tsvector_to_array(${words('a.body')}), false
+    FROM answers a JOIN questions q ON q.id = a.question_id WHERE q.course_id = $1
+  )
+  SELECT d.id, s.lexeme, bool_or(s.lexeme = ANY(d.title)) AS in_title, bool_or(d.in_question) AS in_question
+  FROM docs d JOIN sought s ON s.lexeme = ANY(d.title) OR s.lexeme = ANY(d.text)
+  GROUP BY d.id, s.lexeme`;
+
+// The questions of a course, without the duplicates (D-019), filtered; with a
+// search also words: 'all' when the results have every word, 'some' when none had
+// them all and these have some of them (D-025). With every word: the best match
+// first; with some: the most words first. inQuestion is false when only an answer
+// matched; a matching duplicate counts for its earlier question. Without a
+// search: newest first.
+async function findQuestions(pool, courseId, { folderId, state, search }) {
+  const columns = QUESTION_COLUMNS.split(', ').map((column) => `shown.${column}`).join(', ');
+  const where = `shown.course_id = $1 AND shown.merged_into IS NULL AND ($2::integer IS NULL OR shown.folder_id = $2)${
+    state ? ` AND ${STATES[state]('shown')}` : ''}`;
+  if (search) {
+    const { rows: [{ any }] } = await pool.query(
+      "SELECT numnode(websearch_to_tsquery('romanian', unaccent($1))) > 0 AS any", [search],
+    );
+    if (!any) search = null; // no word in it: the whole list
+  }
+  if (!search) {
+    const { rows } = await pool.query(
+      `SELECT ${columns} FROM questions shown WHERE ${where} ORDER BY shown.created_at DESC, shown.id DESC`,
+      [courseId, folderId],
+    );
+    return { rows };
+  }
+  const { rows: all } = await pool.query(
+    `WITH query AS (SELECT websearch_to_tsquery('romanian', unaccent($3)) AS sought),
+     hits AS (
+       SELECT coalesce(q.merged_into, q.id) AS id, true AS in_question,
+              ts_rank(setweight(${words('q.title')}, 'A') || setweight(${words('q.body')}, 'B'), sought) AS rank
+       FROM questions q, query WHERE q.course_id = $1 AND (${words('q.title')} || ${words('q.body')}) @@ sought
+       UNION ALL
+       SELECT coalesce(q.merged_into, q.id), false, ts_rank(setweight(${words('a.body')}, 'C'), sought)
+       FROM answers a JOIN questions q ON q.id = a.question_id, query
+       WHERE q.course_id = $1 AND ${words('a.body')} @@ sought
+     )
+     SELECT ${columns}, bool_or(hits.in_question) AS "inQuestion"
+     FROM hits JOIN questions shown ON shown.id = hits.id
+     WHERE ${where}
+     GROUP BY shown.id ORDER BY max(hits.rank) DESC, shown.created_at DESC, shown.id DESC`,
+    [courseId, folderId, search],
+  );
+  if (all.length) return { rows: all, words: 'all' };
+  const { rows: some } = await pool.query(
+    `WITH hits AS (${SOME_WORDS})
+     SELECT ${columns}, bool_or(hits.in_question) AS "inQuestion"
+     FROM hits JOIN questions shown ON shown.id = hits.id
+     WHERE ${where}
+     GROUP BY shown.id
+     ORDER BY sum(CASE WHEN hits.in_title THEN 2 ELSE 1 END) DESC, shown.created_at DESC, shown.id DESC`,
+    [courseId, folderId, search],
+  );
+  return some.length ? { rows: some, words: 'some' } : { rows: [], words: 'all' };
+}
+
 export function questionsRouter(pool) {
   const router = Router();
 
-  // Newest first, without the duplicates (D-019); ?folder=<id> keeps one folder.
+  // ?folder=<id>, ?state=unanswered|validated, ?q=<search> (D-025).
   router.get('/api/courses/:courseId/questions', async (req, res, next) => {
-    const { folder } = req.query;
-    const folderId = typeof folder === 'string' ? parseId(folder) : null;
-    if (folder !== undefined && folderId === null) return res.status(400).json({ error: 'bad_request' });
+    const filters = readFilters(req.query);
+    if (!filters) return res.status(400).json({ error: 'bad_request' });
     try {
-      const { rows } = await pool.query(
-        `SELECT ${QUESTION_COLUMNS} FROM questions
-         WHERE course_id = $1 AND merged_into IS NULL AND ($2::integer IS NULL OR folder_id = $2)
-         ORDER BY created_at DESC, id DESC`,
-        [req.course.id, folderId],
-      );
+      const { rows, words: found } = await findQuestions(pool, req.course.id, filters);
       const authors = await describeAuthors(pool, viewerOf(req), rows);
-      res.json({ questions: rows.map((row, i) => toSummary(row, authors[i])) });
+      res.json({
+        questions: rows.map((row, i) => (
+          'inQuestion' in row ? { ...toSummary(row, authors[i]), foundInAnswer: !row.inQuestion } : toSummary(row, authors[i])
+        )),
+        ...(found ? { words: found } : {}),
+      });
     } catch (err) {
       next(err);
     }

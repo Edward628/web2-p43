@@ -36,6 +36,7 @@ GitHub Actions schedule ──────────────────�
 | Estimated wait | src/eta.js | The estimated wait from the latest real durations, per kind, and its values (`ETA`, D-023) | nothing |
 | Queue rule | src/queue-rule.js | The order of the office-hours queue, a pure function, and its values (`RULE`, D-021, Q-003) | nothing |
 | Similarity | src/similar.js | Finds similar questions by title, with `pg_trgm` and `unaccent`; holds the threshold (D-018) | Postgres |
+| Unanswered | src/unanswered.js | The SQL conditions "unanswered" (D-024) and "validated", on a question and its duplicates; used by the search filters (D-025) | Postgres |
 | Markdown | src/markdown.js | Markdown → a tree of allowed elements, never HTML; nesting limited to 20 levels (D-015) | – |
 | Pages | public/ | Login (`/login.html`), join (`/join.html#<token>`), home (`/`), course (`/course.html?course=`), ask (`/ask.html?course=`), question (`/question.html?course=&question=`) and the office-hours queue (`/queue.html?course=`, live over `EventSource`); one module script per page, with the shared parts in `page.js` (loading, log out), `compose.js` (forms), `api.js`, `posts.js`, `answers.js` (the answers with their comments), `inline-form.js` (the forms inside an answer), `format.js`, `markdown.js` and `queue-text.js` (the queue's explanations, also used to generate its mock); `textContent` only, no inline code (CSP) | C-001 over fetch |
 | Migrations | migrations/ | Versioned schema (node-pg-migrate), run before every start | Postgres |

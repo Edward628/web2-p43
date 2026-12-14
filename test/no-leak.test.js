@@ -169,6 +169,10 @@ const CASES = {
   'GET /api/courses/:courseId': () => [{ path: inCourse() }, ...BAD_IDS.map((id) => ({ path: `/api/courses/${id}` }))],
   'GET /api/courses/:courseId/questions': () => [
     { path: inCourse('/questions') }, { path: inCourse(`/questions?folder=${folderId}`) }, { path: inCourse('/questions?folder=x') },
+    // Search (D-025): the titles, texts and answers, and every part of every name.
+    ...['Titlu', 'Text', 'Raspuns', 'Comentariu', ...Object.values(AUTHORS).flatMap((a) => a.displayName.split(' '))]
+      .map((text) => ({ path: inCourse(`/questions?q=${encodeURIComponent(text)}`) })),
+    { path: inCourse('/questions?state=unanswered') }, { path: inCourse('/questions?state=validated') }, { path: inCourse('/questions?state=x') },
   ],
   'POST /api/courses/:courseId/questions': () => [
     ...badBodies(inCourse('/questions')),

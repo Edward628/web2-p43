@@ -49,7 +49,7 @@ Platformă de întrebări și răspunsuri per curs, cu răspunsuri validate de p
 | Cursul real și profesorul | Ingineria sistemelor de programare, prof. Alex Dorobantiu (ULBS); consultații miercuri și joi, 9:00–13:00, fizic și online | D-009 |
 | Regula de prioritate din coadă | forma, de la profesor: întrebările scurte trec în față, fără să-i întârzie pe cei din urmă; valorile au fost propuse de asistent (Claude) și acceptate de mine, pe baza interviurilor (nimeni nu e depășit de mai mult de 2 ori; „Nu a venit” marcat de profesor sau asistent după 5 minute) | Q-003, D-021, D-023 |
 | Pragul de similaritate | se calibrează pe întrebările din pilot | Q-005 |
-| SLA-ul de răspuns | încă nestabilit (profesorul: „Depinde de intrebare”) | Q-004 |
+| SLA-ul de răspuns | 48 de ore calendaristice de la întrebare, la fel pentru toate; după exemplul din fișă, propus de asistent (Claude) și acceptat de mine (profesorul: „Depinde de intrebare”) | Q-004, D-024 |
 
 ## Input uman
 - INTERVIEW.md: 5 colegi (2026-12-07 – 2026-12-10) și profesorul (2026-12-11), care a acceptat pilotul pe cursul lui (D-009). Feedback-ul după demo urmează.

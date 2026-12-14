@@ -11,6 +11,7 @@
 - PATTERN-003 · Posts get their author fields only from describeAuthors, and every route has a no-leak case · approved
 - PATTERN-004 · Pages behind the login load through loadPage, and forms send through sendPost · approved
 - PATTERN-005 · A mock whose content follows a rule is generated from the rule's code · approved
+- PATTERN-006 · Page text that depends on data lives in a <screen>-text.js module without DOM, tested in node · approved
 
 ---
 
@@ -20,7 +21,7 @@
 - **How:** `node:test` + built-in `fetch` against `createApp(config)` listening on port 0, with `TEST_DATABASE_URL`; migrate up in `before`, truncate in `beforeEach`. Every request sends `X-Forwarded-Proto: https` and an `X-Forwarded-For` IP, as Render's proxy does, so Secure cookies and per-IP limits behave as in production. Restart = stop one app instance and start another on the same database.
 - **Example:** test/helpers.js; test/auth.test.js
 - **Source:** agent (deploy skeleton build) · confidence medium
-- **Confirmed:** 2026-12-12
+- **Confirmed:** 2026-12-14
 
 ## PATTERN-002 · Page scripts: elements by id, text by textContent, no inline code
 - **Status:** approved
@@ -28,7 +29,7 @@
 - **How:** One `<script type="module" src="/js/<page>.js">` per page, in `<head>`; no inline `<script>`, `<style>`, `style=` or `on*=`, so helmet's CSP stays `'self'` only. The script finds elements by `id`, sets text with `textContent` only (never `innerHTML`), and shows a state by toggling `hidden` (`[hidden] { display: none !important; }` in app.css). A fetch that gets no answer is shown like a 5xx ("server unreachable"). User-facing copy sits in a `COPY` object at the top. test/pages.test.js enforces the no-inline and no-HTML-writing rules.
 - **Example:** public/login.html + public/js/login.js; public/index.html + public/js/home.js
 - **Source:** agent (deploy skeleton Part 3 build) · confidence medium
-- **Confirmed:** 2026-12-12
+- **Confirmed:** 2026-12-14
 
 ## PATTERN-003 · Posts get their author fields only from describeAuthors, and every route has a no-leak case
 - **Status:** approved
@@ -36,7 +37,7 @@
 - **How:** A route that answers with posts selects `author_id` and `anonymity`, passes the rows to `describeAuthors(pool, viewer, rows)` and spreads the result into an answer built field by field (never `...row`). No other course code reads names, emails or the `users` table. A new route gets a case in `CASES` (test/no-leak.test.js) and a line in README.md; the test reads the routes from the running app and fails without them. Before relying on the test, break the rule on purpose and see it fail.
 - **Example:** src/routes/questions.js; src/routes/answers.js; src/routes/comments.js; src/authorship.js; test/no-leak.test.js
 - **Source:** agent (pilot Q&A, PR 5) · confidence medium
-- **Confirmed:** 2026-12-13
+- **Confirmed:** 2026-12-14
 
 ## PATTERN-004 · Pages behind the login load through loadPage, and forms send through sendPost
 - **Status:** approved
@@ -44,7 +45,7 @@
 - **How:** A page script calls `loadPage(paths, show)` (public/js/page.js), which handles the skeleton, 401 → login, 404 → `#not-found`, and the alert with retry; `show` only fills in the elements. A form checks its fields with `showErrors` and sends with `sendPost` (public/js/compose.js), which keeps the text when sending fails. Code that can be tested without a browser (format.js, markdown.js, compose.js) touches no element when it is imported.
 - **Example:** public/js/question.js; public/js/ask.js; test/page-scripts.test.js
 - **Source:** agent (pilot Q&A, PR 6 and 7) · confidence medium
-- **Confirmed:** 2026-12-12
+- **Confirmed:** 2026-12-14
 
 ## PATTERN-005 · A mock whose content follows a rule is generated from the rule's code
 - **Status:** approved
@@ -53,3 +54,11 @@
 - **Example:** scripts/queue-mock.js, test/queue-mock.test.js, public/js/queue-text.js (DS-p43-queue)
 - **Source:** user (fix to the DS-p43-queue mock, 2026-12-13) · confidence medium
 - **Confirmed:** 2026-12-13
+
+## PATTERN-006 · Page text that depends on data lives in a <screen>-text.js module without DOM, tested in node
+- **Status:** approved
+- **Date:** 2026-12-14
+- **How:** Texts built from data (counts, filters, states) are pure functions in `public/js/<screen>-text.js`, with no DOM and no `document`; the page script only puts what they return into elements with textContent (PATTERN-002). `test/page-scripts.test.js` imports the module in node and checks the exact Romanian text, including plural forms (`formatCount`) and words that must not appear (such as „staff” in text for students).
+- **Example:** public/js/queue-text.js (DS-p43-queue), public/js/course-text.js (DS-p43-course, M-05 S1); test/page-scripts.test.js
+- **Source:** agent, from the queue page and M-05 S1 · confidence medium
+- **Confirmed:** 2026-12-14

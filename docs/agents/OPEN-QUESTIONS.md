@@ -12,7 +12,7 @@
 - Q-001 · Which real course and professor run the pilot? · _answered_
 - Q-002 · Which stack (language, framework) do we build with? · _answered_
 - Q-003 · What is the queue priority rule, agreed with the professor? · _answered_
-- Q-004 · What is the answer SLA?
+- Q-004 · What is the answer SLA? · _answered_
 - Q-005 · What is the similarity threshold?
 - Q-006 · Does the professor hold office hours during the pilot, and when? · _answered_
 - Q-007 · Can staff ever see the author of a post marked anonymous to the professor? · _answered_
@@ -54,10 +54,12 @@
 - **Recorded as:** D-021, D-022, D-023
 
 ## Q-004 · What is the answer SLA?
-- **Status:** open
+- **Status:** answered 2026-12-14
 - **Blocks:** the "unanswered questions" page and its indicator.
 - **Who answers:** the professor. The project sheet gives 48h only as an example.
-- **Note (2026-12-11):** the professor answered „Depinde de intrebare” (professor 6), so no single value yet. A.P. (9) expects an answer within two days at most.
+- **Note (2026-12-11):** the professor answered „Depinde de intrebare” (professor 6), so no single value yet.
+- **Answer (2026-12-14):** 48 hours, in calendar hours from when the question was asked, the same for every question (`SLA_HOURS`). The professor gave no value; the closest signal from the interviews is question 9 of the student interviews, which asks how a student wants to be told about an answer (immediately, daily or weekly), not how fast an answer must come (A.P. 9: „Maxim la doua zile dupa ce intreb”); the 48 h value follows the project sheet's example and was proposed by the assistant (Claude), accepted by the user. Calendar hours: „Raspund si raspund la orice ora” (professor 4).
+- **Recorded as:** D-024
 
 ## Q-005 · What is the similarity threshold?
 - **Status:** open

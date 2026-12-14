@@ -157,3 +157,24 @@ test('the estimated wait, and where it comes from', async () => {
   assert.equal(text.estimateNote(0, { short: 5, long: 15 }),
     'Nu avem încă durate reale pentru întrebările dinaintea ta, așa că timpul estimat pornește de la 5 minute pentru o întrebare scurtă și 15 minute pentru una lungă.');
 });
+
+test('course-text: the line above the results and the empty states (D-025)', async () => {
+  const { foundLine, emptyText } = await import('../public/js/course-text.js');
+  assert.deepEqual(foundLine(3, { search: 'docker', state: null }), ['3 întrebări', ' pentru „docker”, cele mai potrivite primele']);
+  assert.deepEqual(foundLine(1, { search: 'docker', state: 'unanswered' }), ['1 întrebare', ' pentru „docker”']);
+  assert.deepEqual(foundLine(20, { search: null, state: 'unanswered' }), ['20 de întrebări', ' fără răspuns de la profesor sau asistenți']);
+  assert.deepEqual(foundLine(2, { search: null, state: 'validated' }), ['2 întrebări', ' cu răspuns validat']);
+  assert.equal(foundLine(2, { search: null, state: null }), null);
+  assert.equal(emptyText({ search: 'xyz', state: 'validated' }, 'Examen')[0], 'Nicio întrebare pentru „xyz”.');
+  assert.equal(emptyText({ search: null, state: 'unanswered' }, 'Examen')[0], 'Nicio întrebare fără răspuns de la profesor sau asistenți în Examen.');
+  assert.equal(emptyText({ search: null, state: 'validated' }, null)[0], 'Nicio întrebare cu răspuns validat.');
+  assert.deepEqual(emptyText({ search: null, state: null }, 'Logistică'), ['Nicio întrebare în Logistică.', 'Alege alt folder sau pune tu prima întrebare.']);
+  const texts = JSON.stringify([foundLine(2, { state: 'unanswered' }), emptyText({ state: 'unanswered' }, null)]);
+  assert.ok(!/staff/i.test(texts), 'no "staff" in text for students');
+});
+
+test('course-text: the line when only some of the words matched (D-025)', async () => {
+  const { foundLine } = await import('../public/js/course-text.js');
+  assert.deepEqual(foundLine(2, { search: 'cum pornesc baza de date', state: null }, 'some'), ['Niciun rezultat cu toate cuvintele;', ' acestea conțin o parte din ele.']);
+  assert.deepEqual(foundLine(2, { search: 'docker', state: null }, 'all'), ['2 întrebări', ' pentru „docker”, cele mai potrivite primele']);
+});
