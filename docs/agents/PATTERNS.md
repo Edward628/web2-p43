@@ -11,7 +11,7 @@
 - PATTERN-003 · Posts get their author fields only from describeAuthors, and every route has a no-leak case · approved
 - PATTERN-004 · Pages behind the login load through loadPage, and forms send through sendPost · approved
 - PATTERN-005 · A mock whose content follows a rule is generated from the rule's code · approved
-- PATTERN-006 · Page text that depends on data lives in a <screen>-text.js module without DOM, tested in node · candidate
+- PATTERN-006 · Page text that depends on data lives in a <screen>-text.js module without DOM, tested in node · approved
 
 ---
 
@@ -56,8 +56,9 @@
 - **Confirmed:** 2026-12-13
 
 ## PATTERN-006 · Page text that depends on data lives in a <screen>-text.js module without DOM, tested in node
-- **Status:** candidate
+- **Status:** approved
 - **Date:** 2026-12-14
 - **How:** Texts built from data (counts, filters, states) are pure functions in `public/js/<screen>-text.js`, with no DOM and no `document`; the page script only puts what they return into elements with textContent (PATTERN-002). `test/page-scripts.test.js` imports the module in node and checks the exact Romanian text, including plural forms (`formatCount`) and words that must not appear (such as „staff” in text for students).
 - **Example:** public/js/queue-text.js (DS-p43-queue), public/js/course-text.js (DS-p43-course, M-05 S1); test/page-scripts.test.js
 - **Source:** agent, from the queue page and M-05 S1 · confidence medium
+- **Confirmed:** 2026-12-14

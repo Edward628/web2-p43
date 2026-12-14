@@ -175,6 +175,7 @@
 - **Rejected:** test accounts in the pilot course.
 - **Evidence:** docs/DEPLOY.md (the seed is in the start command); scripts/seed-test-accounts.js, scripts/seed-questions.js; migrations/1797055519137_courses.js; test/seed.test.js
 - **Source:** user, pilot Q&A plan (B6); the user confirmed that live held only the 4 seeded accounts on 2026-12-12; example questions and a second test student: the user, 2026-12-14 · confidence high
+- **Confirmed:** 2026-12-14
 
 ## D-015 · Markdown reaches the page as a tree of allowed elements, never as HTML
 - **Status:** approved
