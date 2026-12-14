@@ -1,3 +1,7 @@
+// The answer SLA (D-024): hours from the question, calendar hours, weekends too.
+// The same for every question; one value, so it can change.
+export const SLA_HOURS = 48;
+
 // When a question is unanswered (D-024): no answer written by staff (the role
 // its author had when writing it, D-016) and no validated answer, on it or on
 // one of its duplicates (D-019). An SQL condition on the question named alias.

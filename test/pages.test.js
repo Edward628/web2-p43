@@ -22,7 +22,7 @@ after(async () => {
   await app.stop();
 });
 
-for (const path of ['/', '/ask.html', '/course.html', '/join.html', '/login.html', '/question.html', '/queue.html']) {
+for (const path of ['/', '/ask.html', '/course.html', '/join.html', '/login.html', '/question.html', '/queue.html', '/unanswered.html']) {
   test(`${path} is an HTML page with a CSP that allows no inline scripts or styles`, async () => {
     const res = await request(app.baseUrl, path);
     assert.equal(res.status, 200);
@@ -36,7 +36,7 @@ for (const path of ['/', '/ask.html', '/course.html', '/join.html', '/login.html
 
 test('the pages are the ones of the screen registry', async () => {
   const names = (await filesIn('', '.html')).map((u) => u.pathname.split('/').pop()).sort();
-  assert.deepEqual(names, ['ask.html', 'course.html', 'index.html', 'join.html', 'login.html', 'question.html', 'queue.html']);
+  assert.deepEqual(names, ['ask.html', 'course.html', 'index.html', 'join.html', 'login.html', 'question.html', 'queue.html', 'unanswered.html']);
 });
 
 test('no page has an inline script, a <style>, a style attribute or an event-handler attribute', async () => {

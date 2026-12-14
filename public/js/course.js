@@ -4,9 +4,9 @@
 // Enter, the folder and the state as soon as they change. Text is set with
 // textContent only.
 import { call } from './api.js';
-import { askUrl, idFromUrl, loadPage, questionUrl, queueUrl } from './page.js';
-import { ROLE, describeAuthor, formatAnswers, formatWhen } from './format.js';
-import { icon, textElement, validatedFact } from './posts.js';
+import { askUrl, idFromUrl, loadPage, questionUrl, queueUrl, unansweredUrl } from './page.js';
+import { ROLE, formatAnswers, formatWhen } from './format.js';
+import { authorFact, textElement, validatedFact } from './posts.js';
 import { FOUND_IN_ANSWER, SEARCH_ERROR, emptyText, foundLine } from './course-text.js';
 
 const courseId = idFromUrl('course');
@@ -19,14 +19,6 @@ const questions = byId('questions');
 const searchButton = byId('search');
 
 const COPY = { search: 'Caută', searching: 'Se caută…' };
-
-// On one line: Ana Pop · anonim pentru colegi
-function authorFact(question) {
-  const { name, level, hidden } = describeAuthor(question);
-  const fact = textElement('span', level ? `${name} · ${level.toLowerCase()}` : name);
-  if (hidden) fact.prepend(icon('hidden'));
-  return fact;
-}
 
 // answers: { count, validated }, votes: { count }, or undefined when there is none
 function questionRow(question, folderName, answers, votes) {
@@ -100,6 +92,8 @@ function showCourse({ course }, { questions: all }, { answerCounts }, { voteCoun
   byId('role').textContent = ROLE[course.role];
   for (const link of document.querySelectorAll('.ask-link')) link.href = askUrl(course.id);
   byId('queue-link').href = queueUrl(course.id);
+  byId('unanswered-link').href = unansweredUrl(course.id);
+  byId('unanswered-link').hidden = course.role === 'student'; // staff only (D-024)
 
   page = {
     folderNames: new Map(course.folders.map(({ id, name }) => [id, name])),

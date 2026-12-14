@@ -204,6 +204,15 @@ already merged into it follow. DELETE separates this question only. Nothing else
 - `409 {"error":"merged"}`: `into` is a duplicate itself, or this question is already
   merged into another one.
 
+### GET /api/courses/:courseId/unanswered
+The unanswered questions of the course (D-024), for staff only: no answer written by staff
+and no validated answer, on the question or on one of its duplicates; without the
+duplicates; oldest first. The SLA is 48 calendar hours from the question.
+- `200 {"slaHours":48,"questions":[{"id","title","folderId","createdAt","mine","author","anonymity","dueAt","overdue","dueInMinutes"}]}`.
+  `dueAt` = `createdAt` + 48 h; `overdue`: `true` from `dueAt` on, as the server's clock
+  says; `dueInMinutes`: the minutes left, rounded, negative once past.
+- `403 {"error":"forbidden"}`: the viewer is a student of the course.
+
 ### The office-hours queue (D-021)
 One open session per course. Staff are the assistants and the professor; the order
 and its values are in `src/queue-rule.js` (Q-003); the estimated wait in `src/eta.js` (D-023).

@@ -220,6 +220,7 @@ const CASES = {
   'PUT /api/courses/:courseId/questions/:questionId/merge': mergeCases,
   'DELETE /api/courses/:courseId/questions/:questionId/merge': separateCases,
   'GET /api/courses/:courseId/queue': () => [{ path: inCourse('/queue') }],
+  'GET /api/courses/:courseId/unanswered': () => [{ path: inCourse('/unanswered') }, ...BAD_IDS.map((id) => ({ path: `/api/courses/${id}/unanswered` }))],
   'GET /api/courses/:courseId/queue/events': () => [{ path: inCourse('/queue/events'), stream: true }],
   'POST /api/courses/:courseId/sessions': () => [
     ...badBodies(inCourse('/sessions')), { path: inCourse('/sessions'), body: { mode: 'in_person', place: 'Sala' } },

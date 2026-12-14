@@ -178,3 +178,21 @@ test('course-text: the line when only some of the words matched (D-025)', async 
   assert.deepEqual(foundLine(2, { search: 'cum pornesc baza de date', state: null }, 'some'), ['Niciun rezultat cu toate cuvintele;', ' acestea conțin o parte din ele.']);
   assert.deepEqual(foundLine(2, { search: 'docker', state: null }, 'all'), ['2 întrebări', ' pentru „docker”, cele mai potrivite primele']);
 });
+
+test('unanswered-text: the time left or past the SLA, the answers and the summary (D-024)', async () => {
+  const { dueText, answersText, summaryText } = await import('../public/js/unanswered-text.js');
+  const cases = [
+    [40, 'mai are 40 de minute'], [1, 'mai are 1 minut'], [0.2, 'mai are 1 minut'], [59, 'mai are 59 de minute'],
+    [60, 'mai are 1 oră'], [20 * 60 + 30, 'mai are 20 de ore'], [47 * 60 + 59, 'mai are 47 de ore'],
+    [-1, 'peste termen de 1 minut'], [-90, 'peste termen de 1 oră'], [-18 * 60, 'peste termen de 18 ore'],
+    [-47 * 60, 'peste termen de 47 de ore'], [-48 * 60, 'peste termen de 2 zile'], [-3 * 24 * 60 - 5, 'peste termen de 3 zile'],
+    [-11 * 24 * 60, 'peste termen de 11 zile'],
+  ];
+  for (const [minutes, text] of cases) assert.equal(dueText(minutes, minutes <= 0), text, String(minutes));
+  assert.equal(dueText(0, true), 'peste termen de 1 minut');
+  assert.deepEqual([0, 1, 14, 20].map(answersText), ['niciun răspuns', '1 răspuns de la colegi', '14 răspunsuri de la colegi', '20 de răspunsuri de la colegi']);
+  assert.deepEqual(summaryText(4, 2), { count: '4', rest: ' fără răspuns', late: '2 peste termen', anyLate: true });
+  assert.deepEqual(summaryText(1, 0), { count: '1', rest: ' fără răspuns', late: 'niciuna peste termen', anyLate: false });
+  const all = JSON.stringify([cases.map(([m]) => dueText(m, m <= 0)), summaryText(4, 2)]);
+  assert.ok(!/staff/i.test(all));
+});
