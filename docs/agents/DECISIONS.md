@@ -30,6 +30,8 @@
 - D-021 · The queue: short or priority questions pass long ones, and nobody is passed more than N times
 - D-022 · The queue: called in the page only; staff run it; the duration is measured; the link goes to the one called
 - D-023 · The estimated wait: the average of the latest real durations of each kind in the course
+- D-024 · The answer SLA is 48 calendar hours; a question is unanswered until staff answer it or an answer is validated
+- D-025 · Search is Postgres full-text search, in Romanian and without diacritics, over questions and answers, never author names
 
 ---
 
@@ -132,7 +134,7 @@
 - **Rejected:** letting the professor or the admin reveal the author on abuse (the professor did not want it).
 - **Evidence:** INTERVIEW.md, professor 10; S.M. 6; P.F. 6; A.P. 6; src/authorship.js; test/no-leak.test.js
 - **Source:** professor and colleague interviews, approved by the user · confidence high
-- **Confirmed:** 2026-12-12
+- **Confirmed:** 2026-12-14
 
 ## D-011 · DATABASE_URL on Render is Neon's direct connection string, with sslmode=verify-full
 - **Status:** approved
@@ -163,7 +165,7 @@
 - **Rejected:** a level on questions only; anonymous staff posts; keeping quiet about the owner's database access.
 - **Evidence:** README.md (Twist); CONTEXT.md (Staff, Anonymity level); INTERVIEW.md, S.M. 6, P.F. 6, A.P. 6; src/authorship.js; test/authorship.test.js; test/no-leak.test.js (questions, answers and comments)
 - **Source:** user, pilot Q&A plan (B2, B3, B4, B9) · confidence high
-- **Confirmed:** 2026-12-12
+- **Confirmed:** 2026-12-14
 
 ## D-014 · Test accounts live only in a separate test course
 - **Status:** approved
@@ -192,7 +194,7 @@
 - **Rejected:** reading the role from `course_members` when the answers are shown.
 - **Evidence:** migrations/1797059742959_answers.js; src/routes/answers.js; test/answers.test.js ("an answer keeps the role its author had when writing it")
 - **Source:** user, from the PR 7 report · confidence high
-- **Confirmed:** 2026-12-12
+- **Confirmed:** 2026-12-14
 
 ## D-017 · A changed answer loses its validation; a changed anonymity level does not
 - **Status:** approved
@@ -212,7 +214,7 @@
 - **Rejected:** TF-IDF (unreliable with few questions); local embeddings (a heavy dependency for Render Free).
 - **Evidence:** README.md (Cerințe tehnice specifice); https://neon.com/docs/extensions/pg-extensions (pg_trgm, unaccent); src/similar.js, src/routes/similar.js, public/js/ask.js, test/similar.test.js
 - **Source:** user, similar questions plan · confidence high
-- **Confirmed:** 2026-12-12
+- **Confirmed:** 2026-12-14
 
 ## D-019 · A merge is a reversible link; each question keeps its own author, level, answers and comments
 - **Status:** approved
@@ -222,7 +224,7 @@
 - **Rejected:** moving the answers to the earlier question (hard to undo, and it loses which question they answered); chains of duplicates.
 - **Evidence:** README.md (Twist); CONTEXT.md (Merge, Duplicate, Staff); migrations/1797080487423_merged-questions.js, src/routes/merge.js, src/merged.js, public/js/merge.js, test/merge.test.js
 - **Source:** user, similar questions plan · confidence high
-- **Confirmed:** 2026-12-12
+- **Confirmed:** 2026-12-14
 
 ## D-020 · Live updates are SSE from the one web process, and say only that something changed
 - **Status:** approved
@@ -262,4 +264,24 @@
 - **Rejected:** durations typed by staff (D-022).
 - **Evidence:** README.md (Twist); src/eta.js, src/routes/queue.js, public/js/queue.js, public/js/queue-text.js, test/eta.test.js, test/queue.test.js, test/page-scripts.test.js; docs/API.md
 - **Source:** the method and values proposed by the assistant (Claude), accepted by the user (queue plan Q3, 2026-12-13; approved 2026-12-14); the shape of the rule from the professor's interview (Q-003) · confidence high
+- **Confirmed:** 2026-12-14
+
+## D-024 · The answer SLA is 48 calendar hours; a question is unanswered until staff answer it or an answer is validated
+- **Status:** approved
+- **Date:** 2026-12-14
+- **Rule:** A question is unanswered while it has no answer written by staff (the role the author had when writing it, D-016) and no validated answer; an answer on one of its duplicates counts for the earlier question (D-019), and editing a question does not restart the clock. The SLA is 48 hours counted in calendar hours from when the question was asked, the weekend too. Only staff see the page of unanswered questions, oldest first; the server says when each one is due and whether it is past the SLA, and the page shows the time left or the time past it with an icon and text, never colour alone, and how many are past it. The value lives in one place (`SLA_HOURS`), the same for every question.
+- **Why:** The project sheet wants the page for staff with an SLA and an indicator. Calendar hours: the professor „Raspund si raspund la orice ora” (professor 4). One value: the professor answered „Depinde de intrebare” (professor 6), so there is no rule per question to build; a value per folder only if he asks for it. For the value, the closest signal from the interviews is question 9 of the student interviews, which asks how a student wants to be told about an answer (immediately, daily or weekly), not how fast an answer must come (A.P. 9: „Maxim la doua zile dupa ce intreb”); the 48 h value follows the project sheet's example and was proposed by the assistant (Claude), accepted by the user.
+- **Rejected:** working hours (the professor answers at any hour); one value per folder (nobody asked for it); counting an answer from a student (the SLA is for staff, CONTEXT.md).
+- **Evidence:** README.md (Cerințe funcționale); INTERVIEW.md (professor 4, 6; A.P. 9); CONTEXT.md (SLA); no code yet (M-05, S2)
+- **Source:** the value proposed by the assistant (Claude), accepted by the user, M-05 plan · confidence high
+- **Confirmed:** 2026-12-14
+
+## D-025 · Search is Postgres full-text search, in Romanian and without diacritics, over questions and answers, never author names
+- **Status:** approved
+- **Date:** 2026-12-14
+- **Rule:** Search uses Postgres full-text search with the `romanian` configuration and `unaccent` on both the text and the search words, within one course, over the titles and texts of questions and the texts of answers; not comments, and never author names. A match in the title counts more than one in a text; a matching duplicate shows its earlier question (D-019). The filters are folder and state (all, unanswered as in D-024, with a validated answer). A search is sent on submit; an empty search, or one of common words only, gives the whole list; one over 200 characters is refused. No index until a measurement asks for one.
+- **Why:** The project sheet wants full-text search with filters, and anonymity applied on the server in search too. On the local Postgres 17 (2026-12-14), „teme retea” found „Când se predă tema 3 la laboratorul de rețele?” and „docker porneste” found „Docker nu pornește…”; without `unaccent`, „retele” found nothing, and with the `simple` configuration „proiect” did not find „Proiectele”. No new dependency or migration: `unaccent` is installed (D-018).
+- **Rejected:** trigrams (D-018 ranks „tema 3” against „tema 4” at 0.85); a search index or a stored search column (no need at pilot size); a search library (a new dependency).
+- **Evidence:** README.md (Cerințe funcționale, Cerințe tehnice); the local test above; no code yet (M-05, S1)
+- **Source:** user, M-05 plan · confidence high
 - **Confirmed:** 2026-12-14
