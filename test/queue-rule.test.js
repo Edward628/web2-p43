@@ -12,7 +12,7 @@ const S = (id, options) => entry(id, 'short', options);
 const order = (entries, options) => orderQueue(entries, options).map(({ id }) => id);
 const byId = (entries, options) => new Map(orderQueue(entries, options).map((row) => [row.id, row]));
 
-test('the provisional values are in one place (Q-003)', () => {
+test('the values are in one place (Q-003)', () => {
   assert.deepEqual(RULE, { maxPasses: 2, noShowMinutes: 5 });
   assert.ok(Object.isFrozen(RULE));
 });

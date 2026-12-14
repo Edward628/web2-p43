@@ -11,7 +11,7 @@
 ## Index
 - Q-001 · Which real course and professor run the pilot? · _answered_
 - Q-002 · Which stack (language, framework) do we build with? · _answered_
-- Q-003 · What is the queue priority rule, agreed with the professor?
+- Q-003 · What is the queue priority rule, agreed with the professor? · _answered_
 - Q-004 · What is the answer SLA?
 - Q-005 · What is the similarity threshold?
 - Q-006 · Does the professor hold office hours during the pilot, and when? · _answered_
@@ -43,13 +43,15 @@
 - **Recorded as:** D-001, D-002
 
 ## Q-003 · What is the queue priority rule, agreed with the professor?
-- **Status:** open
+- **Status:** answered 2026-12-14
 - **Blocks:** the queue twist (non-FIFO priority, stable and explainable position).
-- **Who answers:** the professor.
-- **Proposed answer:** none. Note: in INTERVIEW.md, S.M. (11) and P.F. (11) prefer first come, first served; M.P. (11) prefers short questions first; B.L. (11) raises no-shows. The project sheet requires a rule that is not FIFO.
+- **Who answers:** the professor (the shape of the rule) and the user (the values).
+- **Note:** in INTERVIEW.md, S.M. (11) and P.F. (11) prefer first come, first served; M.P. (11) prefers short questions first; B.L. (11) raises no-shows. The project sheet requires a rule that is not FIFO.
 - **Partial answer (2026-12-11):** the professor: short questions jump ahead („Short as jump first”, professor 7), but moving someone must not delay those at the back too much („Daca l-am mutat sa nu intarie pe cei din urma”, professor 8). Still open: who marks a question as short (the student, staff, or a length rule), and the maximum delay a student can get from others jumping ahead.
-- **Provisional values (the user, 2026-12-13), used until the professor answers (D-021, `RULE`):** the student marks short or long when joining, and staff can change it; N = 2 (nobody is passed more than twice); a second visit in the same session joins at the back as a new arrival; the priority subject is one course folder, marked by staff, and passes like a short question; a student called and absent for 5 minutes is removed and can join again as new; estimated wait with no history: 5 min short, 15 min long; other students see only their own position and how many are ahead, staff see names and subjects.
-- **Provisional values for the estimated wait (the user, 2026-12-13, queue Q3):** per kind, the average of the latest 10 finished consultations of the course (call → „Am terminat”); the start value (5 / 15 min) only while there is none of that kind; a duration over 60 minutes counts as 60 (it stays stored as measured).
+- **Values (the user, 2026-12-13; final 2026-12-14, D-021, `RULE`):** the student marks short or long when joining, and staff can change it; N = 2 (nobody is passed more than twice); a second visit in the same session joins at the back as a new arrival; the priority subject is one course folder, marked by staff, and passes like a short question; staff can mark a student called and absent for 5 minutes as not come („Nu a venit”), which removes them, and they can join again as new; estimated wait with no history: 5 min short, 15 min long; other students see only their own position and how many are ahead, staff see names and subjects.
+- **Values for the estimated wait (the user, 2026-12-13; final 2026-12-14, D-023, `ETA`):** per kind, the average of the latest 10 finished consultations of the course (call → „Am terminat”); the start value (5 / 15 min) only while there is none of that kind; a duration over 60 minutes counts as 60 (it stays stored as measured).
+- **Answer (2026-12-14):** the shape of the rule comes from the professor's interview (short questions jump ahead, professor 7; without delaying those at the back too much, professor 8); the values are the user's, from that interview and from the students' (M.P. 11: short first; B.L. 11: no-shows). There will be no more questions to the professor. Every value stays in one place (`RULE`, `ETA`), so it can still change.
+- **Recorded as:** D-021, D-022, D-023
 
 ## Q-004 · What is the answer SLA?
 - **Status:** open

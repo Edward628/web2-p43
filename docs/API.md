@@ -193,7 +193,7 @@ already merged into it follow. DELETE separates this question only. Nothing else
 
 ### The office-hours queue (D-021)
 One open session per course. Staff are the assistants and the professor; the order
-and its values are in `src/queue-rule.js` (provisional, Q-003).
+and its values are in `src/queue-rule.js` (Q-003); the estimated wait in `src/eta.js` (D-023).
 
 #### GET /api/courses/:courseId/queue
 - `200 {"session":null}`: no open session.

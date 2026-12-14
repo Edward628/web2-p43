@@ -2,8 +2,9 @@
 // of the course, from the call to "Am terminat"; the start value only while there
 // is none of that kind; a duration over the cap counts as the cap.
 
-// Provisional values (the user, Q-003): start values per kind, how many of the
-// latest durations are averaged, and the most one duration counts for.
+// The values (D-023, Q-003), in one place so they can change: start values per
+// kind, how many of the latest durations are averaged, and the most one duration
+// counts for.
 export const ETA = Object.freeze({
   startMinutes: Object.freeze({ short: 5, long: 15 }),
   etaWindow: 10,

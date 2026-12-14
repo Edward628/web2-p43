@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 
 const RULE = { startMinutes: { short: 5, long: 15 }, etaWindow: 10, etaCapMinutes: 60 };
 
-test('the provisional values of Q-003 are the ones in use', async () => {
+test('the values of D-023 are the ones in use', async () => {
   const { ETA } = await import('../src/eta.js');
   assert.deepEqual(JSON.parse(JSON.stringify(ETA)), RULE);
 });
