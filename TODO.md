@@ -24,7 +24,7 @@ Pilotul de 2 săptămâni trebuie să pornească cel târziu pe 26 decembrie.
 - [x] PR 10: întrebări similare la scriere (D-018)
 - [x] PR 11: fuziunea duplicatelor (D-019)
 - [ ] După ce pilotul are destule întrebări: calibrarea pragului ([Q-005](docs/agents/OPEN-QUESTIONS.md)), cu duplicatele reale prinse și cele ratate, și de ce
-- [ ] Căutare cu filtre (S1, D-025); pagina „întrebări fără răspuns” cu SLA de 48 de ore (S2, D-024): planul aprobat 2026-12-14, macheta S1 de confirmat
+- [ ] Căutare cu filtre (S1, D-025); pagina „întrebări fără răspuns” cu SLA de 48 de ore (S2, D-024): planul aprobat 2026-12-14; S1 construit local, nepublicat; macheta S2 de confirmat
 - [ ] Coada de consultații, twist partea B (D-021, D-023): Q1 (sesiuni, înscriere, regula, API) pe live; machetele DS-p43-queue aprobate; Q2 (timp real și pagina) pe live; Q3 (timpul estimat) pe live din 2026-12-14 (PR #27)
 - [ ] O sesiune reală de consultații, opțională (fișa: „dacă a existat”): 6 sau 7 ianuarie (D-009), 16–17 decembrie doar dacă e totul pe live la timp; dacă nu are loc, PILOT.md o spune
 - [ ] Notificări și digest ([Q-010](docs/agents/OPEN-QUESTIONS.md), [Q-013](docs/agents/OPEN-QUESTIONS.md)); de ales un serviciu de email

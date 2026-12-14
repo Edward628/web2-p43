@@ -54,6 +54,22 @@ const QUESTIONS = [
 ];
 const questions = (...authors) => json(200, { questions: QUESTIONS.map((q, i) => ({ ...q, ...authors[i] })) });
 const studentList = () => questions(ANONYMOUS, by('Mihai Ionescu'), ANONYMOUS);
+// The course list with filters (D-025), from GET …/questions?…
+const noQuestions = () => json(200, { questions: [] });
+const searchList = () => json(200, { questions: [
+  { ...QUESTIONS[0], ...ANONYMOUS, foundInAnswer: false },
+  { id: 4, title: 'Docker nu pornește pe Windows după actualizare', folderId: 1, createdAt: '2026-12-11T09:30:00+02:00', ...by('Andrei Mureșan'), foundInAnswer: false },
+  { id: 5, title: 'Testele de integrare pică la mine, dar la colegi merg', folderId: 1, createdAt: '2026-12-08T09:12:00+02:00', ...ANONYMOUS, foundInAnswer: true },
+] });
+const unansweredList = () => json(200, { questions: [
+  { ...QUESTIONS[2], ...ANONYMOUS },
+  { id: 4, title: 'Docker nu pornește pe Windows după actualizare', folderId: 1, createdAt: '2026-12-11T09:30:00+02:00', ...by('Andrei Mureșan') },
+] });
+const LONG_SEARCH = 'ECONNREFUSED 127.0.0.1:5432 dupa_docker_compose_up_fara_wait_pe_un_calculator_lent la testele de integrare';
+async function searchFor(page, text) {
+  await page.fill('#q', text);
+  await page.click('#search');
+}
 const longList = () => json(200, { questions: [
   { ...QUESTIONS[0], id: 9, title: LONG_TITLE, ...by(LONG_NAME, CLASSMATES) },
   ...Array.from({ length: 4 }, () => QUESTIONS.map((q) => ({ ...q, ...own(CLASSMATES) }))).flat(),
@@ -303,7 +319,13 @@ const SCREENS = {
     states: {
       default: { questions: studentList },
       professor: { course: () => course('professor'), questions: () => questions(by('Ioana Radu', CLASSMATES), by('Mihai Ionescu'), ANONYMOUS) },
-      filtered: { questions: studentList, act: (page) => page.selectOption('#folder', { label: 'Logistică' }) },
+      search: { questions: studentList, list: searchList, act: (page) => searchFor(page, 'docker') },
+      'search-none': { questions: studentList, list: noQuestions, act: (page) => searchFor(page, 'proiectul de echipa') },
+      unanswered: { questions: studentList, list: unansweredList, act: (page) => page.selectOption('#state', 'unanswered') },
+      filtered: { questions: studentList, list: noQuestions, act: (page) => page.selectOption('#folder', { label: 'Logistică' }) },
+      searching: { questions: studentList, list: never, act: (page) => searchFor(page, 'docker') },
+      'search-error': { questions: studentList, list: 'abort', act: (page) => searchFor(page, 'docker') },
+      'search-long': { questions: studentList, list: noQuestions, act: (page) => searchFor(page, LONG_SEARCH) },
       empty: { questions: () => json(200, { questions: [] }) },
       long: { course: () => course('student', LONG_COURSE), questions: longList },
       loading: { questions: never },
@@ -451,6 +473,11 @@ async function shoot(browser, baseUrl, id, screen, state, theme, width, file) {
   await stub(page, '/api/courses', s.courses ?? (() => courses(PILOT)));
   await stub(page, '/api/courses/1', s.course ?? (() => course()));
   await stub(page, '/api/courses/1/questions', s.questions);
+  if (s.list) {
+    await page.route((url) => url.pathname === '/api/courses/1/questions' && url.search !== '', async (route) => (
+      s.list === 'abort' ? route.abort('connectionrefused') : route.fulfill(await s.list())
+    ));
+  }
   await stub(page, '/api/courses/1/questions/similar', s.similar ?? (() => json(200, { questions: [] })));
   await stub(page, '/api/courses/1/answer-counts', answerCounts);
   await stub(page, '/api/courses/1/queue', s.queue);

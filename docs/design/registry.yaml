@@ -35,12 +35,12 @@ designs:
   - id: DS-p43-course
     kind: screen
     name: Curs (question list, search, folder and state filters)
-    status: draft
+    status: implemented
     mock: docs/design/mocks/DS-p43-course.html
-    code: public/course.html, public/js/course.js, public/js/page.js, public/js/posts.js, public/css/app.css
+    code: public/course.html, public/js/course.js, public/js/course-text.js, public/js/page.js, public/js/posts.js, public/css/app.css
     screens: docs/design/screens/DS-p43-course.{light,dark}.png, .{light,dark}.360.png
     states: [default, professor, search, search-none, unanswered, filtered, searching, search-error, search-long, empty, long, loading, load-error, not-found]
-    note: implemented before; the search, the state filter and the staff link „Fără răspuns” (M-05 S1, D-025) are a draft of 2026-12-14, to confirm before they are built
+    note: implemented before; the search, the state filter and the staff link „Fără răspuns” (M-05 S1, D-025) were approved on 2026-12-14, with the state „Fără răspuns de la profesor sau asistenți” and the note „găsit într-un răspuns”, and built (S1). The staff link „Fără răspuns” comes with S2, so it never points to a page that does not exist yet. Not in the mock, built from the same texts: the line and the empty state for „Cu răspuns validat”, the empty state of a state filter („Nicio întrebare fără răspuns de la profesor sau asistenți [în <folder>].”, „Alege alt filtru.”), and „cele mai potrivite primele” left out for a single result
   - id: DS-p43-ask
     kind: screen
     name: Pune o întrebare (and edit, PR 9)

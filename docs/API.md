@@ -82,9 +82,20 @@ One membership check runs first, on every path and method:
   course, and its folders in order.
 
 ### GET /api/courses/:courseId/questions
-The questions of the course, newest first; `?folder=<id>` keeps one folder.
-- `200 {"questions":[{"id","title","folderId","createdAt","mine","author","anonymity"}]}`
-- `400 {"error":"bad_request"}`: `folder` is not an id.
+The questions of the course, without the duplicates (D-019), filtered (D-025):
+- `?folder=<id>` keeps one folder.
+- `?state=unanswered`: no answer written by staff and no validated answer, on the question
+  or on one of its duplicates (D-024); `?state=validated`: with a validated answer.
+- `?q=<text>`, at most 200 characters: full-text search, in Romanian and without diacritics,
+  over the titles and texts of questions and the texts of answers, never author names. A
+  matching duplicate gives its earlier question. The best match comes first, a match in a
+  title before one in a text. Text without any word (empty, spaces, punctuation) gives the
+  whole list. Without `q` the list is newest first.
+- `200 {"questions":[{"id","title","folderId","createdAt","mine","author","anonymity"}]}`;
+  with a search each question also has `"foundInAnswer"`: `true` when only the text of an
+  answer matched.
+- `400 {"error":"bad_request"}`: `folder` is not an id, `state` is not one of the two, or
+  `q` is repeated or longer than 200 characters.
 
 **Author fields**, on every post (D-010, D-013), decided in one place on the server:
 

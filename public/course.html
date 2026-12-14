@@ -39,19 +39,45 @@
         </div>
         <div class="actions"><a class="button-secondary" id="queue-link">Consultații</a><a class="button ask-link" id="ask">Pune o întrebare</a></div>
       </div>
-      <div class="head" id="list-head">
-        <h2>Întrebări</h2>
-        <p class="field filter">
-          <label for="folder">Folder</label>
-          <select id="folder">
-            <option value="">Toate</option>
-          </select>
-        </p>
+      <div id="list-head">
+        <h2 class="head">Întrebări</h2>
+        <form class="filters" id="filters" role="search" aria-label="Caută și filtrează întrebările">
+          <p class="field search">
+            <label for="q">Caută în întrebări și răspunsuri</label>
+            <span class="search-row">
+              <input type="text" id="q" name="q" maxlength="200" autocomplete="off">
+              <button class="button-secondary" id="search" type="submit">Caută</button>
+            </span>
+          </p>
+          <p class="field">
+            <label for="folder">Folder</label>
+            <select id="folder">
+              <option value="">Toate</option>
+            </select>
+          </p>
+          <p class="field">
+            <label for="state">Stare</label>
+            <select id="state">
+              <option value="">Toate</option>
+              <option value="unanswered">Fără răspuns de la profesor sau asistenți</option>
+              <option value="validated">Cu răspuns validat</option>
+            </select>
+          </p>
+        </form>
+        <p class="found" id="found" role="status" hidden><span><b id="found-count"></b><span id="found-rest"></span></span><button class="link-button clear-search" type="button" hidden>Șterge căutarea</button></p>
+        <div class="alert" id="search-alert" role="alert" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <p><strong id="search-alert-title"></strong> <span id="search-alert-text"></span></p>
+        </div>
       </div>
       <ul class="rows" id="questions"></ul>
       <div class="empty" id="empty-folder" hidden>
         <p><strong id="empty-folder-title"></strong></p>
-        <p class="help">Alege alt folder sau pune tu prima întrebare.</p>
+        <p class="help" id="empty-folder-help"></p>
+        <button class="link-button clear-search" type="button" hidden>Șterge căutarea</button>
       </div>
       <div class="empty" id="empty" hidden>
         <p><strong>Nu există încă nicio întrebare.</strong></p>
