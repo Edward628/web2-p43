@@ -19,3 +19,6 @@ Agent: Claude Code, cu skill-ul Graffino (AGENTS.md, registrul din `docs/agents/
 
 ## 2026-12-13 · Un agent care nu a citit cursurile (anul 2, Grafică)
 **Ce s-a întâmplat:** Cand eram in anul 2 si invatam pentru grafica i-am dat la un agent cursurile si agentul a reusit cumva sa imi ofere informatii despre altceva si nu intelegeam de ce nu a citit cursurile.A trebuit sa folosesc un alt agent pentru a putea sa imi faca rezumatul cursurilor
+
+## 2026-12-14 · Cine a decis regula cozii (D-021)
+**Cine a decis:** Pai nu eu am decis regula cozii,ci profesorul cu care am facut interviul
