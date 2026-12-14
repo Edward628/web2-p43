@@ -290,6 +290,12 @@ fieldset.field { border: 0; padding: 0; min-width: 0; }
 .link-button:hover { color: var(--color-primary-hover); }
 .rows[aria-busy="true"] { opacity: .6; }
 .empty p { overflow-wrap: anywhere; }
+
+/* ---- Unanswered (DS-p43-unanswered): the SLA indicator, an icon and text, never colour alone ---- */
+.summary { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0 0 var(--space-4); }
+.summary span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.summary b { color: var(--color-text); font-weight: var(--weight-semibold); }
+.summary .late, .facts .late { color: var(--color-danger); font-weight: var(--weight-semibold); }
 .facts {
   display: flex;
   flex-wrap: wrap;

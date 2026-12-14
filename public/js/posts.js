@@ -5,6 +5,8 @@ const SVG = 'http://www.w3.org/2000/svg';
 const ICONS = {
   hidden: { d: 'M3 3l18 18M10 6.2A9 9 0 0 1 21 12a14 14 0 0 1-2.5 3.3M6.3 7.6A13 13 0 0 0 3 12a9.6 9.6 0 0 0 12.5 5', width: 2 },
   check: { d: 'M4 12.5l5 5L20 6.5', width: 3 },
+  clock: { d: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l3 2', width: 2 },
+  late: { d: 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20M12 7v6M12 16.5v.5', width: 2 },
 };
 
 // Decorative: the text next to it says the same.
@@ -25,6 +27,14 @@ export function textElement(tag, text, className = '') {
   el.className = className;
   el.textContent = text;
   return el;
+}
+
+// In a list of questions, on one line: Ana Pop · anonim pentru colegi
+export function authorFact(question) {
+  const { name, level, hidden } = describeAuthor(question);
+  const fact = textElement('span', level ? `${name} · ${level.toLowerCase()}` : name);
+  if (hidden) fact.prepend(icon('hidden'));
+  return fact;
 }
 
 // In a list of questions: one of the answers is validated.

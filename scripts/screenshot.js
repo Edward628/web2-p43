@@ -257,6 +257,17 @@ function studentQueue(entries, { status = 'waiting', mode = 'in_person', history
 }
 const noSession = () => json(200, { session: null });
 const staffCourse = () => course('professor');
+// DS-p43-unanswered (D-024): dueInMinutes and overdue as the server sends them,
+// consistent with NOW and the 48 hours.
+const late = (minutes) => ({ overdue: true, dueInMinutes: -minutes });
+const left = (minutes) => ({ overdue: false, dueInMinutes: minutes });
+const UNANSWERED = [
+  { id: 3, title: 'Ce capitole intră la examen?', folderId: 3, createdAt: '2026-12-07T15:25:00+02:00', ...ANONYMOUS, ...late(3 * 24 * 60 + 5) },
+  { id: 2, title: 'Laboratorul 3: trebuie predat și raportul?', folderId: 1, createdAt: '2026-12-09T21:25:00+02:00', ...by('Ioana Radu', CLASSMATES), ...late(18 * 60 + 5) },
+  { id: 4, title: 'Docker nu pornește pe Windows după actualizare', folderId: 1, createdAt: '2026-12-11T12:00:00+02:00', ...by('Andrei Mureșan'), ...left(20 * 60 + 30) },
+  { id: 6, title: 'Laboratorul de joi se mută în altă sală?', folderId: 4, createdAt: '2026-12-12T10:30:00+02:00', ...by('Mihai Ionescu'), ...left(43 * 60) },
+];
+const unanswered = (list) => () => json(200, { slaHours: 48, questions: list });
 
 async function joinQueue(page, { send = true } = {}) {
   if (send) {
@@ -362,6 +373,26 @@ const SCREENS = {
       loading: { course: never },
       'load-error': { course: serverError },
       'not-found': { course: notFound },
+    },
+  },
+  'DS-p43-unanswered': {
+    path: '/unanswered.html?course=1',
+    states: {
+      default: { course: staffCourse, unanswered: unanswered(UNANSWERED) },
+      one: { course: staffCourse, unanswered: unanswered([UNANSWERED[3]]) },
+      'none-late': { course: staffCourse, unanswered: unanswered(UNANSWERED.slice(2)) },
+      empty: { course: staffCourse, unanswered: unanswered([]) },
+      long: {
+        course: () => course('professor', LONG_COURSE),
+        unanswered: unanswered([
+          { id: 9, title: LONG_TITLE, folderId: 1, createdAt: '2026-11-29T15:30:00+02:00', ...by(LONG_NAME, CLASSMATES), ...late(11 * 24 * 60) },
+          ...UNANSWERED, ...UNANSWERED.map((q) => ({ ...q, id: q.id + 100 })),
+        ]),
+      },
+      loading: { course: staffCourse, unanswered: never },
+      'load-error': { course: staffCourse, unanswered: serverError },
+      forbidden: { unanswered: () => json(403, { error: 'forbidden' }) },
+      'not-found': { course: notFound, unanswered: notFound },
     },
   },
   'DS-p43-queue': {
@@ -486,6 +517,7 @@ async function shoot(browser, baseUrl, id, screen, state, theme, width, file) {
   await stub(page, '/api/courses/1/questions/similar', s.similar ?? (() => json(200, { questions: [] })));
   await stub(page, '/api/courses/1/answer-counts', answerCounts);
   await stub(page, '/api/courses/1/queue', s.queue);
+  await stub(page, '/api/courses/1/unanswered', s.unanswered);
   await stub(page, '/api/courses/1/queue/events', s.events ?? never); // open, and quiet
   await stub(page, '/api/courses/1/sessions/*/entries', s.join);
   await stub(page, '/api/courses/1/sessions/*/next', s.next);

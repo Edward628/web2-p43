@@ -40,14 +40,16 @@ designs:
     code: public/course.html, public/js/course.js, public/js/course-text.js, public/js/page.js, public/js/posts.js, public/css/app.css
     screens: docs/design/screens/DS-p43-course.{light,dark}.png, .{light,dark}.360.png
     states: [default, professor, search, search-some, search-none, unanswered, filtered, searching, search-error, search-long, empty, long, loading, load-error, not-found]
-    note: implemented before; the search, the state filter and the staff link „Fără răspuns” (M-05 S1, D-025) were approved on 2026-12-14, with the state „Fără răspuns de la profesor sau asistenți” and the note „găsit într-un răspuns”, and built (S1). The staff link „Fără răspuns” comes with S2, so it never points to a page that does not exist yet. Not in the mock, built from the same texts: the line and the empty state for „Cu răspuns validat”, the empty state of a state filter („Nicio întrebare fără răspuns de la profesor sau asistenți [în <folder>].”, „Alege alt filtru.”), and „cele mai potrivite primele” left out for a single result
+    note: implemented before; the search, the state filter and the staff link „Fără răspuns” (M-05 S1, D-025) were approved on 2026-12-14, with the state „Fără răspuns de la profesor sau asistenți” and the note „găsit într-un răspuns”, and built (S1). The staff link „Fără răspuns” came with S2. Not in the mock, built from the same texts: the line and the empty state for „Cu răspuns validat”, the empty state of a state filter („Nicio întrebare fără răspuns de la profesor sau asistenți [în <folder>].”, „Alege alt filtru.”), and „cele mai potrivite primele” left out for a single result
   - id: DS-p43-unanswered
     kind: screen
     name: Întrebări fără răspuns (staff only, SLA indicator)
-    status: draft
+    status: implemented
     mock: docs/design/mocks/DS-p43-unanswered.html
+    code: public/unanswered.html, public/js/unanswered.js, public/js/unanswered-text.js, public/js/page.js, public/js/posts.js, public/css/app.css
+    screens: docs/design/screens/DS-p43-unanswered.{light,dark}.png, .{light,dark}.360.png
     states: [default, one, none-late, empty, long, loading, load-error, forbidden, not-found]
-    note: M-05 S2 (D-024), drawn 2026-12-14, to confirm before it is built; reached from the staff link „Fără răspuns” on DS-p43-course
+    note: M-05 S2 (D-024), mock approved 2026-12-14 and built; reached from the staff link „Fără răspuns” on DS-p43-course (built with S2). Differs from the mock in forbidden only: the back link says „← Cursul”, because the page stops loading when the list is refused
   - id: DS-p43-ask
     kind: screen
     name: Pune o întrebare (and edit, PR 9)

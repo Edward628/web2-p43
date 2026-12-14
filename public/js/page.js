@@ -1,5 +1,6 @@
 // What the pages behind the login share: the alert, the loading states and the
-// log out button. Every such page has the elements looked up here, except #not-found, which only the pages of a course have.
+// log out button. Every such page has the elements looked up here, except #not-found, which only the pages of a course have,
+// and #forbidden, which only pages for staff have.
 import { call } from './api.js';
 
 const byId = (id) => document.getElementById(id);
@@ -9,6 +10,7 @@ const retry = byId('retry');
 const loading = byId('loading');
 const ready = byId('ready');
 const notFound = byId('not-found');
+const forbidden = byId('forbidden');
 
 const COPY = {
   loadError: [
@@ -40,12 +42,13 @@ export const courseUrl = (courseId) => `/course.html?course=${courseId}`;
 export const askUrl = (courseId) => `/ask.html?course=${courseId}`;
 export const editUrl = (courseId, id) => `${askUrl(courseId)}&question=${id}`;
 export const queueUrl = (courseId) => `/queue.html?course=${courseId}`;
+export const unansweredUrl = (courseId) => `/unanswered.html?course=${courseId}`;
 export const questionUrl = (courseId, id) => `/question.html?course=${courseId}&question=${id}`;
 
 // Gets every path, then calls show with the answers and reveals #ready.
-// 401 → the login page; 404 → #not-found; anything else → an alert and retry.
+// 401 → the login page; 404 → #not-found; 403 → #forbidden; anything else → an alert and retry.
 export async function loadPage(paths, show) {
-  for (const el of [alertBox, retry, ready, notFound]) if (el) el.hidden = true;
+  for (const el of [alertBox, retry, ready, notFound, forbidden]) if (el) el.hidden = true;
   loading.hidden = false;
   content.setAttribute('aria-busy', 'true');
 
@@ -66,6 +69,8 @@ export async function loadPage(paths, show) {
     ready.hidden = false;
   } else if (notFound && answers.some((res) => res?.status === 404)) {
     notFound.hidden = false;
+  } else if (forbidden && answers.some((res) => res?.status === 403)) {
+    forbidden.hidden = false;
   } else {
     showAlert(COPY.loadError);
     retry.hidden = false;
