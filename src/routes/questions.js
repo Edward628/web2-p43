@@ -45,8 +45,13 @@ const words = (text) => `to_tsvector('romanian', unaccent(${text}))`;
 
 // The words of a search found in a question with any of them (D-025): each counts
 // 2 in a title, 1 in a text or an answer; a duplicate counts for its earlier question.
+// Words of 1–2 letters („nu”, „de”) are left out, unless the search has nothing else.
 const SOME_WORDS = `
-  WITH sought AS (SELECT unnest(tsvector_to_array(${words('$3')})) AS lexeme),
+  WITH every AS (SELECT unnest(tsvector_to_array(${words('$3')})) AS lexeme),
+  sought AS (
+    SELECT lexeme FROM every
+    WHERE length(lexeme) > 2 OR NOT EXISTS (SELECT 1 FROM every WHERE length(lexeme) > 2)
+  ),
   docs AS (
     SELECT coalesce(q.merged_into, q.id) AS id, tsvector_to_array(${words('q.title')}) AS title,
            tsvector_to_array(${words('q.body')}) AS text, true AS in_question
