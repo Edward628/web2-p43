@@ -168,12 +168,11 @@
 ## D-014 · Test accounts live only in a separate test course
 - **Status:** approved
 - **Date:** 2026-12-12
-- **Rule:** The seeded test accounts and the test course are marked `is_test`. Test accounts are members of the test course only, never of the pilot course. The seed writes only `is_test` rows, and stops without writing anything if a test email belongs to a real account.
+- **Rule:** The seeded test accounts and the test course are marked `is_test`. Test accounts are members of the test course only, never of the pilot course. The seed writes only test accounts and the test course, both marked `is_test`, and rows inside the test course (its folders, members and example questions with their answers), and stops without writing anything if a test email belongs to a real account.
 - **Why:** The test passwords may be given to evaluators; in the pilot course, the test professor would see classmates' names. The seed runs at every start on Render, next to real pilot data.
 - **Rejected:** test accounts in the pilot course.
-- **Evidence:** docs/DEPLOY.md (the seed is in the start command); scripts/seed-test-accounts.js; migrations/1797055519137_courses.js; test/seed.test.js
-- **Source:** user, pilot Q&A plan (B6); the user confirmed that live held only the 4 seeded accounts on 2026-12-12 · confidence high
-- **Confirmed:** 2026-12-12
+- **Evidence:** docs/DEPLOY.md (the seed is in the start command); scripts/seed-test-accounts.js, scripts/seed-questions.js; migrations/1797055519137_courses.js; test/seed.test.js
+- **Source:** user, pilot Q&A plan (B6); the user confirmed that live held only the 4 seeded accounts on 2026-12-12; example questions and a second test student: the user, 2026-12-14 · confidence high
 
 ## D-015 · Markdown reaches the page as a tree of allowed elements, never as HTML
 - **Status:** approved

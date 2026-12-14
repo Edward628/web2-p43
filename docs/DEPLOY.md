@@ -30,6 +30,7 @@ A restart alone does not pick up changed variables
 | `TEST_STUDENT_EMAIL`, `TEST_STUDENT_PASSWORD` | one test account per role | the seed refuses to run without all eight; passwords random (`openssl rand -hex 32`) |
 | `TEST_ASSISTANT_EMAIL`, `TEST_ASSISTANT_PASSWORD` | | |
 | `TEST_PROFESSOR_EMAIL`, `TEST_PROFESSOR_PASSWORD` | | |
+| `TEST_STUDENT2_EMAIL`, `TEST_STUDENT2_PASSWORD` | optional: a second test student, for demos | both or neither; with only one the seed stops the start |
 | `TEST_ADMIN_EMAIL`, `TEST_ADMIN_PASSWORD` | | |
 
 **Never set** `DEV_INSECURE_COOKIE` on Render (D-008: the app would refuse to start).
@@ -61,7 +62,10 @@ Live holds real pilot data and Neon Free has no scheduled backups, so first
 [export the database](#export-the-database-before-delivery). Migrations only add to
 the schema; never run a `down` migration on live.
 
-The seed runs at every start. It writes only rows marked `is_test` (D-014) and stops
+The seed runs at every start. It writes only test accounts and the test course, both
+marked `is_test`, and rows inside the test course (D-014): its folders, members and
+example questions (`scripts/seed-questions.js`, added once by title, never changed or
+deleted afterwards). It stops
 the start if a `TEST_<ROLE>_EMAIL` belongs to a real account: give that variable
 another email.
 
