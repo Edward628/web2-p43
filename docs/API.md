@@ -214,6 +214,21 @@ duplicates; oldest first. The SLA is 48 calendar hours from the question.
   says; `dueInMinutes`: the minutes left, rounded, negative once past.
 - `403 {"error":"forbidden"}`: the viewer is a student of the course.
 
+### GET /api/courses/:courseId/stats
+The professor's statistics (M-08, D-026), for the professor of the course only: the whole
+course, computed on request. Aggregate counts only, never a number per person and never a
+count of distinct authors of posts, so they never tell who wrote an anonymous post (D-010).
+- `200 {"answerTime":{"averageMinutes","answered","waiting"},"folders":[{"id","name","questions"}],"participation":{"students","queueStudents","questions","studentAnswers","comments","votes"}}`.
+  `answerTime`: over the earlier questions (not duplicates); a question is answered at its
+  first answer written by staff or its first validated answer, on it or on one of its
+  duplicates (D-024); `averageMinutes` is the mean from the question to that moment, rounded,
+  `null` while `answered` is 0; `waiting` = still unanswered. `folders`: every folder of the
+  course with its questions, duplicates counted, most first, then by name. `participation`:
+  students in the course, students who joined an office-hours queue at least once, questions
+  and comments (without the public ones by members who are staff now), answers written as a
+  student, me-too votes by students.
+- `403 {"error":"forbidden"}`: the viewer is an assistant or a student of the course.
+
 ### The office-hours queue (D-021)
 One open session per course. Staff are the assistants and the professor; the order
 and its values are in `src/queue-rule.js` (Q-003); the estimated wait in `src/eta.js` (D-023).

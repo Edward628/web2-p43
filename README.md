@@ -112,6 +112,7 @@ dacă o rută nouă nu are un caz în test sau lipsește din lista aceasta.
 - `DELETE /api/courses/:courseId/questions/:questionId/vote`
 - `GET /api/courses/:courseId/queue`
 - `GET /api/courses/:courseId/unanswered`
+- `GET /api/courses/:courseId/stats`
 - `GET /api/courses/:courseId/queue/events`
 - `POST /api/courses/:courseId/sessions`
 - `DELETE /api/courses/:courseId/sessions/:sessionId`

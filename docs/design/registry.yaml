@@ -50,6 +50,15 @@ designs:
     screens: docs/design/screens/DS-p43-unanswered.{light,dark}.png, .{light,dark}.360.png
     states: [default, one, none-late, empty, long, loading, load-error, forbidden, not-found]
     note: M-05 S2 (D-024), mock approved 2026-12-14 and built; reached from the staff link „Fără răspuns” on DS-p43-course (built with S2). Differs from the mock in forbidden only: the back link says „← Cursul”, because the page stops loading when the list is refused
+  - id: DS-p43-stats
+    kind: screen
+    name: Statistici (professor only; answer time, questions per folder, participation)
+    status: approved
+    mock: docs/design/mocks/DS-p43-stats.html
+    code: public/stats.html, public/js/stats.js, public/js/stats-text.js, public/js/page.js, public/css/app.css
+    screens: docs/design/screens/DS-p43-stats.{light,dark}.png, .{light,dark}.360.png
+    states: [default, no-answers, empty, long, loading, load-error, forbidden, not-found]
+    note: M-08 (D-026), mock approved 2026-12-15; reached from the professor's link „Statistici” on DS-p43-course (drawn in that mock's professor state)
   - id: DS-p43-ask
     kind: screen
     name: Pune o întrebare (and edit, PR 9)
