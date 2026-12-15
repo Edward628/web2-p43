@@ -12,6 +12,7 @@
 - PATTERN-004 · Pages behind the login load through loadPage, and forms send through sendPost · approved
 - PATTERN-005 · A mock whose content follows a rule is generated from the rule's code · approved
 - PATTERN-006 · Page text that depends on data lives in a <screen>-text.js module without DOM, tested in node · approved
+- PATTERN-007 · A route that answers with counts is tested twice with only the anonymous author changed · candidate
 
 ---
 
@@ -62,3 +63,10 @@
 - **Example:** public/js/queue-text.js (DS-p43-queue), public/js/course-text.js (DS-p43-course, M-05 S1); test/page-scripts.test.js
 - **Source:** agent, from the queue page and M-05 S1 · confidence medium
 - **Confirmed:** 2026-12-15
+
+## PATTERN-007 · A route that answers with counts is tested twice with only the anonymous author changed
+- **Status:** candidate
+- **Date:** 2026-12-15
+- **How:** The no-leak test looks for names and emails, so it cannot see a number that gives an author away. A route that answers with counts or other aggregates gets a test that builds the same posts twice, changing only who wrote the anonymous ones (one of them also with a public post, so a distinct count would point to them), and asserts that the two full answers are equal. Before relying on it, make the route count distinct authors and see the test fail.
+- **Example:** test/stats.test.js ("the numbers are the same whoever wrote the anonymous posts"); src/routes/stats.js
+- **Source:** agent (M-08 S1) · confidence medium
