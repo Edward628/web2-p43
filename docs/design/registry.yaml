@@ -53,12 +53,12 @@ designs:
   - id: DS-p43-stats
     kind: screen
     name: Statistici (professor only; answer time, questions per folder, participation)
-    status: draft
+    status: approved
     mock: docs/design/mocks/DS-p43-stats.html
     code: public/stats.html, public/js/stats.js, public/js/stats-text.js, public/js/page.js, public/css/app.css
     screens: docs/design/screens/DS-p43-stats.{light,dark}.png, .{light,dark}.360.png
     states: [default, no-answers, empty, long, loading, load-error, forbidden, not-found]
-    note: M-08 (D-026), mock drawn 2026-12-15; reached from the professor's link „Statistici” on DS-p43-course (drawn in that mock's professor state)
+    note: M-08 (D-026), mock approved 2026-12-15; reached from the professor's link „Statistici” on DS-p43-course (drawn in that mock's professor state)
   - id: DS-p43-ask
     kind: screen
     name: Pune o întrebare (and edit, PR 9)
