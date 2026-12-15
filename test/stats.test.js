@@ -59,7 +59,7 @@ const vote = (questionId, who) => pool.query('INSERT INTO question_votes (questi
 const merge = (duplicate, into) => pool.query('UPDATE questions SET merged_into = $2 WHERE id = $1', [duplicate, into]);
 async function joinQueue(who, courseId = course.id) {
   const { rows } = await pool.query(
-    "INSERT INTO oh_sessions (course_id, mode, place, opened_by) VALUES ($1, 'in_person', 'Sala 1', $2) RETURNING id",
+    "INSERT INTO oh_sessions (course_id, mode, place, opened_by, closed_at) VALUES ($1, 'in_person', 'Sala 1', $2, now()) RETURNING id",
     [courseId, people.professor.id],
   );
   await pool.query(
@@ -90,7 +90,7 @@ test('the answer is made of the three blocks and nothing per person', async () =
   const body = await stats();
   assert.deepEqual(Object.keys(body).sort(), ['answerTime', 'folders', 'participation']);
   assert.deepEqual(Object.keys(body.answerTime).sort(), ['answered', 'averageMinutes', 'waiting']);
-  assert.deepEqual(Object.keys(body.participation).sort(), ['comments', 'queueStudents', 'questions', 'studentAnswers', 'students', 'votes']);
+  assert.deepEqual(Object.keys(body.participation).sort(), ['comments', 'questions', 'queueStudents', 'studentAnswers', 'students', 'votes']);
   for (const f of body.folders) assert.deepEqual(Object.keys(f).sort(), ['id', 'name', 'questions']);
 });
 
@@ -132,7 +132,7 @@ test('answer time: a validation taken back no longer counts; a staff answer kept
 test('answer time: rounded to the minute, other courses not counted', async () => {
   await answer(await ask({ minutesAgo: 100 }), 'professor', { minutesAgo: 99 }); // 1
   await answer(await ask({ minutesAgo: 100 }), 'professor', { minutesAgo: 98 }); // 2
-  await answer(await ask({ minutesAgo: 900, courseId: other.id }), 'outsider', { minutesAgo: 0 });
+  await answer(await ask({ minutesAgo: 900, courseId: other.id }), 'outsider', { minutesAgo: 0, role: 'professor' });
   assert.deepEqual((await stats()).answerTime, { averageMinutes: 2, answered: 2, waiting: 0 });
 });
 

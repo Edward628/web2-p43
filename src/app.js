@@ -19,6 +19,7 @@ import { votesRouter } from './routes/votes.js';
 import { similarRouter } from './routes/similar.js';
 import { mergeRouter } from './routes/merge.js';
 import { queueRouter } from './routes/queue.js';
+import { statsRouter } from './routes/stats.js';
 import { unansweredRouter } from './routes/unanswered.js';
 import { createHub } from './live.js';
 
@@ -72,6 +73,7 @@ export function createApp(config) {
   app.use(mergeRouter(pool));
   app.use(queueRouter(pool, hub));
   app.use(unansweredRouter(pool));
+  app.use(statsRouter(pool));
 
   // eslint-disable-next-line no-unused-vars -- Express needs four arguments to see an error handler
   app.use((err, req, res, next) => {

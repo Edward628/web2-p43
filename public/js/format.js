@@ -6,12 +6,15 @@ export const ROLE = { student: 'student', assistant: 'asistent', professor: 'pro
 
 const MONTHS = ['ian.', 'feb.', 'mar.', 'apr.', 'mai', 'iun.', 'iul.', 'aug.', 'sept.', 'oct.', 'nov.', 'dec.'];
 
+// A number with a dot every three digits: 12.480.
+export const formatNumber = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
+
 // 1 minut, 19 minute, 20 de minute, 101 minute, 12.480 de minute.
 export function formatCount(n, one, many) {
   if (n === 1) return `1 ${one}`;
   const lastTwo = n % 100;
   const of = n !== 0 && (lastTwo === 0 || lastTwo >= 20) ? 'de ' : '';
-  return `${String(n).replace(/\B(?=(\d{3})+$)/g, '.')} ${of}${many}`;
+  return `${formatNumber(n)} ${of}${many}`;
 }
 
 export const formatAnswers = (count) => (count ? formatCount(count, 'răspuns', 'răspunsuri') : 'niciun răspuns');
