@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statistici · Q&amp;A de curs</title>
+<!-- DS-p43-stats, built from docs/design/mocks/DS-p43-stats.html (D-026). -->
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/app.css">
+<script type="module" src="/js/stats.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <p class="app-name"><a href="/">Q&amp;A de curs</a></p>
+    <button class="button-secondary" id="logout" type="button">Ieși din cont</button>
+  </header>
+
+  <main class="content" id="content" aria-busy="true">
+    <a class="back" id="back">← Cursul</a>
+    <div class="alert" id="alert" role="alert" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <p><strong id="alert-title"></strong> <span id="alert-text"></span></p>
+    </div>
+    <button class="button-secondary" id="retry" type="button" hidden>Încearcă din nou</button>
+    <div class="empty" id="not-found" hidden>
+      <h1>Nu găsim cursul</h1>
+      <p class="help">Linkul e greșit sau nu ești membru la acest curs.</p>
+      <a class="button" href="/">Vezi cursurile tale</a>
+    </div>
+    <div class="empty" id="forbidden" hidden>
+      <h1>Pagina e doar pentru profesor</h1>
+      <p class="help">Întrebările cursului le găsești pe pagina cursului.</p>
+      <a class="button course-link">Înapoi la curs</a>
+    </div>
+
+    <div id="ready" hidden>
+      <div class="head">
+        <div>
+          <h1>Statistici</h1>
+          <p class="help">Pentru tot cursul, de la început. Doar numere, fără nume: din ele nu se poate afla cine a scris o postare anonimă. Le vezi doar aici; nu se trimit nicăieri.</p>
+        </div>
+      </div>
+
+      <section class="section" aria-labelledby="time-title">
+        <h2 id="time-title">Timp mediu de răspuns</h2>
+        <p class="stat-big" id="average"></p>
+        <p class="help" id="answered"></p>
+        <p class="help after">De la întrebare până la primul răspuns al profesorului sau al unui asistent, sau până la primul răspuns validat.</p>
+      </section>
+
+      <section class="section" aria-labelledby="topics-title">
+        <h2 id="topics-title">Întrebări pe foldere</h2>
+        <table class="tally" id="folders-table">
+          <thead><tr><th scope="col">Folder</th><th scope="col" class="num">Întrebări</th></tr></thead>
+          <tbody id="folders"></tbody>
+        </table>
+        <div class="empty" id="no-questions" hidden>
+          <p><strong>Încă nicio întrebare.</strong></p>
+          <p class="help">Când studenții pun întrebări, aici vezi câte sunt în fiecare folder.</p>
+        </div>
+        <p class="help after" id="folders-note">Cele mai multe întrebări primele. Duplicatele sunt numărate: fiecare e cineva care a întrebat.</p>
+      </section>
+
+      <section class="section" aria-labelledby="part-title">
+        <h2 id="part-title">Participare</h2>
+        <dl class="tiles">
+          <div><dt>Studenți în curs</dt><dd id="students"></dd></div>
+          <div><dt>Au venit la consultații</dt><dd id="queueStudents"></dd></div>
+          <div><dt>Întrebări</dt><dd id="questions"></dd></div>
+          <div><dt>Răspunsuri de la colegi</dt><dd id="studentAnswers"></dd></div>
+          <div><dt>Comentarii</dt><dd id="comments"></dd></div>
+          <div><dt>„Și eu vreau să știu”</dt><dd id="votes"></dd></div>
+        </dl>
+        <p class="help after">Postările profesorului și ale asistenților nu sunt numărate. Nu arătăm câți studenți diferiți au scris: împreună cu numele de pe postările publice, numărul ar putea spune cine a scris una anonimă.</p>
+      </section>
+    </div>
+
+    <div id="loading" role="status" aria-label="Se încarcă statisticile">
+      <span class="skeleton skeleton-h1" aria-hidden="true"></span>
+      <span class="skeleton skeleton-row" aria-hidden="true"></span>
+      <span class="skeleton skeleton-row" aria-hidden="true"></span>
+      <span class="skeleton skeleton-row" aria-hidden="true"></span>
+    </div>
+  </main>
+</body>
+</html>

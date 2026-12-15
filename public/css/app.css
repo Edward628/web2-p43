@@ -405,3 +405,16 @@ fieldset.field { border: 0; padding: 0; min-width: 0; }
 .queue li > div > * { margin: 0; }
 .queue li > div > * + * { margin-top: var(--space-1); }
 .queue .actions { margin-top: var(--space-2); }
+
+/* Statistics (DS-p43-stats): numbers with their words, no chart. */
+.stat-big { margin: 0 0 var(--space-1); font: var(--text-xl); overflow-wrap: anywhere; }
+.section .after { margin-top: var(--space-3); }
+.tally { width: 100%; border-collapse: collapse; }
+.tally th, .tally td { padding: var(--space-3) 0; border-bottom: thin solid var(--color-border); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.tally thead th { font: var(--text-sm); color: var(--color-text-muted); }
+.tally .num { text-align: right; padding-left: var(--space-4); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tally tbody th { font: var(--text-md); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-12) * 3), 1fr)); gap: var(--space-3); margin: 0; }
+.tiles div { padding: var(--space-4); background: var(--color-surface); border-radius: var(--radius-md); }
+.tiles dt { font: var(--text-sm); color: var(--color-text-muted); overflow-wrap: anywhere; }
+.tiles dd { margin: var(--space-1) 0 0; font: var(--text-lg); font-variant-numeric: tabular-nums; }

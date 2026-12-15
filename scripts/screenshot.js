@@ -257,6 +257,14 @@ function studentQueue(entries, { status = 'waiting', mode = 'in_person', history
 }
 const noSession = () => json(200, { session: null });
 const staffCourse = () => course('professor');
+
+// DS-p43-stats (D-026): the numbers of the mock; folders as [name, questions], most first.
+const stats = ({ folders, ...rest }) => () => json(200, { ...rest, folders: folders.map(([name, questions], i) => ({ id: i + 1, name, questions })) });
+const STATS = {
+  answerTime: { averageMinutes: 18 * 60 + 40, answered: 23, waiting: 4 },
+  folders: [['Teme și laborator', 12], ['Examen', 7], ['Logistică', 5], ['Proiect', 3], ['Altele', 0]],
+  participation: { students: 31, queueStudents: 9, questions: 27, studentAnswers: 34, comments: 41, votes: 58 },
+};
 // DS-p43-unanswered (D-024): dueInMinutes and overdue as the server sends them,
 // consistent with NOW and the 48 hours.
 const late = (minutes) => ({ overdue: true, dueInMinutes: -minutes });
@@ -395,6 +403,43 @@ const SCREENS = {
       'not-found': { course: notFound, unanswered: notFound },
     },
   },
+  'DS-p43-stats': {
+    path: '/stats.html?course=1',
+    states: {
+      default: { course: staffCourse, stats: stats(STATS) },
+      'no-answers': {
+        course: staffCourse,
+        stats: stats({
+          answerTime: { averageMinutes: null, answered: 0, waiting: 3 },
+          folders: [['Teme și laborator', 2], ['Examen', 1], ['Altele', 0], ['Logistică', 0], ['Proiect', 0]],
+          participation: { students: 4, queueStudents: 0, questions: 3, studentAnswers: 0, comments: 0, votes: 1 },
+        }),
+      },
+      empty: {
+        course: staffCourse,
+        stats: stats({
+          answerTime: { averageMinutes: null, answered: 0, waiting: 0 },
+          folders: FOLDERS.map(({ name }) => [name, 0]),
+          participation: { students: 0, queueStudents: 0, questions: 0, studentAnswers: 0, comments: 0, votes: 0 },
+        }),
+      },
+      long: {
+        course: () => course('professor', LONG_COURSE),
+        stats: stats({
+          answerTime: { averageMinutes: 3 * 24 * 60 + 5 * 60 + 10, answered: 1204, waiting: 37 },
+          folders: [
+            ['Teme și laborator: Docker, Postgres, migrații, testele de integrare și tot ce ține de mediul local de dezvoltare', 1019],
+            ['Examen', 96], ['Logistică', 64], ['Proiect', 41], ['Prezentări', 12], ['Bug-uri de la laborator', 7], ['Tehnologii', 2], ['Altele', 0],
+          ],
+          participation: { students: 1240, queueStudents: 312, questions: 1241, studentAnswers: 3877, comments: 12480, votes: 25003 },
+        }),
+      },
+      loading: { course: staffCourse, stats: never },
+      'load-error': { course: staffCourse, stats: serverError },
+      forbidden: { course: () => course('assistant'), stats: () => json(403, { error: 'forbidden' }) },
+      'not-found': { course: notFound, stats: notFound },
+    },
+  },
   'DS-p43-queue': {
     path: '/queue.html?course=1',
     states: {
@@ -518,6 +563,7 @@ async function shoot(browser, baseUrl, id, screen, state, theme, width, file) {
   await stub(page, '/api/courses/1/answer-counts', answerCounts);
   await stub(page, '/api/courses/1/queue', s.queue);
   await stub(page, '/api/courses/1/unanswered', s.unanswered);
+  await stub(page, '/api/courses/1/stats', s.stats);
   await stub(page, '/api/courses/1/queue/events', s.events ?? never); // open, and quiet
   await stub(page, '/api/courses/1/sessions/*/entries', s.join);
   await stub(page, '/api/courses/1/sessions/*/next', s.next);
