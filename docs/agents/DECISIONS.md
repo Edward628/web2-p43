@@ -32,6 +32,7 @@
 - D-023 · The estimated wait: the average of the latest real durations of each kind in the course
 - D-024 · The answer SLA is 48 calendar hours; a question is unanswered until staff answer it or an answer is validated
 - D-025 · Search is Postgres full-text search, in Romanian and without diacritics, over questions and answers, never author names
+- D-026 · The professor's statistics: whole course, computed on request, aggregate counts only, never a count of distinct authors
 
 ---
 
@@ -43,7 +44,7 @@
 - **Rejected:** Fastify (no experience from P1); another language (no experience from P1).
 - **Evidence:** no code yet; project sheet "Cerințe tehnice specifice" in README.md
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-10
+- **Confirmed:** 2026-12-15
 
 ## D-002 · UI is plain HTML + JS, served by the same server
 - **Status:** approved
@@ -53,7 +54,7 @@
 - **Rejected:** React / Vue / Svelte (a second app to build and deploy); server-side templates (not chosen by the user).
 - **Evidence:** no code yet
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-10
+- **Confirmed:** 2026-12-15
 
 ## D-003 · Web server on Render Free, database on Neon Free
 - **Status:** approved
@@ -63,7 +64,7 @@
 - **Rejected:** Render Free Postgres (expires, then deleted); a VPS (cost).
 - **Evidence:** https://render.com/docs/free (Free Postgres expiry, ephemeral filesystem, spin-down after 15 min, ~1 min cold start); https://neon.com/docs/introduction/plans (Free: 1 GB/project, 100 CU-hours/month, no pause for inactivity, no scheduled backups, 6 h restore window)
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-13
+- **Confirmed:** 2026-12-15
 - **Owner note:** Open the live URL before the defense (cold start). Export the database by hand before delivery (no scheduled backups on Neon Free).
 
 ## D-004 · The digest is triggered by a scheduled GitHub Actions workflow
@@ -95,7 +96,7 @@
 - **Why:** Login with 4 roles is required for Lab 2 · A; courses are out of scope for the deploy skeleton. CONTEXT.md defines student / assistant / professor as course roles.
 - **Evidence:** migrations/1796916710518_init.js and migrations/1797055519137_courses.js (CHECK on users.role, course_members.role); src/auth/require-role.js; src/auth/require-member.js; test/auth.test.js (role in the login body ignored); test/roles.test.js; test/courses.test.js
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-12
+- **Confirmed:** 2026-12-15
 
 ## D-007 · UI copy is in Romanian; login by email and password
 - **Status:** approved
@@ -104,7 +105,7 @@
 - **Why:** The user's answer in the deploy skeleton plan (2026-12-10). CONTEXT.md already gives the Romanian term for each concept.
 - **Evidence:** src/routes/auth.js (POST /api/auth/login takes email + password); docs/API.md
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-10
+- **Confirmed:** 2026-12-15
 
 ## D-008 · Local dev may use a non-Secure session cookie, never in production
 - **Status:** approved
@@ -123,7 +124,7 @@
 - **Why:** The professor agreed to the pilot with two conditions: „Sa nu deranjeze si sa fie rezultatele anonimizate” (INTERVIEW.md, professor 1). Office hours: „Si fizic si online,miercuri si joi de la 9:00-13:00” (professor 9). Demo before 10 January agreed (professor 14).
 - **Evidence:** INTERVIEW.md, professor interview of 2026-12-11, answers 1, 9, 14
 - **Source:** professor interview, approved by the user · confidence high
-- **Confirmed:** 2026-12-13
+- **Confirmed:** 2026-12-15
 - **Owner note:** "Să nu deranjeze" is read as: no unsolicited notifications or emails to staff. Ask the professor before announcing the pilot on Classroom.
 
 ## D-010 · An anonymous post never reveals its author to the roles it is hidden from
@@ -134,7 +135,7 @@
 - **Rejected:** letting the professor or the admin reveal the author on abuse (the professor did not want it).
 - **Evidence:** INTERVIEW.md, professor 10; S.M. 6; P.F. 6; A.P. 6; src/authorship.js; test/no-leak.test.js
 - **Source:** professor and colleague interviews, approved by the user · confidence high
-- **Confirmed:** 2026-12-14
+- **Confirmed:** 2026-12-15
 
 ## D-011 · DATABASE_URL on Render is Neon's direct connection string, with sslmode=verify-full
 - **Status:** approved
@@ -165,7 +166,7 @@
 - **Rejected:** a level on questions only; anonymous staff posts; keeping quiet about the owner's database access.
 - **Evidence:** README.md (Twist); CONTEXT.md (Staff, Anonymity level); INTERVIEW.md, S.M. 6, P.F. 6, A.P. 6; src/authorship.js; test/authorship.test.js; test/no-leak.test.js (questions, answers and comments)
 - **Source:** user, pilot Q&A plan (B2, B3, B4, B9) · confidence high
-- **Confirmed:** 2026-12-14
+- **Confirmed:** 2026-12-15
 
 ## D-014 · Test accounts live only in a separate test course
 - **Status:** approved
@@ -175,7 +176,7 @@
 - **Rejected:** test accounts in the pilot course.
 - **Evidence:** docs/DEPLOY.md (the seed is in the start command); scripts/seed-test-accounts.js, scripts/seed-questions.js; migrations/1797055519137_courses.js; test/seed.test.js
 - **Source:** user, pilot Q&A plan (B6); the user confirmed that live held only the 4 seeded accounts on 2026-12-12; example questions and a second test student: the user, 2026-12-14 · confidence high
-- **Confirmed:** 2026-12-14
+- **Confirmed:** 2026-12-15
 
 ## D-015 · Markdown reaches the page as a tree of allowed elements, never as HTML
 - **Status:** approved
@@ -195,7 +196,7 @@
 - **Rejected:** reading the role from `course_members` when the answers are shown.
 - **Evidence:** migrations/1797059742959_answers.js; src/routes/answers.js; test/answers.test.js ("an answer keeps the role its author had when writing it")
 - **Source:** user, from the PR 7 report · confidence high
-- **Confirmed:** 2026-12-14
+- **Confirmed:** 2026-12-15
 
 ## D-017 · A changed answer loses its validation; a changed anonymity level does not
 - **Status:** approved
@@ -225,7 +226,7 @@
 - **Rejected:** moving the answers to the earlier question (hard to undo, and it loses which question they answered); chains of duplicates.
 - **Evidence:** README.md (Twist); CONTEXT.md (Merge, Duplicate, Staff); migrations/1797080487423_merged-questions.js, src/routes/merge.js, src/merged.js, public/js/merge.js, test/merge.test.js
 - **Source:** user, similar questions plan · confidence high
-- **Confirmed:** 2026-12-14
+- **Confirmed:** 2026-12-15
 
 ## D-020 · Live updates are SSE from the one web process, and say only that something changed
 - **Status:** approved
@@ -235,7 +236,7 @@
 - **Rejected:** WebSocket (a new dependency, and the updates go one way); Postgres LISTEN/NOTIFY (only needed with several instances); polling (not real time).
 - **Evidence:** README.md (Cerințe tehnice specifice); docs/PLAN-P43.md (Bucata 4); no code yet
 - **Source:** user, queue plan · confidence high
-- **Confirmed:** 2026-12-13
+- **Confirmed:** 2026-12-15
 
 ## D-021 · The queue: short or priority questions pass long ones, and nobody is passed more than N times
 - **Status:** approved
@@ -255,7 +256,7 @@
 - **Rejected:** Web Push (a new dependency); durations typed by staff.
 - **Evidence:** src/routes/queue.js (staff only, called_at to finished_at, the link only to the student called), test/queue.test.js; the page: public/js/queue.js
 - **Source:** user, queue plan · confidence high
-- **Confirmed:** 2026-12-13
+- **Confirmed:** 2026-12-15
 
 ## D-023 · The estimated wait: the average of the latest real durations of each kind in the course
 - **Status:** approved
@@ -265,7 +266,7 @@
 - **Rejected:** durations typed by staff (D-022).
 - **Evidence:** README.md (Twist); src/eta.js, src/routes/queue.js, public/js/queue.js, public/js/queue-text.js, test/eta.test.js, test/queue.test.js, test/page-scripts.test.js; docs/API.md
 - **Source:** the method and values proposed by the assistant (Claude), accepted by the user (queue plan Q3, 2026-12-13; approved 2026-12-14); the shape of the rule from the professor's interview (Q-003) · confidence high
-- **Confirmed:** 2026-12-14
+- **Confirmed:** 2026-12-15
 
 ## D-024 · The answer SLA is 48 calendar hours; a question is unanswered until staff answer it or an answer is validated
 - **Status:** approved
@@ -275,7 +276,7 @@
 - **Rejected:** working hours (the professor answers at any hour); one value per folder (nobody asked for it); counting an answer from a student (the SLA is for staff, CONTEXT.md).
 - **Evidence:** README.md (Cerințe funcționale); INTERVIEW.md (professor 4, 6; A.P. 9); CONTEXT.md (SLA); src/unanswered.js, src/routes/unanswered.js, public/js/unanswered.js, public/js/unanswered-text.js, test/unanswered.test.js, test/search.test.js
 - **Source:** the value proposed by the assistant (Claude), accepted by the user, M-05 plan · confidence high
-- **Confirmed:** 2026-12-14
+- **Confirmed:** 2026-12-15
 
 ## D-025 · Search is Postgres full-text search, in Romanian and without diacritics, over questions and answers, never author names
 - **Status:** approved
@@ -286,3 +287,13 @@
 - **Evidence:** README.md (Cerințe funcționale, Cerințe tehnice); the local test above; src/routes/questions.js, public/js/course.js, public/js/course-text.js, test/search.test.js
 - **Source:** user, M-05 plan · confidence high
 - **Confirmed:** 2026-12-14
+
+## D-026 · The professor's statistics: whole course, computed on request, aggregate counts only, never a count of distinct authors
+- **Status:** approved
+- **Date:** 2026-12-15
+- **Rule:** Only the professor of a course sees its statistics (assistants and students get 403), on a page they open themselves; nothing is stored, scheduled or sent. They cover the whole course from its start and are computed when the page asks. Three blocks: (1) topics = questions per folder, duplicates counted, every folder shown (also with 0), most first, then by name; (2) the average answer time = for each earlier question (not a duplicate) that is no longer unanswered (D-024), from when it was asked to the first answer written by staff (the role kept with the answer, D-016) or the first validated answer, on it or on one of its duplicates (D-019); the arithmetic mean (no median), always shown with how many questions it comes from and how many still wait; (3) participation = students in the course, students who joined an office hours queue at least once, and counts of questions, students' answers, comments and me-too votes. Posts shown with a staff member's name are not counted (questions and comments: public posts by members who are staff now; answers: `author_role`); votes count when the voter is a student. Never a count of distinct people who wrote posts, and never a number per person: with the names on public posts, such a count can tell who wrote an anonymous one (D-010).
+- **Why:** The project sheet: „Statistici pentru profesor: ce teme generează cele mai multe întrebări, timp mediu de răspuns, participare”. The professor's conditions: „Sa nu deranjeze si sa fie rezultatele anonimizate” (INTERVIEW.md, professor 1); his answer on what statistics he wants was „Depinde” (professor 13), so the blocks follow the sheet. Folders are the topics: the sheet names them „foldere / etichete (teme, examen, logistică)”.
+- **Rejected:** distinct authors over every level (one public question by Ana, one anonymous to the professor, and „1 student asked” names her); distinct authors over the public levels only (undercounts); per-student lists; a stored or scheduled statistics table (not needed at pilot size); a chart library (a new dependency; inline widths break the CSP); a median (not asked).
+- **Evidence:** README.md (Cerințe funcționale, Definition of Done); INTERVIEW.md (professor 1, 13); CONTEXT.md (Folder, Professor); docs/design/mocks/DS-p43-stats.html
+- **Source:** user, M-08 plan (B1 = a, B2 = professor only, B3 = folders, B4 = whole course; the assumptions accepted), 2026-12-15 · confidence high
+- **Confirmed:** 2026-12-15

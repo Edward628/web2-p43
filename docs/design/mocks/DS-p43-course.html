@@ -6,6 +6,7 @@
 <title>DS-p43-course · Curs · machetă</title>
 <!--
   Mock for DS-p43-course (status: approved; M-05 S1 approved 2026-12-14). Tokens: docs/design/DESIGN.md.
+  M-08 (draft 2026-12-15, D-026): the professor alone also gets the link „Statistici” (DS-p43-stats), after „Fără răspuns”; assistants do not.
   The course page: its questions, newest first, with a folder filter.
   M-05 S1 (D-025): a search field over the titles and texts of questions and the texts of answers, sent with „Caută” or Enter;
   with a search the best match comes first and a line says how many were found, with „Șterge căutarea”. A result that matched
@@ -338,7 +339,7 @@
     <div data-in="not-found" class="empty"><h1>Nu găsim cursul</h1><p class="muted">Linkul e greșit sau nu ești membru la acest curs.</p><a class="button" href="DS-p43-home.html">Vezi cursurile tale</a></div>
     <div data-in="default professor search search-some search-none unanswered filtered searching search-error search-long long empty">
       <div class="head"><div><h1>Ingineria sistemelor de programare</h1><p class="muted">Rolul tău: <span data-in="default search search-some search-none unanswered filtered searching search-error search-long empty long">student</span><span data-in="professor">profesor</span></p></div>
-        <div class="actions" data-in="default professor search search-some search-none unanswered filtered searching search-error search-long long empty"><a class="button-secondary" href="DS-p43-unanswered.html" data-in="professor">Fără răspuns</a><a class="button-secondary" href="DS-p43-queue.html">Consultații</a><a class="button" href="DS-p43-ask.html" data-in="default professor search search-some search-none unanswered filtered searching search-error search-long long">Pune o întrebare</a></div></div>
+        <div class="actions" data-in="default professor search search-some search-none unanswered filtered searching search-error search-long long empty"><a class="button-secondary" href="DS-p43-unanswered.html" data-in="professor">Fără răspuns</a><a class="button-secondary" href="DS-p43-stats.html" data-in="professor">Statistici</a><a class="button-secondary" href="DS-p43-queue.html">Consultații</a><a class="button" href="DS-p43-ask.html" data-in="default professor search search-some search-none unanswered filtered searching search-error search-long long">Pune o întrebare</a></div></div>
       <div data-in="default professor search search-some search-none unanswered filtered searching search-error search-long long">
         <h2 class="head">Întrebări</h2>
         <form class="filters" role="search" aria-label="Caută și filtrează întrebările">
