@@ -43,6 +43,7 @@ export const askUrl = (courseId) => `/ask.html?course=${courseId}`;
 export const editUrl = (courseId, id) => `${askUrl(courseId)}&question=${id}`;
 export const queueUrl = (courseId) => `/queue.html?course=${courseId}`;
 export const unansweredUrl = (courseId) => `/unanswered.html?course=${courseId}`;
+export const statsUrl = (courseId) => `/stats.html?course=${courseId}`;
 export const questionUrl = (courseId, id) => `/question.html?course=${courseId}&question=${id}`;
 
 // Gets every path, then calls show with the answers and reveals #ready.

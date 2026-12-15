@@ -4,7 +4,7 @@
 // Enter, the folder and the state as soon as they change. Text is set with
 // textContent only.
 import { call } from './api.js';
-import { askUrl, idFromUrl, loadPage, questionUrl, queueUrl, unansweredUrl } from './page.js';
+import { askUrl, idFromUrl, loadPage, questionUrl, queueUrl, statsUrl, unansweredUrl } from './page.js';
 import { ROLE, formatAnswers, formatWhen } from './format.js';
 import { authorFact, textElement, validatedFact } from './posts.js';
 import { FOUND_IN_ANSWER, SEARCH_ERROR, emptyText, foundLine } from './course-text.js';
@@ -94,6 +94,8 @@ function showCourse({ course }, { questions: all }, { answerCounts }, { voteCoun
   byId('queue-link').href = queueUrl(course.id);
   byId('unanswered-link').href = unansweredUrl(course.id);
   byId('unanswered-link').hidden = course.role === 'student'; // staff only (D-024)
+  byId('stats-link').href = statsUrl(course.id);
+  byId('stats-link').hidden = course.role !== 'professor'; // the professor only (D-026)
 
   page = {
     folderNames: new Map(course.folders.map(({ id, name }) => [id, name])),

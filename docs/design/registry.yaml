@@ -40,7 +40,7 @@ designs:
     code: public/course.html, public/js/course.js, public/js/course-text.js, public/js/page.js, public/js/posts.js, public/css/app.css
     screens: docs/design/screens/DS-p43-course.{light,dark}.png, .{light,dark}.360.png
     states: [default, professor, search, search-some, search-none, unanswered, filtered, searching, search-error, search-long, empty, long, loading, load-error, not-found]
-    note: implemented before; the search, the state filter and the staff link „Fără răspuns” (M-05 S1, D-025) were approved on 2026-12-14, with the state „Fără răspuns de la profesor sau asistenți” and the note „găsit într-un răspuns”, and built (S1). The staff link „Fără răspuns” came with S2. Not in the mock, built from the same texts: the line and the empty state for „Cu răspuns validat”, the empty state of a state filter („Nicio întrebare fără răspuns de la profesor sau asistenți [în <folder>].”, „Alege alt filtru.”), and „cele mai potrivite primele” left out for a single result
+    note: implemented before; the search, the state filter and the staff link „Fără răspuns” (M-05 S1, D-025) were approved on 2026-12-14, with the state „Fără răspuns de la profesor sau asistenți” and the note „găsit într-un răspuns”, and built (S1). The staff link „Fără răspuns” came with S2. The professor's link „Statistici” (DS-p43-stats, D-026) was approved and built on 2026-12-15. Not in the mock, built from the same texts: the line and the empty state for „Cu răspuns validat”, the empty state of a state filter („Nicio întrebare fără răspuns de la profesor sau asistenți [în <folder>].”, „Alege alt filtru.”), and „cele mai potrivite primele” left out for a single result
   - id: DS-p43-unanswered
     kind: screen
     name: Întrebări fără răspuns (staff only, SLA indicator)
@@ -53,12 +53,12 @@ designs:
   - id: DS-p43-stats
     kind: screen
     name: Statistici (professor only; answer time, questions per folder, participation)
-    status: approved
+    status: implemented
     mock: docs/design/mocks/DS-p43-stats.html
     code: public/stats.html, public/js/stats.js, public/js/stats-text.js, public/js/page.js, public/css/app.css
     screens: docs/design/screens/DS-p43-stats.{light,dark}.png, .{light,dark}.360.png
     states: [default, no-answers, empty, long, loading, load-error, forbidden, not-found]
-    note: M-08 (D-026), mock approved 2026-12-15; reached from the professor's link „Statistici” on DS-p43-course (drawn in that mock's professor state)
+    note: M-08 (D-026), mock approved 2026-12-15 and built; reached from the professor's link „Statistici” on DS-p43-course (in that mock's professor state, built with it)
   - id: DS-p43-ask
     kind: screen
     name: Pune o întrebare (and edit, PR 9)
