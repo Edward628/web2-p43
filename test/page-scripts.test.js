@@ -196,3 +196,25 @@ test('unanswered-text: the time left or past the SLA, the answers and the summar
   const all = JSON.stringify([cases.map(([m]) => dueText(m, m <= 0)), summaryText(4, 2)]);
   assert.ok(!/staff/i.test(all));
 });
+
+test('stats-text: the average answer time, the line under it, and when the folders are empty (D-026)', async () => {
+  const { durationText, answeredLine, noQuestions, formatNumber } = await import('../public/js/stats-text.js');
+  const cases = [
+    [null, 'Încă nu se poate calcula'], [0, 'sub un minut'], [1, '1 minut'], [40, '40 de minute'], [59, '59 de minute'],
+    [60, '1 oră'], [61, '1 oră și 1 minut'], [18 * 60 + 40, '18 ore și 40 de minute'], [47 * 60 + 59, '47 de ore și 59 de minute'],
+    [48 * 60, '2 zile'], [3 * 24 * 60 + 5 * 60 + 59, '3 zile și 5 ore'], [25 * 24 * 60 + 60, '25 de zile și 1 oră'],
+  ];
+  for (const [minutes, text] of cases) assert.equal(durationText(minutes), text, String(minutes));
+  assert.equal(answeredLine({ answered: 23, waiting: 4 }), 'Media pe 23 de întrebări cu răspuns; 4 încă fără răspuns.');
+  assert.equal(answeredLine({ answered: 1, waiting: 0 }), 'Media pe 1 întrebare cu răspuns; niciuna fără răspuns.');
+  assert.equal(answeredLine({ answered: 1204, waiting: 37 }), 'Media pe 1.204 întrebări cu răspuns; 37 încă fără răspuns.');
+  assert.equal(answeredLine({ answered: 0, waiting: 3 }), 'Nicio întrebare cu răspuns; 3 așteaptă.');
+  assert.equal(answeredLine({ answered: 0, waiting: 1 }), 'Nicio întrebare cu răspuns; 1 așteaptă.');
+  assert.equal(answeredLine({ answered: 0, waiting: 0 }), 'Nicio întrebare încă.');
+  assert.equal(noQuestions([]), true);
+  assert.equal(noQuestions([{ questions: 0 }, { questions: 0 }]), true);
+  assert.equal(noQuestions([{ questions: 0 }, { questions: 2 }]), false);
+  assert.deepEqual([0, 9, 1240, 25003, 12480].map(formatNumber), ['0', '9', '1.240', '25.003', '12.480']);
+  const all = JSON.stringify([cases.map(([m]) => durationText(m)), answeredLine({ answered: 2, waiting: 2 })]);
+  assert.ok(!/staff/i.test(all));
+});
