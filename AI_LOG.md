@@ -22,3 +22,6 @@ Agent: Claude Code, cu skill-ul Graffino (AGENTS.md, registrul din `docs/agents/
 
 ## 2026-12-14 · Cine a decis regula cozii (D-021)
 **Cine a decis:** Pai nu eu am decis regula cozii,ci profesorul cu care am facut interviul
+
+## 2026-12-15 · Propunerile mele față de ale agentului
+**Ce s-a întâmplat:** Au fost momente in care agentul a propus ceva pe proiect dari-am oferit eu propunerile mele
