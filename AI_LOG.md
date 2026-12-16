@@ -25,3 +25,6 @@ Agent: Claude Code, cu skill-ul Graffino (AGENTS.md, registrul din `docs/agents/
 
 ## 2026-12-15 · Propunerile mele față de ale agentului
 **Ce s-a întâmplat:** Au fost momente in care agentul a propus ceva pe proiect dari-am oferit eu propunerile mele
+
+## 2026-12-16 · Ce am învățat: un prompt cât mai detaliat
+**Ce am învățat:** Nu pot sa zic ca m-a enervat ceva can d am lucrat c agentul,desi au fost unele lucruri care au durat sa fie create.Din acest proiect am invatat ca ar trebui sa scrii "tot" legat de informatii unui AI oferindu-i un promt cat mai detaliat
