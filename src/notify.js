@@ -16,11 +16,22 @@ export const queueAnswerEmail = (answer, author, question) => `
   WHERE q.id = ${question} AND q.author_id <> ${author} AND m.role = 'student' AND coalesce(s.notify_answers, true)
   RETURNING user_id`;
 
-// Romanian: 1 răspuns nou, 2–19 răspunsuri noi, 20 de răspunsuri noi.
-function newAnswers(n) {
-  if (n === 1) return '1 răspuns nou';
+// Romanian counts: 1 răspuns nou, 2–19 răspunsuri noi, 20 de răspunsuri noi.
+export function plural(n, one, many) {
+  if (n === 1) return `1 ${one}`;
   const de = n % 100 >= 20 || n % 100 === 0 ? 'de ' : '';
-  return `${n} ${de}răspunsuri noi`;
+  return `${n} ${de}${many}`;
+}
+const newAnswers = (n) => plural(n, 'răspuns nou', 'răspunsuri noi');
+
+// The question of each answer, for the email.
+export async function answerRows(db, answerIds) {
+  const { rows } = await db.query(
+    `SELECT q.course_id, q.id AS question_id, q.title FROM answers a JOIN questions q ON q.id = a.question_id
+     WHERE a.id = ANY($1) ORDER BY a.id`,
+    [answerIds],
+  );
+  return rows;
 }
 
 // rows: one per answer, with course_id, question_id and title.

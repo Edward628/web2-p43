@@ -1,0 +1,23 @@
+# The digest job (D-004): every morning, call the app's protected route; the
+# work runs on the server (src/digest.js). Repeated or late runs send nothing
+# twice, and a missed day is caught up by the next run. Render Free may be
+# asleep: the first request can take up to a minute, hence the retries.
+name: digest
+on:
+  schedule:
+    - cron: '17 5 * * *'  # 07:17 in Bucharest in winter (08:17 in summer); off the hour
+  workflow_dispatch:
+permissions: {}
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Run the digest on the live app
+        env:
+          DIGEST_JOB_SECRET: ${{ secrets.DIGEST_JOB_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --retry 5 --retry-all-errors --retry-delay 20 --max-time 120 \
+            -X POST -H "Authorization: Bearer ${DIGEST_JOB_SECRET}" \
+            https://web2-p43.onrender.com/api/jobs/digest

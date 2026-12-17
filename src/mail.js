@@ -3,7 +3,8 @@
 // SMTP), Mailpit's send API locally, a fake in tests. A failed send stays
 // pending and is tried again; a row is sent at most once (the rows are locked
 // while they are sent).
-import { answerEmail } from './notify.js';
+import { answerEmail, answerRows } from './notify.js';
+import { digestEmail } from './digest.js';
 
 const SENDER_NAME = 'Q&A de curs';
 
@@ -52,29 +53,34 @@ export function createMailer(pool, { transport, from, appUrl }) {
     try {
       await client.query('BEGIN');
       const { rows } = await client.query(
-        `SELECT o.id, o.user_id, u.email, q.course_id, q.id AS question_id, q.title
+        `SELECT o.id, o.user_id, o.kind, o.answer_id, o.digest_id, u.email
          FROM email_outbox o
          JOIN users u ON u.id = o.user_id
-         JOIN answers a ON a.id = o.answer_id
-         JOIN questions q ON q.id = a.question_id
          WHERE o.status = 'pending' AND ($1::int IS NULL OR o.user_id = $1)
          ORDER BY o.user_id, o.id
          FOR UPDATE OF o SKIP LOCKED`,
         [userId],
       );
-      const byUser = Map.groupBy(rows, (row) => row.user_id);
-      for (const userRows of byUser.values()) {
-        const ids = userRows.map((row) => row.id);
+      // Per person: one email for all their pending answers, one per digest.
+      for (const userRows of Map.groupBy(rows, (row) => row.user_id).values()) {
         const to = userRows[0].email;
-        if (isReservedAddress(to)) {
-          await client.query("UPDATE email_outbox SET status = 'skipped' WHERE id = ANY($1)", [ids]);
-          continue;
-        }
-        try {
-          await transport.send({ from, to, ...answerEmail(appUrl, userRows) });
-          await client.query("UPDATE email_outbox SET status = 'sent', sent_at = now(), attempts = attempts + 1, last_error = NULL WHERE id = ANY($1)", [ids]);
-        } catch (err) {
-          await client.query('UPDATE email_outbox SET attempts = attempts + 1, last_error = $2 WHERE id = ANY($1)', [ids, String(err.message).slice(0, 200)]);
+        const answers = userRows.filter((row) => row.kind === 'answer');
+        const emails = [
+          ...(answers.length ? [{ rows: answers, make: async () => answerEmail(appUrl, await answerRows(client, answers.map((row) => row.answer_id))) }] : []),
+          ...userRows.filter((row) => row.kind === 'digest').map((row) => ({ rows: [row], make: () => digestEmail(client, appUrl, row.digest_id) })),
+        ];
+        for (const email of emails) {
+          const ids = email.rows.map((row) => row.id);
+          if (isReservedAddress(to)) {
+            await client.query("UPDATE email_outbox SET status = 'skipped' WHERE id = ANY($1)", [ids]);
+            continue;
+          }
+          try {
+            await transport.send({ from, to, ...await email.make() });
+            await client.query("UPDATE email_outbox SET status = 'sent', sent_at = now(), attempts = attempts + 1, last_error = NULL WHERE id = ANY($1)", [ids]);
+          } catch (err) {
+            await client.query('UPDATE email_outbox SET attempts = attempts + 1, last_error = $2 WHERE id = ANY($1)', [ids, String(err.message).slice(0, 200)]);
+          }
         }
       }
       await client.query('COMMIT');
@@ -95,6 +101,8 @@ export function createMailer(pool, { transport, from, appUrl }) {
       inFlight.add(job);
       job.finally(() => inFlight.delete(job));
     },
+    // Sends every pending email now (the digest job); a failed send stays pending.
+    sendAll: () => (ready ? sendPending() : Promise.resolve()),
     idle: async () => { while (inFlight.size) await Promise.all(inFlight); },
   };
 }

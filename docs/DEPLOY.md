@@ -35,12 +35,18 @@ A restart alone does not pick up changed variables
 | `APP_URL` | `https://web2-p43.onrender.com` | the links in emails (D-027) |
 | `EMAIL_FROM` | the sender address verified in Brevo | the sender of every email |
 | `BREVO_API_KEY` | Brevo → SMTP & API → API keys | sends the emails over HTTPS (Render Free blocks SMTP) |
+| `DIGEST_JOB_SECRET` | a new random value: `openssl rand -hex 32` | the digest route answers only with it (D-004); the same value goes in GitHub → Settings → Secrets and variables → Actions → `DIGEST_JOB_SECRET`, for `.github/workflows/digest.yml` |
 
 **Email is optional at startup (D-027).** Without all three email variables the app
 starts, logs `Mail is off: …` once, and keeps the emails pending in the outbox; once
 they are set (a deploy picks them up), the next send delivers them. Addresses on
 `.test`, `.example`, `.invalid` and `.localhost` are never sent to (marked skipped),
 so the test accounts cost no quota.
+
+**The digest job** runs every morning at 05:17 UTC from GitHub Actions (also by hand:
+Actions → digest → Run workflow). Without `DIGEST_JOB_SECRET` on Render the route
+answers 503 and the workflow fails visibly; nothing else breaks. GitHub turns a
+scheduled workflow off after 60 days without activity in a public repo (D-004).
 
 **Never set** `DEV_INSECURE_COOKIE` on Render (D-008: the app would refuse to start).
 `TEST_DATABASE_URL` and `POSTGRES_*` are for local use only.
