@@ -33,6 +33,8 @@
 - D-024 · The answer SLA is 48 calendar hours; a question is unanswered until staff answer it or an answer is validated
 - D-025 · Search is Postgres full-text search, in Romanian and without diacritics, over questions and answers, never author names
 - D-026 · The professor's statistics: whole course, computed on request, aggregate counts only, never a count of distinct authors
+- D-027 · Email goes out through Brevo's HTTPS API (Mailpit locally), from an outbox, and never blocks startup
+- D-028 · An email names no one; answer emails go to the question's student author, the digest only to students who opt in
 
 ---
 
@@ -124,8 +126,8 @@
 - **Why:** The professor agreed to the pilot with two conditions: „Sa nu deranjeze si sa fie rezultatele anonimizate” (INTERVIEW.md, professor 1). Office hours: „Si fizic si online,miercuri si joi de la 9:00-13:00” (professor 9). Demo before 10 January agreed (professor 14).
 - **Evidence:** INTERVIEW.md, professor interview of 2026-12-11, answers 1, 9, 14
 - **Source:** professor interview, approved by the user · confidence high
-- **Confirmed:** 2026-12-15
-- **Owner note:** "Să nu deranjeze" is read as: no unsolicited notifications or emails to staff. Ask the professor before announcing the pilot on Classroom.
+- **Confirmed:** 2026-12-17
+- **Owner note:** "Să nu deranjeze" is read as: no unsolicited notifications or emails to staff. Ask the professor before announcing the pilot on Classroom; the announcement in the classmates' group chat needs no OK from him (the user, 2026-12-17).
 
 ## D-010 · An anonymous post never reveals its author to the roles it is hidden from
 - **Status:** approved
@@ -297,3 +299,23 @@
 - **Evidence:** README.md (Cerințe funcționale, Definition of Done); INTERVIEW.md (professor 1, 13); CONTEXT.md (Folder, Professor); docs/design/mocks/DS-p43-stats.html
 - **Source:** user, M-08 plan (B1 = a, B2 = professor only, B3 = folders, B4 = whole course; the assumptions accepted), 2026-12-15 · confidence high
 - **Confirmed:** 2026-12-15
+
+## D-027 · Email goes out through Brevo's HTTPS API (Mailpit locally), from an outbox, and never blocks startup
+- **Status:** approved
+- **Date:** 2026-12-17
+- **Rule:** Every email is first a row in `email_outbox`, written in the same transaction as what caused it, and sent afterwards with `fetch`: to Brevo's HTTPS API (`BREVO_API_KEY`) in production, to Mailpit's send API (`MAILPIT_URL`, Docker) locally, to a fake transport in tests. No SMTP and no mail library. A failed send stays pending and is tried again; a row is sent at most once. When the email variables are missing the app still starts, logs one warning, and the emails wait in the outbox until they are set. An address on a reserved test domain (`.test`, `.example`, `.invalid`, `.localhost`) is never sent to: its row is marked skipped.
+- **Why:** The project sheet wants the digest „pe email” and notifications on answers. Render Free blocks outbound SMTP (ports 25, 465, 587) since September 2025, so the email must go through an HTTPS API. Brevo was chosen by the user (free tier, 300 emails a day). Not blocking startup lets the code reach live before the Brevo account exists. The test accounts use reserved domains, so they never cost quota or bounce; the live proof uses the user's own account in the pilot course.
+- **Rejected:** SMTP (blocked on Render Free); nodemailer (a new dependency, for SMTP only); Resend (needs a domain of our own); required variables that stop startup (the deploy would fail until the account exists).
+- **Evidence:** https://render.com/changelog/free-web-services-will-no-longer-allow-outbound-traffic-to-smtp-ports; https://render.com/articles/can-i-send-email-over-smtp-from-render; https://developers.brevo.com/docs/send-a-transactional-email.md
+- **Source:** user, M-07 plan, with the changes 1 and 2 of 2026-12-17 · confidence high
+- **Confirmed:** 2026-12-17
+
+## D-028 · An email names no one; answer emails go to the question's student author, the digest only to students who opt in
+- **Status:** approved
+- **Date:** 2026-12-17
+- **Rule:** An email never contains a person's name or email address other than the recipient's own address in the To field: it says what changed (question titles, how many new answers, links) and the page shows the rest under the usual rules. When an answer is posted, the question's author gets an email if they are a student in that course, the answer is not their own, and their setting `notify_answers` is on (on by default). Editing an answer sends nothing. Answers not yet sent to one person go in one email. The digest (daily or weekly) goes only to students who turned it on (`digest`, off by default); staff get no email.
+- **Why:** D-010 and the twist (W-04): an anonymous answer sent in a digest or notification must not reveal its author, and an email cannot be taken back. D-009: staff get nothing they did not ask for. Q-013: the professor „Nu prefer rezumate” (INTERVIEW.md, professor 12). Students want to know about an answer soon: „Aș vrea să știu imediat” (P.F. 9), „Preferabil, cat mai repede” (S.M. 9), „Imediat sau în acea zi” (B.L. 9); M.P. prefers weekly (M.P. 9), hence the setting.
+- **Rejected:** names in emails (one more path that can leak an author); emails to staff; notifying the voters of „și eu vreau să știu” (not chosen); an in-app notification list (not chosen).
+- **Evidence:** README.md (Cerințe funcționale, twist); INTERVIEW.md (professor 1, 12; P.F. 9, S.M. 9, B.L. 9, M.P. 9)
+- **Source:** user, M-07 plan, 2026-12-17 · confidence high
+- **Confirmed:** 2026-12-17
