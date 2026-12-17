@@ -62,10 +62,12 @@ designs:
   - id: DS-p43-settings
     kind: screen
     name: Notificări prin email (the account's email settings)
-    status: draft
+    status: implemented
     mock: docs/design/mocks/DS-p43-settings.html
-    states: [default, saved, saving, save-error, staff, loading, load-error]
-    note: M-07 N3 (D-027, D-028), mock drawn 2026-12-17, to be confirmed; reached from DS-p43-home (the link „Notificări prin email”, also drawn in that mock, not built yet)
+    code: public/settings.html, public/js/settings.js, public/js/settings-text.js, public/css/app.css
+    screens: docs/design/screens/DS-p43-settings.{light,dark}.png, .{light,dark}.360.png
+    states: [default, saved, saving, save-error, digest-weekly, staff, loading, load-error]
+    note: M-07 N3 (D-027, D-028), mock approved 2026-12-17 and built; reached from DS-p43-home (the link „Notificări prin email”, built with it). The saving state shows the controls disabled, as the other forms do
   - id: DS-p43-ask
     kind: screen
     name: Pune o întrebare (and edit, PR 9)
