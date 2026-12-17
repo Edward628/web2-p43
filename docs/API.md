@@ -75,6 +75,15 @@ Answer emails go only to students; staff can save the settings, but get no email
 - `204` saved. `400 {"error":"bad_request"}` for a missing or wrong value.
 - `401 {"error":"unauthorized"}` without a session.
 
+### POST /api/jobs/digest
+The digest job (D-004), called by the scheduled workflow `.github/workflows/digest.yml`.
+Header `Authorization: Bearer <DIGEST_JOB_SECRET>`; no body. Logs the daily and weekly
+periods that ended (once per person, kind and period), queues an email for those with
+something new, and sends every pending email when mail is set (D-027).
+- `200 {"queued":number,"mail":boolean}`: counts only, never people.
+- `401 {"error":"unauthorized"}` without the secret or with a wrong one.
+- `503 {"error":"not_configured"}` when the server has no `DIGEST_JOB_SECRET`.
+
 ### GET /api/courses
 The courses I am a member of, by name, with my role in each.
 - `200 {"courses":[{"id":number,"name":string,"role":string}]}`; an empty list for

@@ -31,6 +31,7 @@ const courses = (...list) => json(200, { courses: list.map(([name, role], i) => 
 const PILOT = ['Ingineria sistemelor de programare', 'student'];
 const LONG_COURSE = 'Metode și instrumente pentru proiectarea, verificarea și întreținerea sistemelor informatice de dimensiuni mari';
 const never = () => new Promise(() => {});
+const settings = (notifyAnswers = true, digest = 'off') => json(200, { notifyAnswers, digest });
 const serverError = () => json(500, { error: 'server_error' });
 const notFound = () => json(404, { error: 'not_found' });
 
@@ -337,6 +338,20 @@ const SCREENS = {
       },
     },
   },
+  // DS-p43-settings (D-028): the email settings, as the server gives them.
+  'DS-p43-settings': {
+    path: '/settings.html',
+    states: {
+      default: {},
+      saved: { saveSettings: () => ({ status: 204 }), act: (page) => page.click('[type=submit]') },
+      saving: { saveSettings: never, act: (page) => page.click('[type=submit]') },
+      'save-error': { saveSettings: 'abort', act: (page) => page.click('[type=submit]') },
+      'digest-weekly': { settings: () => settings(false, 'weekly') },
+      staff: { courses: () => courses([PILOT[0], 'professor']) },
+      loading: { settings: never },
+      'load-error': { settings: serverError },
+    },
+  },
   'DS-p43-course': {
     path: '/course.html?course=1',
     states: {
@@ -549,6 +564,8 @@ async function shoot(browser, baseUrl, id, screen, state, theme, width, file) {
   const s = screen.states[state];
   await stub(page, '/api/auth/login', s.login);
   await stub(page, '/api/me', s.me);
+  await stub(page, '/api/me/notifications', s.settings ?? (() => settings()), 'GET');
+  await stub(page, '/api/me/notifications', s.saveSettings, 'PUT');
   await stub(page, '/api/auth/logout', s.logout);
   await stub(page, '/api/register', s.register);
   await stub(page, '/api/courses', s.courses ?? (() => courses(PILOT)));

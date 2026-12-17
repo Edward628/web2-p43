@@ -21,6 +21,8 @@ export function loadConfig(env = process.env) {
     sessionSecret: SESSION_SECRET,
     port: Number(env.PORT) || 3000,
     insecureCookie,
+    // D-004: the digest job's route answers only with this secret; off without it.
+    digestJobSecret: env.DIGEST_JOB_SECRET || null,
     // D-027: optional; without them the emails wait in the outbox.
     mail: {
       from: env.EMAIL_FROM || null,

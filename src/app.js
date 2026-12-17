@@ -24,6 +24,7 @@ import { unansweredRouter } from './routes/unanswered.js';
 import { createHub } from './live.js';
 import { createMailer, transportFor } from './mail.js';
 import { notificationsRouter } from './routes/notifications.js';
+import { jobsRouter } from './routes/jobs.js';
 
 const PgStore = connectPgSimple(session);
 
@@ -68,6 +69,7 @@ export function createApp(config, deps = {}) {
   app.use(authRouter(pool));
   app.use(registerRouter(pool));
   app.use(notificationsRouter(pool));
+  app.use(jobsRouter(pool, mailer, config.digestJobSecret));
   app.use('/api/courses/:courseId', requireMember(pool));
   app.use(coursesRouter(pool));
   app.use(questionsRouter(pool));

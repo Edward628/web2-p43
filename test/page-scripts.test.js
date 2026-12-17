@@ -218,3 +218,12 @@ test('stats-text: the average answer time, the line under it, and when the folde
   const all = JSON.stringify([cases.map(([m]) => durationText(m)), answeredLine({ answered: 2, waiting: 2 })]);
   assert.ok(!/staff/i.test(all));
 });
+
+test('settings-text: someone who is staff in every course of theirs gets no email (D-028)', async () => {
+  const { onlyStaff } = await import('../public/js/settings-text.js');
+  assert.equal(onlyStaff([]), false, 'no course yet: the settings are shown');
+  assert.equal(onlyStaff([{ role: 'student' }]), false);
+  assert.equal(onlyStaff([{ role: 'professor' }, { role: 'student' }]), false);
+  assert.equal(onlyStaff([{ role: 'professor' }]), true);
+  assert.equal(onlyStaff([{ role: 'assistant' }, { role: 'professor' }]), true);
+});

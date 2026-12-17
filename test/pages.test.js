@@ -22,7 +22,7 @@ after(async () => {
   await app.stop();
 });
 
-for (const path of ['/', '/ask.html', '/course.html', '/join.html', '/login.html', '/question.html', '/queue.html', '/stats.html', '/unanswered.html']) {
+for (const path of ['/', '/ask.html', '/course.html', '/join.html', '/login.html', '/question.html', '/queue.html', '/settings.html', '/stats.html', '/unanswered.html']) {
   test(`${path} is an HTML page with a CSP that allows no inline scripts or styles`, async () => {
     const res = await request(app.baseUrl, path);
     assert.equal(res.status, 200);
@@ -36,7 +36,7 @@ for (const path of ['/', '/ask.html', '/course.html', '/join.html', '/login.html
 
 test('the pages are the ones of the screen registry', async () => {
   const names = (await filesIn('', '.html')).map((u) => u.pathname.split('/').pop()).sort();
-  assert.deepEqual(names, ['ask.html', 'course.html', 'index.html', 'join.html', 'login.html', 'question.html', 'queue.html', 'stats.html', 'unanswered.html']);
+  assert.deepEqual(names, ['ask.html', 'course.html', 'index.html', 'join.html', 'login.html', 'question.html', 'queue.html', 'settings.html', 'stats.html', 'unanswered.html']);
 });
 
 test('no page has an inline script, a <style>, a style attribute or an event-handler attribute', async () => {
@@ -137,4 +137,20 @@ test('the course page links to its office hours', async () => {
   assert.match(html, /<a class="button-secondary" id="queue-link">Consultații<\/a>/);
   const script = await readFile(new URL('js/course.js', PUBLIC), 'utf8');
   assert.match(script, /queueUrl\(course\.id\)/);
+});
+
+test('the home page links to the email settings (DS-p43-settings)', async () => {
+  const html = await readFile(new URL('index.html', PUBLIC), 'utf8');
+  assert.match(html, /<a class="button-secondary" href="\/settings\.html">Notificări prin email<\/a>/);
+});
+
+test('the settings page: the answer switch, the three digest choices, one save button (D-028)', async () => {
+  const html = await readFile(new URL('settings.html', PUBLIC), 'utf8');
+  assert.match(html, /<input type="checkbox" id="notify-answers" name="notifyAnswers">/);
+  const digests = [...html.matchAll(/<input type="radio" name="digest" value="(\w+)"/g)].map((m) => m[1]);
+  assert.deepEqual(digests, ['off', 'daily', 'weekly']);
+  assert.doesNotMatch(html, /\schecked\b/, 'the choices come from the server');
+  assert.equal(html.match(/type="submit"/g).length, 1);
+  const script = await readFile(new URL('js/settings.js', PUBLIC), 'utf8');
+  assert.match(script, /'\/api\/me\/notifications'/);
 });

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notificări prin email · Q&amp;A de curs</title>
+<!-- DS-p43-settings, built from docs/design/mocks/DS-p43-settings.html (D-027, D-028). -->
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/app.css">
+<script type="module" src="/js/settings.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <p class="app-name"><a href="/">Q&amp;A de curs</a></p>
+    <button class="button-secondary" id="logout" type="button">Ieși din cont</button>
+  </header>
+
+  <main class="content" id="content" aria-busy="true">
+    <a class="back" href="/">← Cursurile tale</a>
+    <div class="alert" id="alert" role="alert" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <p><strong id="alert-title"></strong> <span id="alert-text"></span></p>
+    </div>
+    <button class="button-secondary" id="retry" type="button" hidden>Încearcă din nou</button>
+
+    <div id="ready" hidden>
+      <div class="head">
+        <div>
+          <h1>Notificări prin email</h1>
+          <p class="help">Pentru cursurile în care ești student. Emailurile spun doar ce s-a schimbat: titlul întrebării și un link, fără numele nimănui.</p>
+        </div>
+      </div>
+      <div class="note-ok" id="saved" role="status" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <p><strong>Am salvat setările.</strong> Se aplică de la următorul email.</p>
+      </div>
+      <div class="alert" id="save-error" role="alert" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <p><strong>Nu am putut salva.</strong> <span>Setările de mai jos nu s-au schimbat. Verifică conexiunea la internet și încearcă din nou.</span></p>
+      </div>
+      <div class="empty" id="staff" hidden>
+        <p><strong>Ca profesor sau asistent nu primești emailuri de la platformă.</strong></p>
+        <p class="help">Emailurile sunt doar pentru studenți. Dacă devii student la un curs, setările apar aici.</p>
+        <a class="button" href="/">Vezi cursurile tale</a>
+      </div>
+
+      <form id="settings" novalidate>
+        <section class="section" aria-labelledby="answers-title">
+          <h2 id="answers-title">Răspunsuri la întrebările tale</h2>
+          <div class="field">
+            <label class="choice"><input type="checkbox" id="notify-answers" name="notifyAnswers"><span><b>Trimite-mi un email când cineva răspunde</b><span>Imediat după răspuns. Mai multe răspunsuri primite deodată vin într-un singur email.</span></span></label>
+          </div>
+        </section>
+        <section class="section" aria-labelledby="digest-title">
+          <h2 id="digest-title">Rezumatul întrebărilor noi</h2>
+          <fieldset class="field">
+            <legend>Cât de des</legend>
+            <label class="choice"><input type="radio" name="digest" value="off"><span><b>Niciodată</b><span>Nu primești rezumate.</span></span></label>
+            <label class="choice"><input type="radio" name="digest" value="daily"><span><b>Zilnic</b><span>În fiecare dimineață, întrebările noi din ziua de dinainte.</span></span></label>
+            <label class="choice"><input type="radio" name="digest" value="weekly"><span><b>Săptămânal</b><span>Lunea dimineața, întrebările noi din săptămâna trecută.</span></span></label>
+          </fieldset>
+          <p class="help">Din toate cursurile în care ești student. Dacă nu e nimic nou, nu primești nimic.</p>
+        </section>
+        <div class="actions section">
+          <button class="button" type="submit">Salvează</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="loading" role="status" aria-label="Se încarcă setările">
+      <span class="skeleton skeleton-h1" aria-hidden="true"></span>
+      <span class="skeleton skeleton-row" aria-hidden="true"></span>
+      <span class="skeleton skeleton-row" aria-hidden="true"></span>
+    </div>
+  </main>
+</body>
+</html>

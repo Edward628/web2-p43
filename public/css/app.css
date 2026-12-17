@@ -78,7 +78,7 @@ a:hover { color: var(--color-primary-hover); }
   font: var(--text-sm);
   color: var(--color-text-muted);
 }
-.field input:not([type="radio"]), .field textarea, .field select {
+.field input:not([type="radio"], [type="checkbox"]), .field textarea, .field select {
   display: block;
   width: 100%;
   min-height: var(--hit-target);
@@ -418,3 +418,11 @@ fieldset.field { border: 0; padding: 0; min-width: 0; }
 .tiles div { padding: var(--space-4); background: var(--color-surface); border-radius: var(--radius-md); }
 .tiles dt { font: var(--text-sm); color: var(--color-text-muted); overflow-wrap: anywhere; }
 .tiles dd { margin: var(--space-1) 0 0; font: var(--text-lg); font-variant-numeric: tabular-nums; }
+
+/* Email settings (DS-p43-settings) and the home link to them. */
+.section-link { margin: var(--space-4) 0 0; }
+.note-ok { display: flex; gap: var(--space-2); align-items: flex-start; margin: 0 0 var(--space-6); }
+.note-ok svg { flex: none; width: var(--space-6); height: var(--space-6); color: var(--color-primary); }
+.note-ok p { margin: 0; }
+#settings .section:first-of-type { margin-top: var(--space-6); }
+#settings .section .field { margin-top: var(--space-3); }
