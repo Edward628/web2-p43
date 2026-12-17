@@ -21,7 +21,7 @@
 - Q-010 · Does a scheduled GitHub Actions trigger count as "the job runs on the server"?
 - Q-011 · Remove the temporary probe routes in the courses plan · _answered_
 - Q-012 · How do we log in locally over plain http, given the Secure session cookie? · _answered_
-- Q-013 · Who gets the digest, given that the professor does not want summaries?
+- Q-013 · Who gets the digest, given that the professor does not want summaries? · _answered_
 - Q-014 · Who is staff on the pilot course besides the professor?
 - Q-015 · Should the login page send a logged-in user to home?
 - Q-016 · Does an answer stay validated after its author changes the text? · _answered_
@@ -113,10 +113,11 @@
 - **Recorded as:** D-008
 
 ## Q-013 · Who gets the digest, given that the professor does not want summaries?
-- **Status:** open
+- **Status:** answered 2026-12-17
 - **Blocks:** the digest job (D-004) and its recipients.
 - **Who answers:** user.
-- **Proposed answer:** the digest goes to students who subscribe to it; it is off by default for staff. This keeps the job the project sheet requires and the professor's conditions „Nu prefer rezumate” (INTERVIEW.md, professor 12) and „Sa nu deranjeze” (professor 1).
+- **Answer:** students who turn it on; staff get none (the user, M-07 plan).
+- **Recorded as:** D-028
 
 ## Q-014 · Who is staff on the pilot course besides the professor?
 - **Status:** open

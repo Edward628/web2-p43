@@ -96,7 +96,9 @@ test('describeQueuers: staff see the names of the people in the queue; a student
 
 // Names can only leak from code that reads them. These files handle the
 // signed-in person's own account; everything else goes through authorship.js.
-const READS_USERS = ['authorship.js', 'auth/rate-limit.js', 'auth/require-role.js', 'routes/auth.js', 'routes/register.js'];
+// mail.js reads only the recipient's own address, to send the email to it
+// (D-027); test/mail.test.js checks that its query reads nothing else.
+const READS_USERS = ['authorship.js', 'auth/rate-limit.js', 'auth/require-role.js', 'routes/auth.js', 'routes/register.js', 'mail.js'];
 
 test('no other server file reads names, emails or the users table', async () => {
   const src = new URL('../src/', import.meta.url);

@@ -63,6 +63,18 @@ other field (e.g. `role`) is ignored: the course and the role come from the invi
 - `200 {"user":{"id","email","displayName","role"}}`
 - `401 {"error":"unauthorized"}` without a valid session.
 
+### GET /api/me/notifications
+My email settings (D-028): emails about answers to my questions, and the digest.
+- `200 {"notifyAnswers":boolean,"digest":"off"|"daily"|"weekly"}`; with nothing
+  saved yet, the defaults `{"notifyAnswers":true,"digest":"off"}`.
+- `401 {"error":"unauthorized"}` without a session.
+
+### PUT /api/me/notifications
+Body `{"notifyAnswers":boolean,"digest":"off"|"daily"|"weekly"}`, both required.
+Answer emails go only to students; staff can save the settings, but get no email.
+- `204` saved. `400 {"error":"bad_request"}` for a missing or wrong value.
+- `401 {"error":"unauthorized"}` without a session.
+
 ### GET /api/courses
 The courses I am a member of, by name, with my role in each.
 - `200 {"courses":[{"id":number,"name":string,"role":string}]}`; an empty list for

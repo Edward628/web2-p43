@@ -20,3 +20,13 @@ test('config throws naming each missing required variable, with no default secre
   assert.equal(config.databaseUrl, 'postgres://x@localhost/x');
   assert.equal(config.sessionSecret, 'a-secret-value');
 });
+
+// D-027: email never blocks startup; without its settings, email is off.
+test('config starts in production without the email settings, with email off', () => {
+  const base = { DATABASE_URL: 'postgres://x@localhost/x', SESSION_SECRET: 'a-secret-value', NODE_ENV: 'production' };
+  const config = loadConfig(base);
+  assert.deepEqual(config.mail, { from: null, appUrl: null, brevoApiKey: null, mailpitUrl: null });
+
+  const full = loadConfig({ ...base, EMAIL_FROM: 'p43@pilot-mail.ro', APP_URL: 'https://web2-p43.onrender.com/', BREVO_API_KEY: 'k' });
+  assert.deepEqual(full.mail, { from: 'p43@pilot-mail.ro', appUrl: 'https://web2-p43.onrender.com', brevoApiKey: 'k', mailpitUrl: null });
+});

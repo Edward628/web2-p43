@@ -165,6 +165,8 @@ const CASES = {
     })),
   ],
   'GET /api/me': () => [{ path: '/api/me' }],
+  'GET /api/me/notifications': () => [{ path: '/api/me/notifications' }],
+  'PUT /api/me/notifications': () => [...badBodies('/api/me/notifications'), { path: '/api/me/notifications', body: { notifyAnswers: true, digest: 'off' } }],
   'GET /api/courses': () => [{ path: '/api/courses' }],
   'GET /api/courses/:courseId': () => [{ path: inCourse() }, ...BAD_IDS.map((id) => ({ path: `/api/courses/${id}` }))],
   'GET /api/courses/:courseId/questions': () => [

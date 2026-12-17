@@ -22,15 +22,19 @@ import { queueRouter } from './routes/queue.js';
 import { statsRouter } from './routes/stats.js';
 import { unansweredRouter } from './routes/unanswered.js';
 import { createHub } from './live.js';
+import { createMailer, transportFor } from './mail.js';
+import { notificationsRouter } from './routes/notifications.js';
 
 const PgStore = connectPgSimple(session);
 
-export function createApp(config) {
+// deps.transport: the mail transport; by default the one the config names (D-027).
+export function createApp(config, deps = {}) {
   const pool = createPool(config.databaseUrl);
   const store = new PgStore({ pool, tableName: 'session', createTableIfMissing: false });
 
   const app = express();
   const hub = createHub(); // the live streams of the queue (D-020)
+  const mailer = createMailer(pool, { ...config.mail, transport: deps.transport ?? transportFor(config.mail) });
   // Render terminates TLS in one proxy hop: trust its X-Forwarded-Proto / -For.
   app.set('trust proxy', 1);
 
@@ -63,10 +67,11 @@ export function createApp(config) {
   app.use(loadUser(pool));
   app.use(authRouter(pool));
   app.use(registerRouter(pool));
+  app.use(notificationsRouter(pool));
   app.use('/api/courses/:courseId', requireMember(pool));
   app.use(coursesRouter(pool));
   app.use(questionsRouter(pool));
-  app.use(answersRouter(pool));
+  app.use(answersRouter(pool, mailer));
   app.use(commentsRouter(pool));
   app.use(votesRouter(pool));
   app.use(similarRouter(pool));
@@ -84,9 +89,10 @@ export function createApp(config) {
   });
 
   async function close() {
+    await mailer.idle();
     await store.close();
     await pool.end();
   }
 
-  return { app, close, endStreams: hub.endAll };
+  return { app, close, endStreams: hub.endAll, mailReady: mailer.ready, mailIdle: mailer.idle };
 }

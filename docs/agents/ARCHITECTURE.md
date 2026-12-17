@@ -10,12 +10,14 @@ One Node 24 + Express 5 app (D-001) serves the JSON API (C-001, docs/API.md) and
 static pages in `public/` (D-002) on Render Free; all data lives in Postgres (Neon
 Free in production, D-003). Today the app has the deploy skeleton: health check,
 login by email + password, sessions, sign-up from an invite link, courses with members
-and folders, questions, answers, comments, votes, a login rate limit, and the pages for all of these. Planned: a
+and folders, questions, answers, comments, votes, a login rate limit, the pages for all of these, and emails about answers from an outbox (D-027, D-028). Planned: a
 scheduled GitHub Actions workflow triggers the digest route (D-004); attachments in
 Postgres (D-005).
 
 ```text
 browser ──HTTPS──▶ Render proxy ──▶ Express app (src/app.js) ──▶ Postgres (Neon Free)
+                                          │
+                                          └──HTTPS──▶ Brevo API (email; Mailpit locally)
                                           ▲
 GitHub Actions schedule ──────────────────┘ (digest route, planned)
 ```
@@ -28,7 +30,7 @@ GitHub Actions schedule ──────────────────�
 | App factory | src/app.js | helmet, static files, JSON body, sessions, routes, error handler | everything below |
 | Database pool | src/db.js | One `pg` pool per app, 5 s connection timeout | Postgres |
 | Auth | src/auth/ | argon2id hashing, login rate limit, loading the user, and the one membership check for every path under `/api/courses/:courseId` (`require-member.js`) | Postgres |
-| Routes | src/routes/ | `/health`, `/api/auth/*`, `/api/register`, `/api/me`, `/api/courses`, `/api/courses/:courseId`, questions, similar and merged questions, answers, comments, votes and the office-hours queue under it | src/auth/, Postgres |
+| Routes | src/routes/ | `/health`, `/api/auth/*`, `/api/register`, `/api/me`, `/api/me/notifications`, `/api/courses`, `/api/courses/:courseId`, questions, similar and merged questions, answers, comments, votes and the office-hours queue under it | src/auth/, Postgres |
 | Authorship | src/authorship.js | The one place that decides who sees the author of a post; reads only the names that may be shown (D-010, D-013) | Postgres |
 | Posts | src/posts.js | What the routes for questions, answers and comments share: the title and body limits and the anonymity level a role may choose, for a new post and for an edit (D-013) | src/authorship.js |
 | Merged questions | src/merged.js | Answer and vote counts over a question and its duplicates (D-019) | Postgres |
@@ -37,6 +39,8 @@ GitHub Actions schedule ──────────────────�
 | Queue rule | src/queue-rule.js | The order of the office-hours queue, a pure function, and its values (`RULE`, D-021, Q-003) | nothing |
 | Similarity | src/similar.js | Finds similar questions by title, with `pg_trgm` and `unaccent`; holds the threshold (D-018) | Postgres |
 | Unanswered | src/unanswered.js, src/routes/unanswered.js | `SLA_HOURS` and the SQL conditions "unanswered" (D-024) and "validated", on a question and its duplicates; used by the search filters (D-025) and by the staff page of unanswered questions | Postgres |
+| Mail | src/mail.js | The outbox sender and its transports (Brevo, Mailpit), fetch only; skips reserved test domains; the one file besides the auth files that reads a user's address, the recipient's (D-027) | Postgres, Brevo |
+| Notify | src/notify.js | Who gets an email about an answer (SQL run with the answer's insert) and what it says: titles, counts, links, no names (D-028) | – |
 | Markdown | src/markdown.js | Markdown → a tree of allowed elements, never HTML; nesting limited to 20 levels (D-015) | – |
 | Pages | public/ | Login (`/login.html`), join (`/join.html#<token>`), home (`/`), course (`/course.html?course=`), ask (`/ask.html?course=`), question (`/question.html?course=&question=`) and the office-hours queue (`/queue.html?course=`, live over `EventSource`); one module script per page, with the shared parts in `page.js` (loading, log out), `compose.js` (forms), `api.js`, `posts.js`, `answers.js` (the answers with their comments), `inline-form.js` (the forms inside an answer), `format.js`, `markdown.js` and `queue-text.js` (the queue's explanations, also used to generate its mock); `textContent` only, no inline code (CSP) | C-001 over fetch |
 | Migrations | migrations/ | Versioned schema (node-pg-migrate), run before every start | Postgres |
@@ -66,6 +70,9 @@ shown. No foreign key has ON DELETE CASCADE.
 ```mermaid
 erDiagram
     users ||--o{ course_members : "is a member"
+    users ||--o| notification_settings : "has"
+    users ||--o{ email_outbox : "receives"
+    answers ||--o{ email_outbox : "is told in"
     courses ||--o{ course_members : "has members"
     courses ||--o{ folders : "has folders"
     courses ||--o{ course_invites : "has invites"
@@ -124,6 +131,22 @@ erDiagram
         text body "markdown, 1 to 10000"
         timestamptz created_at
         integer merged_into FK "earlier question, same course; null = not a duplicate"
+    }
+    email_outbox {
+        integer id PK
+        text kind "answer"
+        integer user_id FK "the recipient"
+        integer answer_id FK
+        text status "pending, sent, skipped"
+        integer attempts
+        text last_error
+        timestamptz created_at
+        timestamptz sent_at
+    }
+    notification_settings {
+        integer user_id PK
+        boolean notify_answers "default true"
+        text digest "off, daily, weekly"
     }
     answers {
         integer id PK
@@ -209,6 +232,8 @@ node-pg-migrate also keeps its own `pgmigrations` table.
 | Invites | Postgres `course_invites` | src/routes/register.js, scripts/course-admin.js | only the SHA-256 of the token; a place is taken in the same transaction that creates the account; staff invites single-use (CHECK) |
 | Sessions | Postgres `session` | express-session + connect-pg-simple | 7 days, rolling; expired rows pruned by the store |
 | Failed logins | Postgres `login_attempts` | src/auth/rate-limit.js | rows older than 60 s deleted on each login |
+| Email settings | Postgres `notification_settings` | src/routes/notifications.js | one row per user once saved; no row = answer emails on, digest off (D-028) |
+| Email outbox | Postgres `email_outbox` | src/routes/answers.js (written with the answer), src/mail.js (sent) | `pending`, `sent` or `skipped` (reserved test domain); unique per answer and user; rows locked while sent, so each is sent once (D-027) |
 | Applied migrations | Postgres `pgmigrations` | node-pg-migrate | |
 
 Nothing is written to the Render filesystem (D-003).
@@ -227,6 +252,9 @@ Nothing is written to the Render filesystem (D-003).
 | TEST_ADMIN_EMAIL / _PASSWORD | Render env; local .env | seed | |
 | TEST_DATABASE_URL | local .env; CI | tests | a database the tests wipe |
 | POSTGRES_USER / _PASSWORD / _DB / _PORT | local .env | docker-compose.yml | local Postgres only |
+| APP_URL, EMAIL_FROM | Render env; local .env | src/config.js, src/mail.js | optional (D-027): without them the emails wait in the outbox |
+| BREVO_API_KEY | Render env | src/mail.js | optional; the production transport |
+| MAILPIT_URL / MAILPIT_PORT | local .env | src/mail.js / docker-compose.yml | local transport; Mailpit's UI on the same port |
 <!-- names only, never values -->
 
 ## Build, deploy, runtime

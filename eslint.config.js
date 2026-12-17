@@ -7,6 +7,7 @@ const nodeGlobals = {
   Buffer: 'readonly',
   URL: 'readonly',
   fetch: 'readonly',
+  Response: 'readonly',
   setTimeout: 'readonly',
   clearTimeout: 'readonly',
   setInterval: 'readonly',

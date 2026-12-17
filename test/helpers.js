@@ -11,7 +11,7 @@ import { connectionOptions } from '../src/db.js';
 // The app modules are imported when first used, so a test reaches its own
 // assertions (and fails there) rather than failing at import time.
 const loadConfig = (env) => import('../src/config.js').then((m) => m.loadConfig(env));
-const createApp = (config) => import('../src/app.js').then((m) => m.createApp(config));
+const createApp = (config, deps) => import('../src/app.js').then((m) => m.createApp(config, deps));
 const hashPassword = (pw) => import('../src/auth/password.js').then((m) => m.hashPassword(pw));
 
 export const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
@@ -84,14 +84,16 @@ export async function createCourse(pool, { name = 'Curs', members = {}, folders 
   return { id, name };
 }
 
-export async function startApp(configOverrides = {}) {
-  const { app, close } = await createApp(await testConfig(configOverrides));
+// deps: what the app takes besides its config, e.g. a fake email transport.
+export async function startApp(configOverrides = {}, deps = {}) {
+  const { app, close, mailIdle } = await createApp(await testConfig(configOverrides), deps);
   const server = app.listen(0);
   await once(server, 'listening');
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   return {
     baseUrl,
     express: app,
+    emailIdle: mailIdle, // resolves once the emails being sent are done
     async stop() {
       server.closeAllConnections();
       await new Promise((resolve) => server.close(resolve));
