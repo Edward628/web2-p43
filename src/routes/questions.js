@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { isFollowing } from './follows.js';
 import { parseId } from '../auth/require-member.js';
 import { describeAuthors } from '../authorship.js';
 import { renderMarkdown } from '../markdown.js';
@@ -167,7 +168,9 @@ export function questionsRouter(pool) {
       );
       if (!rows.length) return res.status(404).json({ error: 'not_found' });
       const [author] = await describeAuthors(pool, viewerOf(req), rows);
-      res.json({ question: toQuestion(rows[0], author) });
+      // Only whether the viewer follows (D-030).
+      const following = await isFollowing(pool, id, req.user.id);
+      res.json({ question: toQuestion(rows[0], author), following });
     } catch (err) {
       next(err);
     }

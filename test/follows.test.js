@@ -46,7 +46,7 @@ const follow = async (method, who, id = questionId) => {
   const res = await send(method, `${questionPath(id)}/follow`, who);
   return { status: res.status, body: await res.json() };
 };
-const following = async (who, id = questionId) => (await (await send('GET', questionPath(id), who)).json()).question.following;
+const following = async (who, id = questionId) => (await (await send('GET', questionPath(id), who)).json()).following;
 const followers = async () => (await pool.query('SELECT user_id FROM question_follows ORDER BY user_id')).rows.map((row) => row.user_id);
 
 test('a student follows once, sees it on the question, and can stop following', async () => {

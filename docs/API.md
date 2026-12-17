@@ -153,7 +153,8 @@ question is given (D-019).
 - `400 {"error":"bad_request"}`: no valid title, or `before` is not an id.
 
 ### GET /api/courses/:courseId/questions/:questionId
-- `200 {"question":{...as in the list, "body":[node]}}`
+- `200 {"question":{...as in the list, "body":[node]},"following":boolean}`; `following`:
+  I follow the question (D-030); nobody learns who else does.
 - `404 {"error":"not_found"}`: no such question in this course.
 
 ### GET /api/courses/:courseId/questions/:questionId/answers
@@ -202,6 +203,15 @@ PUT adds my "Și eu vreau să știu" vote, DELETE takes it back; one vote per me
 - `403 {"error":"own_question"}`: nobody votes on their own question.
 - `409 {"error":"merged"}`: PUT on a duplicate; the vote goes to the earlier question.
 - DELETE on an earlier question takes back my votes on its duplicates too.
+- `404 {"error":"not_found"}`: no such question in this course.
+
+### PUT and DELETE /api/courses/:courseId/questions/:questionId/follow
+PUT follows the question, DELETE stops; a follower gets its answer emails (D-028, D-030).
+No answer says who follows or how many.
+- `200 {"following":boolean}`, also when nothing changes.
+- `403 {"error":"students_only"}`: staff do not follow; they see every waiting question.
+- `403 {"error":"own_question"}`: the author already gets the emails.
+- `409 {"error":"merged"}`: PUT on a duplicate; follow the earlier question. DELETE works.
 - `404 {"error":"not_found"}`: no such question in this course.
 
 ### GET /api/courses/:courseId/vote-counts

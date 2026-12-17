@@ -89,6 +89,8 @@ erDiagram
     questions |o--o{ questions : "merged_into (D-019)"
     questions ||--o{ question_votes : "has votes"
     users ||--o{ question_votes : "votes"
+    questions ||--o{ question_follows : "has followers"
+    users ||--o{ question_follows : "follows"
     courses ||--o{ oh_sessions : "has office hours"
     folders |o--o{ oh_sessions : "priority folder (same course)"
     oh_sessions ||--o{ queue_entries : "has entries (same course)"
@@ -183,6 +185,11 @@ erDiagram
         integer user_id PK, FK "never shown"
         timestamptz created_at
     }
+    question_follows {
+        integer question_id PK, FK
+        integer user_id PK, FK "a student; never shown"
+        timestamptz created_at
+    }
     oh_sessions {
         integer id PK
         integer course_id FK "one open per course"
@@ -240,6 +247,7 @@ node-pg-migrate also keeps its own `pgmigrations` table.
 | Answers | Postgres `answers` | src/routes/answers.js | keeps the author's role from when it was written, so a change of role does not point at the author of an old anonymous answer; CHECK: staff answers are public |
 | Comments | Postgres `comments` | src/routes/comments.js | plain text; level CHECK |
 | Votes | Postgres `question_votes` | src/routes/votes.js | one row per member and question (primary key); the API gives only counts and the viewer's own vote |
+| Follows | Postgres `question_follows` | src/routes/follows.js, src/notify.js | one row per student and question (primary key); the API gives only the viewer's own; the answer emails go to the author and the followers (D-030) |
 | Office hours | Postgres `oh_sessions`, `queue_entries` | src/routes/queue.js | entries are never deleted: all of them count for the order (D-021); changes run with the session row locked (`FOR UPDATE`), so joins, leaves and calls take turns |
 | Invites | Postgres `course_invites` | src/routes/register.js, scripts/course-admin.js | only the SHA-256 of the token; a place is taken in the same transaction that creates the account; staff invites single-use (CHECK) |
 | Sessions | Postgres `session` | express-session + connect-pg-simple | 7 days, rolling; expired rows pruned by the store |

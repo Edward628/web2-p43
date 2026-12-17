@@ -1,7 +1,7 @@
 // DS-p43-question: one question with its answers, comments and votes, from
 // GET /api/courses/:id (the folder's name) and its questions/:id, /answers,
 // /comments, /duplicates and vote-counts; a new answer with POST …/answers; my
-// vote with PUT and DELETE …/vote (C-001). The answers are in answers.js, the merged
+// vote with PUT and DELETE …/vote; following with PUT and DELETE …/follow (C-001). The answers are in answers.js, the merged
 // questions in merge.js. Text is set with textContent only.
 import { createAnswerList } from './answers.js';
 import { call } from './api.js';
@@ -24,6 +24,7 @@ const form = byId('form');
 const answerText = byId('answer');
 const anonymity = byId('anonymity');
 const voteButton = byId('vote');
+const followButton = byId('follow');
 
 const COPY = {
   vote: 'Și eu vreau să știu',
@@ -31,10 +32,15 @@ const COPY = {
   votes: (count) => formatCount(count, 'persoană vrea să știe', 'persoane vor să știe'),
   missing: { answer: 'Scrie răspunsul.', anonymity: 'Alege cine îți vede numele.' },
   notVoted: ['Serverul nu răspunde acum.', 'Votul tău nu s-a schimbat. Încearcă din nou.'],
+  follow: 'Urmărește',
+  following: 'Urmărești',
+  notFollowed: ['Nu am putut schimba urmărirea.', 'Verifică conexiunea la internet și încearcă din nou.'],
 };
 
 let list; // the answers (answers.js)
 let voted;
+let followed;
+let isStudent;
 let isMine;
 let isDuplicate;
 let answeredElsewhere; // a question merged into this one has answers
@@ -63,6 +69,30 @@ voteButton.addEventListener('click', async () => {
   (voteButton.hidden ? byId('earlier') : voteButton).focus({ preventScroll: true }); // it lost the focus while disabled
 });
 
+function showFollow(following) {
+  followed = following;
+  followButton.setAttribute('aria-pressed', String(following));
+  // Students, not on their own question; a duplicate takes no new follower, but
+  // one who follows it can stop (D-030, D-019).
+  const canFollow = isStudent && !isMine && (following || !isDuplicate);
+  followButton.hidden = !canFollow;
+  byId('follow-help').hidden = !canFollow;
+  followButton.replaceChildren(...(following ? [icon('check'), COPY.following] : [COPY.follow]));
+}
+
+followButton.addEventListener('click', async () => {
+  followButton.disabled = true;
+  hideAlert();
+  const res = await call(`${questionPath}/follow`, { method: followed ? 'DELETE' : 'PUT' });
+  const answer = res?.ok ? await res.json().catch(() => null) : null;
+  followButton.disabled = false;
+  if (res?.status === 401) location.replace('/login.html');
+  else if (answer) showFollow(answer.following);
+  else if (res?.status === 409 && await showMergedNow()) return;
+  else showAlert(COPY.notFollowed);
+  (followButton.hidden ? byId('earlier') : followButton).focus({ preventScroll: true }); // it lost the focus while disabled
+});
+
 function showAnswers({ byStaff, byStudents }) {
   byId('staff-answers').replaceChildren(...byStaff);
   byId('student-answers').replaceChildren(...byStudents);
@@ -82,9 +112,10 @@ async function showMergedNow() {
   return true;
 }
 
-function showQuestion({ course }, { question }, answers, comments, { voteCounts }, { mergedInto, duplicates }) {
+function showQuestion({ course }, { question, following }, answers, comments, { voteCounts }, { mergedInto, duplicates }) {
   const { role } = course;
   isMine = question.mine;
+  isStudent = role === 'student';
   isDuplicate = mergedInto !== null;
   answeredElsewhere = duplicates.some((duplicate) => duplicate.answers.length > 0);
   showMergedInto(course.id, mergedInto);
@@ -97,6 +128,7 @@ function showQuestion({ course }, { question }, answers, comments, { voteCounts 
 
   const vote = voteCounts.find((counts) => counts.questionId === question.id) ?? { count: 0, mine: false };
   showVote(vote);
+  showFollow(following);
 
   byId('edit').hidden = !question.mine;
   byId('edit').href = editUrl(course.id, question.id);
@@ -109,7 +141,6 @@ function showQuestion({ course }, { question }, answers, comments, { voteCounts 
 
   byId('answer-section').hidden = isDuplicate;
   byId('answer-below').hidden = isDuplicate;
-  const isStudent = role === 'student';
   anonymity.hidden = !isStudent;
   byId('anonymous-hint').hidden = !isStudent;
   byId('staff-note').hidden = isStudent;

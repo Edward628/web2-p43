@@ -96,8 +96,8 @@ npm error code 1
 - <https://example.test/o-adresa-foarte-lunga-fara-spatii/care-trebuie-sa-treaca-pe-randul-urmator/fara-sa-iasa-din-ecran>
 
 <b>HTML-ul rămâne text</b>`;
-const question = (author, { title = QUESTIONS[0].title, body = BODY } = {}) => json(200, {
-  question: { ...QUESTIONS[0], title, ...author, body: renderMarkdown(body) },
+const question = (author, { title = QUESTIONS[0].title, body = BODY, following = false } = {}) => json(200, {
+  question: { ...QUESTIONS[0], title, ...author, body: renderMarkdown(body) }, following,
 });
 
 const ANSWERS = [
@@ -142,7 +142,7 @@ const EARLIER = () => duplicates({ id: 8, title: 'Docker: cum pornesc baza de da
 // A professor on a question that has earlier ones.
 const MERGE = {
   course: () => course('professor'),
-  question: () => json(200, { question: { ...QUESTIONS[0], id: 7, ...by('Ioana Radu', CLASSMATES), body: renderMarkdown(BODY) } }),
+  question: () => json(200, { question: { ...QUESTIONS[0], id: 7, ...by('Ioana Radu', CLASSMATES), body: renderMarkdown(BODY) }, following: false }),
   votes: () => json(200, { voteCounts: [{ questionId: 7, count: 3, mine: false }] }),
   questions: () => json(200, { questions: [
     { ...QUESTIONS[0], id: 7, ...ANONYMOUS }, { ...QUESTIONS[1], id: 3, ...ANONYMOUS }, { ...QUESTIONS[2], id: 2, ...ANONYMOUS },
@@ -507,6 +507,8 @@ const SCREENS = {
       },
       voted: { question: () => question(ANONYMOUS), votes: () => voteCounts(4, true) },
       'not-voted': { question: () => question(ANONYMOUS), vote: 'abort', act: (page) => page.click('#vote') },
+      following: { question: () => question(ANONYMOUS, { following: true }) },
+      'follow-error': { question: () => question(ANONYMOUS), follow: 'abort', act: (page) => page.click('#follow') },
       'mine-one-vote': { question: () => question(own('public')), votes: () => voteCounts(1) },
       comment: { question: () => question(ANONYMOUS), act: (page) => writeComment(page, { level: null, send: false }) },
       'comment-missing': { question: () => question(ANONYMOUS), act: (page) => writeComment(page, { level: null }) },
@@ -591,6 +593,7 @@ async function shoot(browser, baseUrl, id, screen, state, theme, width, file) {
   await stub(page, '/api/courses/1/questions/1/answers/*', s.save, 'PUT');
   await stub(page, '/api/courses/1/questions/1/answers/*/source', s.source);
   await stub(page, '/api/courses/1/questions/1/vote', s.vote);
+  await stub(page, '/api/courses/1/questions/1/follow', s.follow);
   await stub(page, '/api/courses/1/questions/1/duplicates', s.duplicates ?? (() => duplicates(null)));
   await stub(page, '/api/courses/1/questions/*/merge', s.merge);
   await stub(page, '/api/courses/1/questions/1/comments', s.comments ?? (() => comments()));
