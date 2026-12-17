@@ -115,6 +115,8 @@ test('without a session: 401', async () => {
 test('deleting the user or the question deletes the follow', async () => {
   await follow('PUT', 'ana');
   await follow('PUT', 'dan');
+  // A member is taken out of the course before the account is deleted.
+  await pool.query('DELETE FROM course_members WHERE user_id = $1', [people.ana.id]);
   await pool.query('DELETE FROM users WHERE id = $1', [people.ana.id]);
   assert.deepEqual(await followers(), [people.dan.id]);
   await pool.query('DELETE FROM questions WHERE id = $1', [questionId]);
