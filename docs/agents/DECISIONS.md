@@ -34,7 +34,10 @@
 - D-025 · Search is Postgres full-text search, in Romanian and without diacritics, over questions and answers, never author names
 - D-026 · The professor's statistics: whole course, computed on request, aggregate counts only, never a count of distinct authors
 - D-027 · Email goes out through Brevo's HTTPS API (Mailpit locally), from an outbox, and never blocks startup
-- D-028 · An email names no one; answer emails go to the question's student author, the digest only to students who opt in
+- D-028 · An email names no one; answer emails go to the question's student author and followers, the digest only to students who opt in
+- D-029 · Attachments: images and PDF on questions, 2 MB each, 3 at most, never with a name inside
+- D-030 · Following: students only, invisible to others, and it adds the follower to the answer emails
+- D-031 · Announcements: staff posts to the whole course, always named, on the course page, no email
 
 ---
 
@@ -310,12 +313,42 @@
 - **Source:** user, M-07 plan, with the changes 1 and 2 of 2026-12-17 · confidence high
 - **Confirmed:** 2026-12-17
 
-## D-028 · An email names no one; answer emails go to the question's student author, the digest only to students who opt in
+## D-028 · An email names no one; answer emails go to the question's student author and followers, the digest only to students who opt in
 - **Status:** approved
 - **Date:** 2026-12-17
-- **Rule:** An email never contains a person's name or email address other than the recipient's own address in the To field: it says what changed (question titles, how many new answers, links) and the page shows the rest under the usual rules. When an answer is posted, the question's author gets an email if they are a student in that course, the answer is not their own, and their setting `notify_answers` is on (on by default). Editing an answer sends nothing. Answers not yet sent to one person go in one email. The digest (daily or weekly) goes only to students who turned it on (`digest`, off by default); staff get no email. A student's digest lists the new questions of the courses where they are a student, except their own and duplicates; it counts the new answers to their own questions only when their answer emails are off, so nothing is told twice. The settings page shows the "no emails" note only to someone who is staff in every course of theirs; someone in no course yet sees the form.
+- **Rule:** An email never contains a person's name or email address other than the recipient's own address in the To field: it says what changed (question titles, how many new answers, links) and the page shows the rest under the usual rules. When an answer is posted, the question's author and the students who follow it (D-030) get an email if they are a student in that course, the answer is not their own, and their setting `notify_answers` is on (on by default). Editing an answer sends nothing. Answers not yet sent to one person go in one email. The digest (daily or weekly) goes only to students who turned it on (`digest`, off by default); staff get no email. A student's digest lists the new questions of the courses where they are a student, except their own and duplicates; it counts the new answers to their own questions only when their answer emails are off, so nothing is told twice. The settings page shows the "no emails" note only to someone who is staff in every course of theirs; someone in no course yet sees the form.
 - **Why:** D-010 and the twist (W-04): an anonymous answer sent in a digest or notification must not reveal its author, and an email cannot be taken back. D-009: staff get nothing they did not ask for. Q-013: the professor „Nu prefer rezumate” (INTERVIEW.md, professor 12). Students want to know about an answer soon: „Aș vrea să știu imediat” (P.F. 9), „Preferabil, cat mai repede” (S.M. 9), „Imediat sau în acea zi” (B.L. 9); M.P. prefers weekly (M.P. 9), hence the setting.
 - **Rejected:** names in emails (one more path that can leak an author); emails to staff; notifying the voters of „și eu vreau să știu” (not chosen); an in-app notification list (not chosen).
 - **Evidence:** README.md (Cerințe funcționale, twist); INTERVIEW.md (professor 1, 12; P.F. 9, S.M. 9, B.L. 9, M.P. 9)
-- **Source:** user, M-07 plan, 2026-12-17; the digest contents and the staff note: the user, after N2 and N3, 2026-12-17 · confidence high
+- **Source:** user, M-07 plan, 2026-12-17; the digest contents and the staff note: the user, after N2 and N3, 2026-12-17 · confidence high; the followers: the user, M-02 plan, 2026-12-17
+- **Confirmed:** 2026-12-17
+
+## D-029 · Attachments: images and PDF on questions, 2 MB each, 3 at most, never with a name inside
+- **Status:** approved
+- **Date:** 2026-12-17
+- **Rule:** Only the author of a question adds or removes its attachments (not on answers or comments, not on a duplicate), at most 3, each at most 2 MB. Accepted types are PNG, JPEG, GIF, WebP and PDF, decided from the file's first bytes, never from its name or the browser's header. The original file name is never stored: files are named `atasament-<n>.<ext>`. Image metadata (EXIF, XMP, text chunks, comments) is removed on the server; in a PDF, the Author, Creator and XMP creator values are blanked with spaces of the same length; a PDF whose author fields cannot be blanked (for example inside a compressed stream) is refused with a clear message, never stored with the name. Files are served only to the course's members, with the type decided at upload, `nosniff` and a private cache; images inline, PDFs as downloads. The form warns that a PDF's text can still name its author.
+- **Why:** The project sheet: „Întrebări cu … atașamente”. D-005: in Postgres, with a limit; Q-009 answered by the user: 2 MB. The twist: a file attached to an anonymous question must not reveal its author, and file names (`Popescu_Ana_tema3.pdf`) and document properties commonly do. Storage: Neon Free has 1 GB per project (since October 2026, up from 0.5 GB); at 3 × 2 MB = 6 MB per question, about 170 questions with full attachments would fill it on their own, enough for a pilot of at least 20 questions.
+- **Rejected:** a multipart library (a new dependency; the raw body parser of Express is enough); keeping original names; rejecting PDFs on anonymous questions (it blocks the main use, assignment sheets); SVG and HTML (they run scripts).
+- **Evidence:** README.md (Cerințe funcționale, twist); https://neon.com/faqs/free-plan-limits-and-quotas; https://neon.com/docs/changelog/2026-10-02
+- **Source:** user, M-02 plan, with conditions 1 and 2, 2026-12-17 · confidence high
+- **Confirmed:** 2026-12-17
+
+## D-030 · Following: students only, invisible to others, and it adds the follower to the answer emails
+- **Status:** approved
+- **Date:** 2026-12-17
+- **Rule:** A student member can follow a question of their course and stop following it; not their own question (they already get its emails) and not a duplicate (they follow the earlier question; nobody is moved automatically on a merge). Staff cannot follow: they see every waiting question on the page of unanswered questions. Who follows, and how many, is never shown to anyone; the viewer sees only whether they follow. Following adds the follower to the answer emails (D-028).
+- **Why:** The project sheet: „urmărire” (M-02). The user chose answer emails as what following gives.
+- **Rejected:** voters as automatic followers (D-028); a list of followed questions (not chosen).
+- **Evidence:** README.md (Cerințe funcționale)
+- **Source:** user, M-02 plan, 2026-12-17 · confidence high
+- **Confirmed:** 2026-12-17
+
+## D-031 · Announcements: staff posts to the whole course, always named, on the course page, no email
+- **Status:** approved
+- **Date:** 2026-12-17
+- **Rule:** The professor and assistants post announcements to their course, in markdown (D-015); they are always shown with the author's name (D-013), which comes only from `describeAuthors` (PATTERN-003). Every member sees them on the course page, newest first: the latest 3, then „Vezi toate (N)”. Only an announcement's own author edits or deletes it; deleting asks for confirmation. No email is sent (D-009).
+- **Why:** The project sheet: „Cursuri cu membri …, anunțuri” (M-01). The user chose the course page only.
+- **Rejected:** email per announcement, opt-in or for everyone (not chosen).
+- **Evidence:** README.md (Cerințe funcționale); CONTEXT.md (Announcement)
+- **Source:** user, M-02 plan, 2026-12-17 · confidence high
 - **Confirmed:** 2026-12-17
