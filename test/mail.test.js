@@ -54,3 +54,13 @@ test('reserved test domains are recognised, real ones are not', async () => {
     assert.ok(!isReservedAddress(email), email);
   }
 });
+
+// mail.js may read the users table (authorship.test.js) only for the address
+// of each outbox row's own recipient: one join, on o.user_id, and u.email alone.
+test('the outbox query reads only the email of the row\'s own user', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const code = (await readFile(new URL('../src/mail.js', import.meta.url), 'utf8')).replace(/\/\/.*$/gm, '');
+  assert.deepEqual(code.match(/\busers\b[^\n]*/g), ['users u ON u.id = o.user_id']);
+  assert.deepEqual([...new Set(code.match(/\bu\.\w+/g))].sort(), ['u.email', 'u.id']);
+  assert.doesNotMatch(code, /display_?name|password|is_test/i);
+});
