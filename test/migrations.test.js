@@ -5,7 +5,7 @@ import { migrate, createPool } from './helpers.js';
 const pool = createPool();
 after(() => pool.end());
 
-const TABLES = ['answers', 'comments', 'course_invites', 'course_members', 'courses', 'email_outbox', 'folders', 'login_attempts', 'notification_settings', 'oh_sessions', 'pgmigrations', 'question_votes', 'questions', 'queue_entries', 'session', 'users'];
+const TABLES = ['answers', 'comments', 'course_invites', 'course_members', 'courses', 'digest_log', 'email_outbox', 'folders', 'login_attempts', 'notification_settings', 'oh_sessions', 'pgmigrations', 'question_votes', 'questions', 'queue_entries', 'session', 'users'];
 
 async function tables() {
   const { rows } = await pool.query(

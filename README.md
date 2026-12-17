@@ -98,6 +98,7 @@ dacă o rută nouă nu are un caz în test sau lipsește din lista aceasta.
 - `GET /api/me`
 - `GET /api/me/notifications`
 - `PUT /api/me/notifications`
+- `POST /api/jobs/digest`
 - `GET /api/courses`
 - `GET /api/courses/:courseId`
 - `GET /api/courses/:courseId/questions`
