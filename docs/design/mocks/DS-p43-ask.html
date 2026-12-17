@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DS-p43-ask · Pune o întrebare · machetă</title>
 <!--
-  M-02 (2026-12-17, draft): states files, file-errors, too-many, uploading, upload-failed, pdf-refused, edit-files —
-  the attachments field (D-029): up to 3 images or PDFs, 2 MB each, checked in the page and again on the server;
+  M-02 (2026-12-17, approved): states files, file-errors, too-many, uploading, upload-failed, pdf-refused, edit-files —
+  the attachments field (D-029; the browser's own file button is replaced by „Alege fișiere” and „Niciun fișier ales”, the real input kept for keyboards and screen readers): up to 3 images or PDFs, 2 MB each, checked in the page and again on the server;
   sent one by one after the question is saved; file names are shown only to the person choosing them, never stored.
   Mock for DS-p43-ask (status: approved). Tokens: docs/design/DESIGN.md.
   The form for a new question; the same page edits an own question (state edit, PR 9). Nothing is preselected for the folder and the anonymity level. Staff have no level (D-013).
@@ -270,7 +270,12 @@
   /* Attachments (DS-p43-ask, D-029) */
   .link-button { display: inline-flex; align-items: center; min-height: var(--hit-target); padding: 0; font: inherit; color: var(--color-primary); background: none; border: 0; text-decoration: underline; cursor: pointer; }
   .link-button:hover { color: var(--color-primary-hover); }
-  .field input[type="file"] { display: block; width: 100%; min-height: var(--hit-target); padding: var(--space-2) 0; font: inherit; color: var(--color-text); }
+  .field-label { margin: 0 0 var(--space-1); font: var(--text-sm); color: var(--color-text-muted); }
+  .file-pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+  .file-pick label { cursor: pointer; }
+  /* The real input stays in the page for keyboards and screen readers; its focus shows on the button. */
+  .file-pick input:focus-visible + label { outline: var(--focus-ring-width) solid var(--color-focus); outline-offset: var(--focus-ring-offset); }
+  .file-pick input[aria-invalid="true"] + label { border-color: var(--color-danger); }
   .file-list { list-style: none; margin: var(--space-2) 0 0; padding: 0; border-top: thin solid var(--color-border); }
   .file-list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-1) 0; border-bottom: thin solid var(--color-border); }
   .file-list .file-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
@@ -366,8 +371,9 @@ Trebuie să mai aștept ceva?</textarea>
         <p class="field-error" data-in="missing">Scrie întrebarea.</p>
         <p class="field-error" data-in="long">Textul are 12.480 de caractere. Limita este 10.000.</p>
         <p class="muted">Poți folosi markdown: **îngroșat**, `cod`, liste. Pentru mai multe linii de cod, pune ``` pe linia dinainte și pe cea de după.</p></div>
-      <div class="field" data-in="default staff missing unreachable long similar similar-long sending edit files file-errors too-many uploading upload-failed pdf-refused edit-files"><label for="files">Atașamente (opțional)</label>
-        <input id="files" type="file" multiple accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,image/png,image/jpeg,image/gif,image/webp,application/pdf" data-invalid-in="file-errors too-many">
+      <div class="field" data-in="default staff missing unreachable long similar similar-long sending edit files file-errors too-many uploading upload-failed pdf-refused edit-files"><p class="field-label" id="files-label">Atașamente (opțional)</p>
+        <div class="file-pick"><input id="files" class="visually-hidden" type="file" multiple aria-labelledby="files-label files-button files-chosen" accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,image/png,image/jpeg,image/gif,image/webp,application/pdf" data-invalid-in="file-errors too-many"><label class="button-secondary" id="files-button" for="files">Alege fișiere</label>
+          <span class="muted" id="files-chosen"><span data-in="default staff missing unreachable long similar similar-long sending edit edit-files">Niciun fișier ales</span><span data-in="files uploading upload-failed pdf-refused">2 fișiere alese</span><span data-in="file-errors too-many">3 fișiere alese</span></span></div>
         <p class="muted">Imagini (PNG, JPEG, GIF, WebP) sau PDF: cel mult 3, fiecare de cel mult 2 MB. Numele fișierelor nu se păstrează, iar datele ascunse din imagini (autor, locație) se șterg.</p>
         <ul class="file-list" data-in="files uploading upload-failed pdf-refused"><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 2h8l4 4v16H6z M14 2v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="file-name">captura-docker.png</span><span class="muted">340 KB</span><button class="link-button" type="button">Scoate<span class="visually-hidden"> captura-docker.png</span></button></li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 2h8l4 4v16H6z M14 2v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="file-name">tema3-enunt.pdf</span><span class="muted">820 KB</span><button class="link-button" type="button">Scoate<span class="visually-hidden"> tema3-enunt.pdf</span></button></li></ul>
         <ul class="file-list" data-in="file-errors"><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 2h8l4 4v16H6z M14 2v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="file-name">captura-docker.png</span><span class="muted">340 KB</span><button class="link-button" type="button">Scoate<span class="visually-hidden"> captura-docker.png</span></button></li><li class="has-error"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 2h8l4 4v16H6z M14 2v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="file-name">poza-tabla.jpg</span><span class="muted">4,1 MB</span><button class="link-button" type="button">Scoate<span class="visually-hidden"> poza-tabla.jpg</span></button><p class="field-error">Are 4,1 MB; limita e 2 MB. Fă o captură de ecran sau micșorează poza.</p></li><li class="has-error"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 2h8l4 4v16H6z M14 2v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="file-name">notite.docx</span><span class="muted">56 KB</span><button class="link-button" type="button">Scoate<span class="visually-hidden"> notite.docx</span></button><p class="field-error">Se pot atașa doar imagini (PNG, JPEG, GIF, WebP) sau PDF.</p></li></ul>
