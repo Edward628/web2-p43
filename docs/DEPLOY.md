@@ -44,8 +44,9 @@ they are set (a deploy picks them up), the next send delivers them. Addresses on
 so the test accounts cost no quota.
 
 **The digest job** runs every morning at 05:17 UTC from GitHub Actions (also by hand:
-Actions → digest → Run workflow). Without `DIGEST_JOB_SECRET` on Render the route
-answers 503 and the workflow fails visibly; nothing else breaks. GitHub turns a
+Actions → digest → Run workflow). Until `DIGEST_JOB_SECRET` is a GitHub secret the
+workflow skips with a notice and succeeds; once it is, a Render without the same value
+answers 503 and the run fails visibly. Nothing else breaks. GitHub turns a
 scheduled workflow off after 60 days without activity in a public repo (D-004).
 
 **Never set** `DEV_INSECURE_COOKIE` on Render (D-008: the app would refuse to start).
