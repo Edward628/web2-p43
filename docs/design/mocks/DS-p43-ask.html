@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DS-p43-ask · Pune o întrebare · machetă</title>
 <!--
+  M-02 (2026-12-17, draft): states files, file-errors, too-many, uploading, upload-failed, pdf-refused, edit-files —
+  the attachments field (D-029): up to 3 images or PDFs, 2 MB each, checked in the page and again on the server;
+  sent one by one after the question is saved; file names are shown only to the person choosing them, never stored.
   Mock for DS-p43-ask (status: approved). Tokens: docs/design/DESIGN.md.
   The form for a new question; the same page edits an own question (state edit, PR 9). Nothing is preselected for the folder and the anonymity level. Staff have no level (D-013).
   States similar and similar-long (draft, PR 10): after the title is written, up to 3 similar questions of the course
@@ -264,6 +267,18 @@
   .sk-title { height: var(--space-8); width: 60%; }
   .sk-row { height: var(--space-12); }
 
+  /* Attachments (DS-p43-ask, D-029) */
+  .link-button { display: inline-flex; align-items: center; min-height: var(--hit-target); padding: 0; font: inherit; color: var(--color-primary); background: none; border: 0; text-decoration: underline; cursor: pointer; }
+  .link-button:hover { color: var(--color-primary-hover); }
+  .field input[type="file"] { display: block; width: 100%; min-height: var(--hit-target); padding: var(--space-2) 0; font: inherit; color: var(--color-text); }
+  .file-list { list-style: none; margin: var(--space-2) 0 0; padding: 0; border-top: thin solid var(--color-border); }
+  .file-list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-1) 0; border-bottom: thin solid var(--color-border); }
+  .file-list .file-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .file-list .field-error { flex-basis: 100%; margin: 0 0 var(--space-1); }
+  .field .note { margin-top: var(--space-3); }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .alert + .actions { margin: 0 0 var(--space-6); }
+
   /* ---- Mock controls (not part of the screen) ---- */
   .mock-bar {
     display: flex;
@@ -305,6 +320,13 @@
         <option value="similar">Întrebări asemănătoare (PR 10)</option>
         <option value="similar-long">Asemănătoare, titluri lungi (PR 10)</option>
         <option value="edit">Modificarea întrebării (PR 9)</option>
+        <option value="files">Atașamente alese (o imagine și un PDF)</option>
+        <option value="file-errors">Atașamente greșite (prea mare, alt tip)</option>
+        <option value="too-many">Prea multe atașamente</option>
+        <option value="uploading">Se trimit atașamentele</option>
+        <option value="upload-failed">Un atașament nu s-a trimis</option>
+        <option value="pdf-refused">PDF refuzat (autor care nu se poate șterge)</option>
+        <option value="edit-files">Modificare, cu atașamente</option>
       </select></span>
   </div>
 
@@ -314,11 +336,14 @@
   </header>
   <main class="content">
     <a class="back" href="DS-p43-course.html">← Ingineria sistemelor de programare</a>
-    <h1 style="margin-bottom: var(--space-6)"><span data-in="default staff sending missing unreachable long similar similar-long">Pune o întrebare</span><span data-in="edit">Modifică întrebarea</span></h1>
+    <h1 style="margin-bottom: var(--space-6)"><span data-in="default staff sending missing unreachable long similar similar-long files file-errors too-many uploading upload-failed pdf-refused">Pune o întrebare</span><span data-in="edit edit-files">Modifică întrebarea</span></h1>
     <div class="alert" role="alert" data-in="unreachable"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><p><strong>Serverul nu răspunde acum.</strong> <span>Întrebarea nu s-a trimis. Textul tău a rămas aici; încearcă din nou.</span></p></div>
-    <form novalidate>
+    <div class="alert" role="alert" data-in="upload-failed"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><p><strong>Întrebarea a fost trimisă, dar „tema3-enunt.pdf” nu s-a încărcat.</strong> <span>Verifică conexiunea și încearcă din nou, sau adaugă-l mai târziu, din „Modifică”.</span></p></div>
+    <div class="alert" role="alert" data-in="pdf-refused"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><p><strong>„tema3-enunt.pdf” nu a fost atașat: numele autorului e scris în fișier într-un loc pe care nu îl putem șterge.</strong> <span>Întrebarea a fost trimisă. Șterge autorul din proprietățile documentului și exportă-l din nou, sau atașează o captură de ecran.</span></p></div>
+    <div class="actions" data-in="upload-failed pdf-refused"><button class="button" type="button" data-in="upload-failed">Încearcă din nou</button><a class="button-secondary" href="DS-p43-question.html">Mergi la întrebare</a></div>
+    <form novalidate data-in="default staff missing unreachable long similar similar-long sending edit files file-errors too-many uploading edit-files">
       <div class="field"><label for="t">Titlu</label>
-        <input id="t" type="text" maxlength="150" value="Cum pornim baza de date în Docker la laboratorul 5?" data-in="default staff sending unreachable long edit similar similar-long">
+        <input id="t" type="text" maxlength="150" value="Cum pornim baza de date în Docker la laboratorul 5?" data-in="default staff sending unreachable long edit similar similar-long files file-errors too-many uploading upload-failed pdf-refused edit-files">
         <input type="text" aria-label="Titlu" data-in="missing" aria-invalid="true"><p class="field-error" data-in="missing">Scrie un titlu.</p></div>
       <div class="note similar" role="status" data-in="similar"><p><strong>Există deja întrebări asemănătoare:</strong></p>
         <ul class="rows"><li><a href="DS-p43-question.html" target="_blank" rel="noopener">Docker: cum pornesc baza de date?</a><p class="facts"><span>3 răspunsuri</span><span class="ok"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Răspuns validat</span></p></li><li><a href="DS-p43-question.html" target="_blank" rel="noopener">Nu pornește baza de date la laborator</a><p class="facts"><span>niciun răspuns</span></p></li></ul>
@@ -327,10 +352,10 @@
         <ul class="rows"><li><a href="DS-p43-question.html" target="_blank" rel="noopener">De ce primesc „ECONNREFUSED 127.0.0.1:5432 dupa_docker_compose_up_fara_wait_pe_un_calculator_lent” când rulez testele de integrare imediat după pornire?</a><p class="facts"><span>20 de răspunsuri</span><span class="ok"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Răspuns validat</span></p></li><li><a href="DS-p43-question.html" target="_blank" rel="noopener">Docker: cum pornesc baza de date?</a><p class="facts"><span>1 răspuns</span></p></li><li><a href="DS-p43-question.html" target="_blank" rel="noopener">Nu pornește baza de date la laborator</a><p class="facts"><span>niciun răspuns</span></p></li></ul>
         <p>Se deschid într-o filă nouă, iar textul tău rămâne aici. Dacă nu găsești răspunsul, pune întrebarea mai departe.</p></div>
       <div class="field"><label for="f">Folder</label>
-        <select id="f" data-invalid-in="missing" data-in="default staff missing long unreachable similar similar-long"><option>Alege un folder</option><option>Teme și laborator</option><option>Proiect</option><option>Examen</option><option>Logistică</option><option>Altele</option></select>
-        <select aria-label="Folder" data-in="sending edit"><option>Teme și laborator</option></select><p class="field-error" data-in="missing">Alege un folder.</p></div>
+        <select id="f" data-invalid-in="missing" data-in="default staff missing long unreachable similar similar-long files file-errors too-many"><option>Alege un folder</option><option>Teme și laborator</option><option>Proiect</option><option>Examen</option><option>Logistică</option><option>Altele</option></select>
+        <select aria-label="Folder" data-in="sending edit uploading upload-failed pdf-refused edit-files"><option>Teme și laborator</option></select><p class="field-error" data-in="missing">Alege un folder.</p></div>
       <div class="field"><label for="b">Întrebarea</label>
-        <textarea id="b" data-in="default staff sending unreachable long edit similar similar-long" data-invalid-in="long">Am rulat `docker compose up -d`, dar testele nu se conectează:
+        <textarea id="b" data-in="default staff sending unreachable long edit similar similar-long files file-errors too-many uploading upload-failed pdf-refused edit-files" data-invalid-in="long">Am rulat `docker compose up -d`, dar testele nu se conectează:
 
 ```
 connect ECONNREFUSED 127.0.0.1:5432
@@ -341,20 +366,31 @@ Trebuie să mai aștept ceva?</textarea>
         <p class="field-error" data-in="missing">Scrie întrebarea.</p>
         <p class="field-error" data-in="long">Textul are 12.480 de caractere. Limita este 10.000.</p>
         <p class="muted">Poți folosi markdown: **îngroșat**, `cod`, liste. Pentru mai multe linii de cod, pune ``` pe linia dinainte și pe cea de după.</p></div>
-      <div data-in="default missing unreachable long similar similar-long"><fieldset class="field"><legend>Cine îți vede numele?</legend>
+      <div class="field" data-in="default staff missing unreachable long similar similar-long sending edit files file-errors too-many uploading upload-failed pdf-refused edit-files"><label for="files">Atașamente (opțional)</label>
+        <input id="files" type="file" multiple accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,image/png,image/jpeg,image/gif,image/webp,application/pdf" data-invalid-in="file-errors too-many">
+        <p class="muted">Imagini (PNG, JPEG, GIF, WebP) sau PDF: cel mult 3, fiecare de cel mult 2 MB. Numele fișierelor nu se păstrează, iar datele ascunse din imagini (autor, locație) se șterg.</p>
+        <ul class="file-list" data-in="files uploading upload-failed pdf-refused"><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 2h8l4 4v16H6z M14 2v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="file-name">captura-docker.png</span><span class="muted">340 KB</span><button class="link-button" type="button">Scoate<span class="visually-hidden"> captura-docker.png</span></button></li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 2h8l4 4v16H6z M14 2v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="file-name">tema3-enunt.pdf</span><span class="muted">820 KB</span><button class="link-button" type="button">Scoate<span class="visually-hidden"> tema3-enunt.pdf</span></button></li></ul>
+        <ul class="file-list" data-in="file-errors"><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 2h8l4 4v16H6z M14 2v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="file-name">captura-docker.png</span><span class="muted">340 KB</span><button class="link-button" type="button">Scoate<span class="visually-hidden"> captura-docker.png</span></button></li><li class="has-error"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 2h8l4 4v16H6z M14 2v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="file-name">poza-tabla.jpg</span><span class="muted">4,1 MB</span><button class="link-button" type="button">Scoate<span class="visually-hidden"> poza-tabla.jpg</span></button><p class="field-error">Are 4,1 MB; limita e 2 MB. Fă o captură de ecran sau micșorează poza.</p></li><li class="has-error"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 2h8l4 4v16H6z M14 2v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="file-name">notite.docx</span><span class="muted">56 KB</span><button class="link-button" type="button">Scoate<span class="visually-hidden"> notite.docx</span></button><p class="field-error">Se pot atașa doar imagini (PNG, JPEG, GIF, WebP) sau PDF.</p></li></ul>
+        <ul class="file-list" data-in="too-many"><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 2h8l4 4v16H6z M14 2v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="file-name">captura-1.png</span><span class="muted">210 KB</span><button class="link-button" type="button">Scoate<span class="visually-hidden"> captura-1.png</span></button></li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 2h8l4 4v16H6z M14 2v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="file-name">captura-2.png</span><span class="muted">190 KB</span><button class="link-button" type="button">Scoate<span class="visually-hidden"> captura-2.png</span></button></li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 2h8l4 4v16H6z M14 2v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="file-name">captura-3.png</span><span class="muted">230 KB</span><button class="link-button" type="button">Scoate<span class="visually-hidden"> captura-3.png</span></button></li></ul>
+        <p class="field-error" data-in="too-many">Poți atașa cel mult 3 fișiere. Scoate unul ca să adaugi altul.</p>
+        <ul class="file-list" data-in="edit-files"><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 2h8l4 4v16H6z M14 2v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="file-name">atasament-1.png</span><span class="muted">340 KB</span><button class="link-button" type="button">Șterge<span class="visually-hidden"> atasament-1.png</span></button></li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 2h8l4 4v16H6z M14 2v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="file-name">atasament-2.pdf</span><span class="muted">820 KB</span><button class="link-button" type="button">Șterge<span class="visually-hidden"> atasament-2.pdf</span></button></li></ul>
+        <p class="muted" data-in="edit-files">Atașamentele șterse dispar când salvezi.</p>
+        <p class="note" data-in="files uploading edit-files">Textul unui PDF poate conține numele tău, de exemplu pe prima pagină sau în antet: verifică-l înainte, mai ales la o întrebare anonimă. Din proprietățile fișierului ștergem noi autorul.</p>
+        <p class="muted" role="status" data-in="uploading">Se trimite atașamentul 2 din 2…</p></div>
+      <div data-in="default missing unreachable long similar similar-long files file-errors too-many"><fieldset class="field"><legend>Cine îți vede numele?</legend>
         <label class="choice"><input type="radio" name="a" value="public" required><span><b>Public</b><span>Toți membrii cursului îți văd numele.</span></span></label>
         <label class="choice"><input type="radio" name="a" value="classmates" required><span><b>Anonim pentru colegi</b><span>Colegii nu îți văd numele. Profesorul și asistenții îl văd.</span></span></label>
         <label class="choice"><input type="radio" name="a" value="staff" required><span><b>Anonim și pentru profesor</b><span>Nimeni nu îți vede numele în aplicație, nici profesorul.</span></span></label>
         <p class="field-error" data-in="missing">Alege cine îți vede numele.</p>
         <p class="muted">Nu scrie în text ceva după care poți fi recunoscut.</p></fieldset></div>
-      <div data-in="sending edit"><fieldset class="field"><legend>Cine îți vede numele?</legend>
+      <div data-in="sending edit uploading upload-failed pdf-refused edit-files"><fieldset class="field"><legend>Cine îți vede numele?</legend>
         <label class="choice"><input type="radio" name="b" value="public" required><span><b>Public</b><span>Toți membrii cursului îți văd numele.</span></span></label>
         <label class="choice"><input type="radio" name="b" value="classmates" checked required><span><b>Anonim pentru colegi</b><span>Colegii nu îți văd numele. Profesorul și asistenții îl văd.</span></span></label>
         <label class="choice"><input type="radio" name="b" value="staff" required><span><b>Anonim și pentru profesor</b><span>Nimeni nu îți vede numele în aplicație, nici profesorul.</span></span></label>
         <p class="muted">Nu scrie în text ceva după care poți fi recunoscut.</p></fieldset></div>
       <p class="note" data-in="staff">Postezi ca profesor, cu numele tău. Doar studenții pot posta anonim.</p>
-      <p class="note" data-in="edit">Cine a citit deja întrebarea poate să țină minte numele tău, chiar dacă alegi acum un nivel mai anonim.</p>
-      <div class="actions" style="margin-top: var(--space-4)"><button class="button" type="submit" data-in="default staff missing unreachable long similar similar-long">Trimite întrebarea</button><button class="button" type="submit" data-in="sending" aria-busy="true">Se trimite…</button><button class="button" type="submit" data-in="edit">Salvează modificările</button>
+      <p class="note" data-in="edit edit-files">Cine a citit deja întrebarea poate să țină minte numele tău, chiar dacă alegi acum un nivel mai anonim.</p>
+      <div class="actions" style="margin-top: var(--space-4)"><button class="button" type="submit" data-in="default staff missing unreachable long similar similar-long files file-errors too-many">Trimite întrebarea</button><button class="button" type="submit" data-in="sending uploading upload-failed pdf-refused" aria-busy="true">Se trimite…</button><button class="button" type="submit" data-in="edit edit-files">Salvează modificările</button>
       <a class="button-secondary" href="DS-p43-course.html">Renunță</a></div>
     </form>
   </main>
