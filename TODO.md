@@ -1,7 +1,7 @@
 # TODO · P43
 
 Ce a rămas de făcut, în ordine. Starea fiecărei cerințe: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
-Termene: [docs/PLAN-P43.md](docs/PLAN-P43.md). Actualizat: 2026-12-13.
+Termene: [docs/PLAN-P43.md](docs/PLAN-P43.md). Actualizat: 2026-12-17.
 
 ## Acum
 - [x] Auto-deploy la merge în `main` (2026-12-13; dovada, cu orele, în REQUIREMENTS.md)
@@ -15,7 +15,7 @@ Pilotul de 2 săptămâni trebuie să pornească cel târziu pe 26 decembrie.
 - [x] PR 5: întrebări pe server, regula „cine vede autorul”, markdown, testul de ne-scurgere pe toate rutele
 - [x] PR 6: paginile curs, întrebare nouă, întrebare
 - [x] PR 7: răspunsuri (profesor și asistenți / studenți), răspuns validat
-- [ ] Cursul pilot și linkul profesorului, apoi linkul pentru colegi (după PR 7, D-012)
+- [ ] Cursul pilot și linkul profesorului, apoi linkul pentru colegi (după PR 7, D-012); pilotul pornește acum, cu linkul trimis pe grupul colegilor, nu pe Classroom
 - [ ] PILOT.md, din ziua în care pornește pilotul
 - [x] PR 8: comentarii, voturi „și eu vreau să știu”
 - [x] PR 9: modificarea postărilor proprii
@@ -28,7 +28,7 @@ Pilotul de 2 săptămâni trebuie să pornească cel târziu pe 26 decembrie.
 - [ ] Coada de consultații, twist partea B (D-021, D-023): Q1 (sesiuni, înscriere, regula, API) pe live; machetele DS-p43-queue aprobate; Q2 (timp real și pagina) pe live; Q3 (timpul estimat) pe live din 2026-12-14 (PR #27)
 - [ ] O sesiune reală de consultații, opțională (fișa: „dacă a existat”): 6 sau 7 ianuarie (D-009), 16–17 decembrie doar dacă e totul pe live la timp; dacă nu are loc, PILOT.md o spune
 - [ ] Notificări și digest ([Q-010](docs/agents/OPEN-QUESTIONS.md), [Q-013](docs/agents/OPEN-QUESTIONS.md)); de ales un serviciu de email
-- [ ] Statistici pentru profesor, validate de el (demo înainte de 10 ianuarie, D-009)
+- [ ] Statistici pentru profesor: pe live din 2026-12-15 (M-08); validarea lui (DoD-5) se mută la susținerea din ianuarie, fără demo pe 17 decembrie; dacă nu are loc, PILOT.md o spune
 - [ ] Atașamente ([Q-009](docs/agents/OPEN-QUESTIONS.md)), anunțuri, urmărirea întrebărilor
 - [ ] Pagina de administrare
 
