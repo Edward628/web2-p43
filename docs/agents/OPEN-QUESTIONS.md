@@ -17,7 +17,7 @@
 - Q-006 · Does the professor hold office hours during the pilot, and when? · _answered_
 - Q-007 · Can staff ever see the author of a post marked anonymous to the professor? · _answered_
 - Q-008 · Where do we host the app, its job and the attachments? · _answered_
-- Q-009 · What is the attachment size limit?
+- Q-009 · What is the attachment size limit? · _answered_
 - Q-010 · Does a scheduled GitHub Actions trigger count as "the job runs on the server"?
 - Q-011 · Remove the temporary probe routes in the courses plan · _answered_
 - Q-012 · How do we log in locally over plain http, given the Secure session cookie? · _answered_
@@ -89,9 +89,11 @@
 - **Recorded as:** D-003, D-004, D-005
 
 ## Q-009 · What is the attachment size limit?
-- **Status:** open
+- **Status:** answered 2026-12-17
 - **Blocks:** the upload route and its validation (D-005).
 - **Who answers:** user. Neon Free has 1 GB of storage per project.
+- **Answer:** 2 MB per file, at most 3 per question.
+- **Recorded as:** D-029
 
 ## Q-010 · Does a scheduled GitHub Actions trigger count as "the job runs on the server"?
 - **Status:** open
