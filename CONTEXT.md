@@ -46,6 +46,9 @@ _Avoid_: reply
 **Me-too vote** (noun) — a member's signal "I want to know too" on a question. [și eu vreau să știu]
 _Avoid_: like, upvote
 
+**Follow** (verb) — a student asks for the answer emails of someone else's question; nobody sees who follows. [urmărește]
+_Avoid_: subscribe, watch
+
 **Anonymity level** (noun) — who may see a post's author: public, anonymous to classmates, or anonymous to the professor too. [nivel de anonimat]
 _Avoid_: privacy setting
 

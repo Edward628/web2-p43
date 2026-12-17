@@ -2,18 +2,23 @@
 // no one: it says which questions got how many new answers, with their links,
 // and the page shows the rest under the usual rules (D-010).
 
-// The question's author gets one when they are a student of the course, the
-// answer is not their own and their setting is on. Staff get none (D-009).
-// SQL run in the same statement as the answer's insert, so both are saved
-// together; the arguments are SQL expressions for the answer, its author and
-// the question.
+// The question's author and its followers (D-030) get one when they are a
+// student of the course, the answer is not their own and their setting is on.
+// Staff get none (D-009). SQL run in the same statement as the answer's insert,
+// so both are saved together; the arguments are SQL expressions for the
+// answer, its author and the question.
 export const queueAnswerEmail = (answer, author, question) => `
   INSERT INTO email_outbox (kind, user_id, answer_id)
-  SELECT 'answer', q.author_id, ${answer}
+  SELECT 'answer', r.user_id, ${answer}
   FROM questions q
-  JOIN course_members m ON m.course_id = q.course_id AND m.user_id = q.author_id
-  LEFT JOIN notification_settings s ON s.user_id = q.author_id
-  WHERE q.id = ${question} AND q.author_id <> ${author} AND m.role = 'student' AND coalesce(s.notify_answers, true)
+  JOIN (
+    SELECT id AS question_id, author_id AS user_id FROM questions
+    UNION
+    SELECT question_id, user_id FROM question_follows
+  ) r ON r.question_id = q.id
+  JOIN course_members m ON m.course_id = q.course_id AND m.user_id = r.user_id
+  LEFT JOIN notification_settings s ON s.user_id = r.user_id
+  WHERE q.id = ${question} AND r.user_id <> ${author} AND m.role = 'student' AND coalesce(s.notify_answers, true)
   RETURNING user_id`;
 
 // Romanian counts: 1 răspuns nou, 2–19 răspunsuri noi, 20 de răspunsuri noi.

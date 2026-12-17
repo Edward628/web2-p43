@@ -67,16 +67,17 @@ export function answersRouter(pool, mailer) {
       if (!question) return notFound(res);
       // The answers to a duplicate go to the earlier question (D-019).
       if (question.merged_into !== null) return res.status(409).json({ error: 'merged' });
-      // The answer and its email to the asker (D-028) are saved in one statement.
+      // The answer and its emails to the asker and the followers (D-028) are saved
+      // in one statement.
       const { rows: [saved] } = await pool.query(
         `WITH answer AS (
            INSERT INTO answers (question_id, author_id, author_role, anonymity, body) VALUES ($2, $1, $3, $4, $5) RETURNING id
          ), queued AS (${queueAnswerEmail('(SELECT id FROM answer)', '$1', '$2')})
-         SELECT (SELECT id FROM answer) AS id, (SELECT user_id FROM queued) AS notified`,
+         SELECT (SELECT id FROM answer) AS id, ARRAY(SELECT user_id FROM queued) AS notified`,
         [req.user.id, question.id, req.member.role, anonymity, body],
       );
       res.status(201).json({ answer: { id: saved.id } });
-      if (saved.notified !== null) mailer.flush(saved.notified);
+      for (const userId of saved.notified) mailer.flush(userId);
     } catch (err) {
       next(err);
     }

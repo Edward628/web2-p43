@@ -73,6 +73,15 @@ test('the comment form asks for the level in a list, with none chosen', async ()
   assert.doesNotMatch(select, /selected/);
 });
 
+test('the question page has the follow button, hidden until the page knows the viewer may follow (D-030)', async () => {
+  const html = await readFile(new URL('question.html', PUBLIC), 'utf8');
+  const button = html.match(/<button\b[^>]*id="follow"[^>]*>/)?.[0] ?? '';
+  assert.match(button, /type="button"/);
+  assert.match(button, /aria-pressed="false"/);
+  assert.match(button, /\bhidden\b/);
+  assert.match(html, /id="follow-help"[^>]*hidden[^>]*>Primești un email când cineva răspunde\. Nimeni nu vede cine urmărește\.</);
+});
+
 test('tokens.css has the code font of DESIGN.md', async () => {
   const css = await readFile(new URL('css/tokens.css', PUBLIC), 'utf8');
   assert.ok(hasToken(css, 'font-mono', 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'));

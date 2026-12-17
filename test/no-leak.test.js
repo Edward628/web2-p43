@@ -96,6 +96,8 @@ before(async () => {
     // Voters are hidden from everyone, so each author votes on the earlier questions.
     for (const id of Object.values(questions)) {
       await request(app.baseUrl, `/api/courses/${course.id}/questions/${id}/vote`, { method: 'PUT', cookie });
+      // Followers are hidden too.
+      await request(app.baseUrl, `/api/courses/${course.id}/questions/${id}/follow`, { method: 'PUT', cookie });
     }
   }
 });
@@ -133,6 +135,7 @@ const entryCases = (suffix, bodies = [undefined]) => () => [sessions.open, sessi
 ));
 
 const voteCases = () => [...Object.values(questions), ...BAD_IDS].map((id) => ({ path: inCourse(`/questions/${id}/vote`) }));
+const followCases = () => [...Object.values(questions), ...BAD_IDS].map((id) => ({ path: inCourse(`/questions/${id}/follow`) }));
 
 // Edits of other people's posts, good and malformed, at each level.
 const editCases = (suffix, body) => () => Object.keys(AUTHORS).flatMap((level) => {
@@ -240,6 +243,8 @@ const CASES = {
   'GET /api/courses/:courseId/vote-counts': () => [{ path: inCourse('/vote-counts') }],
   'PUT /api/courses/:courseId/questions/:questionId/vote': voteCases,
   'DELETE /api/courses/:courseId/questions/:questionId/vote': voteCases,
+  'PUT /api/courses/:courseId/questions/:questionId/follow': followCases,
+  'DELETE /api/courses/:courseId/questions/:questionId/follow': followCases,
   'PUT /api/courses/:courseId/questions/:questionId/answers/:answerId/validation': validationCases,
   'DELETE /api/courses/:courseId/questions/:questionId/answers/:answerId/validation': validationCases,
 };

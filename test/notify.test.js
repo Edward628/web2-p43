@@ -15,6 +15,7 @@ const PEOPLE = {
   professor: { email: 'prof@ulbs.ro', role: 'professor', displayName: 'Pavel Numescu' },
   assistant: { email: 'asist@ulbs.ro', role: 'assistant', displayName: 'Sorin Ajutescu' },
   reserved: { email: 'reserved@ceva.test', role: 'student', displayName: 'Rezervat Test' },
+  follower: { email: 'follower@studenti.ro', role: 'student', displayName: 'Fane Urmarescu' },
 };
 
 const transport = {
@@ -163,6 +164,64 @@ test('an email names no one: not the author of the answer at any level, staff in
     const text = `${email.subject}\n${email.text}`.toLowerCase();
     assert.ok(!text.includes('@'), 'no email address in the subject or the text');
     for (const key of ['asker', 'other', 'professor', 'assistant']) {
+      for (const part of [...PEOPLE[key].displayName.split(' '), PEOPLE[key].email.split('@')[0]]) {
+        assert.ok(!text.includes(part.toLowerCase()), `the email contains ${part}`);
+      }
+    }
+  }
+});
+
+async function follow(questionId, who) {
+  const res = await request(app.baseUrl, inCourse(`/questions/${questionId}/follow`), { method: 'PUT', cookie: people[who].cookie });
+  assert.equal(res.status, 200);
+}
+const sentTo = () => transport.sent.map((email) => email.to).sort();
+
+test('an answer emails the students who follow the question too, each once (D-030)', async () => {
+  const questionId = await newQuestion();
+  await follow(questionId, 'follower');
+  await follow(questionId, 'other');
+  await answer(questionId, 'professor');
+  assert.deepEqual(sentTo(), [PEOPLE.asker.email, PEOPLE.follower.email, PEOPLE.other.email].sort());
+  const toFollower = transport.sent.find((email) => email.to === PEOPLE.follower.email);
+  assert.equal(toFollower.subject, 'Răspuns nou la întrebarea ta');
+  assert.match(toFollower.text, /1 răspuns nou la întrebarea „Cum pornesc baza de date\?”/);
+  assert.ok(toFollower.text.includes(`${APP_URL}/question.html?course=${course.id}&question=${questionId}`));
+  assert.equal((await outbox()).length, 3);
+});
+
+test('a follower gets no email for their own answer, nor with the setting off', async () => {
+  const questionId = await newQuestion();
+  await follow(questionId, 'follower');
+  await follow(questionId, 'other');
+  await answer(questionId, 'other');
+  assert.deepEqual(sentTo(), [PEOPLE.asker.email, PEOPLE.follower.email].sort());
+
+  transport.sent = [];
+  assert.equal((await settings('follower', { notifyAnswers: false, digest: 'off' })).status, 204);
+  await answer(questionId, 'professor');
+  assert.deepEqual(sentTo(), [PEOPLE.asker.email, PEOPLE.other.email].sort());
+});
+
+test('a follower who is no longer a student of the course gets no email', async () => {
+  const questionId = await newQuestion();
+  await follow(questionId, 'follower');
+  await pool.query("UPDATE course_members SET role = 'assistant' WHERE user_id = $1", [people.follower.id]);
+  await answer(questionId, 'professor');
+  assert.deepEqual(sentTo(), [PEOPLE.asker.email]);
+});
+
+test('a follower\'s email names no one either', async () => {
+  const questionId = await newQuestion();
+  await follow(questionId, 'follower');
+  for (const level of ['public', 'anonymous_to_classmates', 'anonymous_to_professor']) await answer(questionId, 'other', level);
+  await answer(questionId, 'professor');
+  const emails = transport.sent.filter((email) => email.to === PEOPLE.follower.email);
+  assert.ok(emails.length >= 1);
+  for (const email of emails) {
+    const text = `${email.subject}\n${email.text}`.toLowerCase();
+    assert.ok(!text.includes('@'));
+    for (const key of ['asker', 'other', 'professor', 'follower']) {
       for (const part of [...PEOPLE[key].displayName.split(' '), PEOPLE[key].email.split('@')[0]]) {
         assert.ok(!text.includes(part.toLowerCase()), `the email contains ${part}`);
       }

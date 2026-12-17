@@ -426,3 +426,6 @@ fieldset.field { border: 0; padding: 0; min-width: 0; }
 .note-ok p { margin: 0; }
 #settings .section:first-of-type { margin-top: var(--space-6); }
 #settings .section .field { margin-top: var(--space-3); }
+
+/* DS-p43-question: the line under "Urmărește" takes its own row (D-030). */
+.actions > .follow-help { flex-basis: 100%; margin: 0; }
