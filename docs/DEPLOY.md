@@ -32,6 +32,15 @@ A restart alone does not pick up changed variables
 | `TEST_PROFESSOR_EMAIL`, `TEST_PROFESSOR_PASSWORD` | | |
 | `TEST_STUDENT2_EMAIL`, `TEST_STUDENT2_PASSWORD` | optional: a second test student, for demos | both or neither; with only one the seed stops the start |
 | `TEST_ADMIN_EMAIL`, `TEST_ADMIN_PASSWORD` | | |
+| `APP_URL` | `https://web2-p43.onrender.com` | the links in emails (D-027) |
+| `EMAIL_FROM` | the sender address verified in Brevo | the sender of every email |
+| `BREVO_API_KEY` | Brevo → SMTP & API → API keys | sends the emails over HTTPS (Render Free blocks SMTP) |
+
+**Email is optional at startup (D-027).** Without all three email variables the app
+starts, logs `Mail is off: …` once, and keeps the emails pending in the outbox; once
+they are set (a deploy picks them up), the next send delivers them. Addresses on
+`.test`, `.example`, `.invalid` and `.localhost` are never sent to (marked skipped),
+so the test accounts cost no quota.
 
 **Never set** `DEV_INSECURE_COOKIE` on Render (D-008: the app would refuse to start).
 `TEST_DATABASE_URL` and `POSTGRES_*` are for local use only.

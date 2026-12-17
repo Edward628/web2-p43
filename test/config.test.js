@@ -25,8 +25,8 @@ test('config throws naming each missing required variable, with no default secre
 test('config starts in production without the email settings, with email off', () => {
   const base = { DATABASE_URL: 'postgres://x@localhost/x', SESSION_SECRET: 'a-secret-value', NODE_ENV: 'production' };
   const config = loadConfig(base);
-  assert.deepEqual(config.email, { from: null, appUrl: null, brevoApiKey: null, mailpitUrl: null });
+  assert.deepEqual(config.mail, { from: null, appUrl: null, brevoApiKey: null, mailpitUrl: null });
 
   const full = loadConfig({ ...base, EMAIL_FROM: 'p43@pilot-mail.ro', APP_URL: 'https://web2-p43.onrender.com/', BREVO_API_KEY: 'k' });
-  assert.deepEqual(full.email, { from: 'p43@pilot-mail.ro', appUrl: 'https://web2-p43.onrender.com', brevoApiKey: 'k', mailpitUrl: null });
+  assert.deepEqual(full.mail, { from: 'p43@pilot-mail.ro', appUrl: 'https://web2-p43.onrender.com', brevoApiKey: 'k', mailpitUrl: null });
 });

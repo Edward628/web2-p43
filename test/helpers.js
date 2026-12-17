@@ -86,14 +86,14 @@ export async function createCourse(pool, { name = 'Curs', members = {}, folders 
 
 // deps: what the app takes besides its config, e.g. a fake email transport.
 export async function startApp(configOverrides = {}, deps = {}) {
-  const { app, close, emailIdle } = await createApp(await testConfig(configOverrides), deps);
+  const { app, close, mailIdle } = await createApp(await testConfig(configOverrides), deps);
   const server = app.listen(0);
   await once(server, 'listening');
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   return {
     baseUrl,
     express: app,
-    emailIdle, // resolves once the emails being sent are done
+    emailIdle: mailIdle, // resolves once the emails being sent are done
     async stop() {
       server.closeAllConnections();
       await new Promise((resolve) => server.close(resolve));

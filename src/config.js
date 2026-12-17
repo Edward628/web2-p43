@@ -21,5 +21,12 @@ export function loadConfig(env = process.env) {
     sessionSecret: SESSION_SECRET,
     port: Number(env.PORT) || 3000,
     insecureCookie,
+    // D-027: optional; without them the emails wait in the outbox.
+    mail: {
+      from: env.EMAIL_FROM || null,
+      appUrl: env.APP_URL ? env.APP_URL.replace(/\/+$/, '') : null,
+      brevoApiKey: env.BREVO_API_KEY || null,
+      mailpitUrl: env.MAILPIT_URL || null,
+    },
   };
 }

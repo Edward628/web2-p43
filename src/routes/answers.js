@@ -4,6 +4,7 @@ import { describeAuthors } from '../authorship.js';
 import { renderMarkdown } from '../markdown.js';
 import { countAnswers } from '../merged.js';
 import { isBody, readAnonymity, readEditedAnonymity, viewerOf } from '../posts.js';
+import { queueAnswerEmail } from '../notify.js';
 
 // All routes here run after requireMember (app.js), and every query is limited
 // to req.course.id, so an answer is reachable only through its own question and
@@ -29,7 +30,7 @@ export async function listAnswers(pool, viewer, questionId) {
   }));
 }
 
-export function answersRouter(pool) {
+export function answersRouter(pool, mailer) {
   const router = Router();
 
   // For the question list: how many answers, and whether one is validated.
@@ -66,11 +67,16 @@ export function answersRouter(pool) {
       if (!question) return notFound(res);
       // The answers to a duplicate go to the earlier question (D-019).
       if (question.merged_into !== null) return res.status(409).json({ error: 'merged' });
-      const { rows } = await pool.query(
-        'INSERT INTO answers (question_id, author_id, author_role, anonymity, body) VALUES ($1, $2, $3, $4, $5) RETURNING id',
-        [question.id, req.user.id, req.member.role, anonymity, body],
+      // The answer and its email to the asker (D-028) are saved in one statement.
+      const { rows: [saved] } = await pool.query(
+        `WITH answer AS (
+           INSERT INTO answers (question_id, author_id, author_role, anonymity, body) VALUES ($2, $1, $3, $4, $5) RETURNING id
+         ), queued AS (${queueAnswerEmail('(SELECT id FROM answer)', '$1', '$2')})
+         SELECT (SELECT id FROM answer) AS id, (SELECT user_id FROM queued) AS notified`,
+        [req.user.id, question.id, req.member.role, anonymity, body],
       );
-      res.status(201).json({ answer: { id: rows[0].id } });
+      res.status(201).json({ answer: { id: saved.id } });
+      if (saved.notified !== null) mailer.flush(saved.notified);
     } catch (err) {
       next(err);
     }

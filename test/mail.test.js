@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const load = () => import('../src/email.js');
+const load = () => import('../src/mail.js');
 const MESSAGE = { from: 'p43@pilot-mail.ro', to: 'ana@studenti.ro', subject: 'Subiect', text: 'Text' };
 
 function stubFetch(status = 201) {

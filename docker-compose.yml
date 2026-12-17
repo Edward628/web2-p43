@@ -18,5 +18,12 @@ services:
       timeout: 3s
       retries: 15
 
+  # Catches every email locally (D-027): the web UI and the send API on
+  # http://127.0.0.1:8025; nothing leaves the machine.
+  mail:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+
 volumes:
   pgdata:
