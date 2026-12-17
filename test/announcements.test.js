@@ -110,7 +110,7 @@ test('members only; an announcement of another course is not found', async () =>
   assert.equal((await send('GET', path(), undefined)).status, 401);
   const other = await createCourse(pool, { members: { [people.professor.id]: 'professor' }, folders: ['Teme'] });
   for (const [method, suffix] of [['PUT', `/${id}`], ['DELETE', `/${id}`], ['GET', `/${id}/source`]]) {
-    const res = await send(method, path(suffix, other.id), 'professor', { body: 'X' });
+    const res = await send(method, path(suffix, other.id), 'professor', method === 'PUT' ? { body: 'X' } : undefined);
     assert.equal(res.status, 404, `${method} ${suffix}`);
   }
   assert.equal((await list('professor')).length, 1);

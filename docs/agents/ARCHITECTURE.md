@@ -90,6 +90,8 @@ erDiagram
     questions ||--o{ question_votes : "has votes"
     users ||--o{ question_votes : "votes"
     questions ||--o{ question_follows : "has followers"
+    courses ||--o{ announcements : "has"
+    users ||--o{ announcements : "writes"
     users ||--o{ question_follows : "follows"
     courses ||--o{ oh_sessions : "has office hours"
     folders |o--o{ oh_sessions : "priority folder (same course)"
@@ -185,6 +187,15 @@ erDiagram
         integer user_id PK, FK "never shown"
         timestamptz created_at
     }
+    announcements {
+        integer id PK
+        integer course_id FK
+        integer author_id FK "staff; always named"
+        text author_role "assistant, professor"
+        text body "markdown, 1 to 10000"
+        timestamptz created_at
+        timestamptz edited_at
+    }
     question_follows {
         integer question_id PK, FK
         integer user_id PK, FK "a student; never shown"
@@ -247,6 +258,7 @@ node-pg-migrate also keeps its own `pgmigrations` table.
 | Answers | Postgres `answers` | src/routes/answers.js | keeps the author's role from when it was written, so a change of role does not point at the author of an old anonymous answer; CHECK: staff answers are public |
 | Comments | Postgres `comments` | src/routes/comments.js | plain text; level CHECK |
 | Votes | Postgres `question_votes` | src/routes/votes.js | one row per member and question (primary key); the API gives only counts and the viewer's own vote |
+| Announcements | Postgres `announcements` | src/routes/announcements.js, public/js/announcements.js | staff posts to the course, always named; markdown as a tree (D-015); only the author edits or deletes; no email (D-031) |
 | Follows | Postgres `question_follows` | src/routes/follows.js, src/notify.js | one row per student and question (primary key); the API gives only the viewer's own; the answer emails go to the author and the followers (D-030) |
 | Office hours | Postgres `oh_sessions`, `queue_entries` | src/routes/queue.js | entries are never deleted: all of them count for the order (D-021); changes run with the session row locked (`FOR UPDATE`), so joins, leaves and calls take turns |
 | Invites | Postgres `course_invites` | src/routes/register.js, scripts/course-admin.js | only the SHA-256 of the token; a place is taken in the same transaction that creates the account; staff invites single-use (CHECK) |

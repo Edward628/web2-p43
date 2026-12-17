@@ -173,6 +173,13 @@ test('course-text: the line above the results and the empty states (D-025)', asy
   assert.ok(!/staff/i.test(texts), 'no "staff" in text for students');
 });
 
+test('course-text: the latest 3 announcements, then the button for the rest (D-031)', async () => {
+  const { SHOWN_ANNOUNCEMENTS, allAnnouncementsLabel } = await import('../public/js/course-text.js');
+  assert.equal(SHOWN_ANNOUNCEMENTS, 3);
+  assert.equal(allAnnouncementsLabel(5, false), 'Vezi toate anunțurile (5)');
+  assert.equal(allAnnouncementsLabel(5, true), 'Arată doar ultimele 3');
+});
+
 test('course-text: the line when only some of the words matched (D-025)', async () => {
   const { foundLine } = await import('../public/js/course-text.js');
   assert.deepEqual(foundLine(2, { search: 'cum pornesc baza de date', state: null }, 'some'), ['Niciun rezultat cu toate cuvintele;', ' acestea conțin o parte din ele.']);

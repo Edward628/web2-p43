@@ -28,3 +28,9 @@ export function emptyText({ search, state }, folderName) {
 
 export const FOUND_IN_ANSWER = 'găsit într-un răspuns';
 export const SEARCH_ERROR = ['Căutarea nu a mers.', 'Lista de mai jos e cea de dinainte. Încearcă din nou.'];
+
+// Announcements (D-031): the latest 3, then a button for all of them.
+export const SHOWN_ANNOUNCEMENTS = 3;
+export const allAnnouncementsLabel = (count, expanded) => (
+  expanded ? `Arată doar ultimele ${SHOWN_ANNOUNCEMENTS}` : `Vezi toate anunțurile (${count})`
+);
