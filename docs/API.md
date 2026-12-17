@@ -205,6 +205,30 @@ PUT adds my "Și eu vreau să știu" vote, DELETE takes it back; one vote per me
 - DELETE on an earlier question takes back my votes on its duplicates too.
 - `404 {"error":"not_found"}`: no such question in this course.
 
+### GET /api/courses/:courseId/announcements
+The announcements of the course, newest first (D-031). They are always named (D-013).
+- `200 {"announcements":[{"id","createdAt","authorRole","mine","author","anonymity":"public"|null,"body":[node]}]}`;
+  the author fields as for an answer (my own: `mine`, `author` null).
+
+### POST /api/courses/:courseId/announcements
+Body: `{"body": string}`, markdown, 1 to 10,000 characters. Any other field is ignored.
+No email is sent (D-009).
+- `201 {"announcement":{"id"}}`
+- `400 {"error":"bad_request"}`: the text is missing, empty or too long.
+- `403 {"error":"staff_only"}`: students do not post announcements.
+
+### GET /api/courses/:courseId/announcements/:announcementId/source
+The markdown, for the edit form; only for the author.
+- `200 {"source":string}`
+- `404 {"error":"not_found"}`: no such announcement of mine in this course.
+
+### PUT and DELETE /api/courses/:courseId/announcements/:announcementId
+PUT replaces the text (body as for POST); DELETE removes the announcement. Only its author.
+- `204`
+- `400 {"error":"bad_request"}`: PUT with a missing, empty or too long text.
+- `403 {"error":"not_author"}`: someone else's announcement.
+- `404 {"error":"not_found"}`: no such announcement in this course.
+
 ### PUT and DELETE /api/courses/:courseId/questions/:questionId/follow
 PUT follows the question, DELETE stops; a follower gets its answer emails (D-028, D-030).
 No answer says who follows or how many.

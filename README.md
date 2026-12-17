@@ -129,6 +129,11 @@ dacă o rută nouă nu are un caz în test sau lipsește din lista aceasta.
 - `PUT /api/courses/:courseId/sessions/:sessionId/entries/:entryId/done`
 - `PUT /api/courses/:courseId/sessions/:sessionId/entries/:entryId/no-show`
 - `GET /api/courses/:courseId/vote-counts`
+- `GET /api/courses/:courseId/announcements`
+- `POST /api/courses/:courseId/announcements`
+- `GET /api/courses/:courseId/announcements/:announcementId/source`
+- `PUT /api/courses/:courseId/announcements/:announcementId`
+- `DELETE /api/courses/:courseId/announcements/:announcementId`
 - `PUT /api/courses/:courseId/questions/:questionId`
 - `PUT /api/courses/:courseId/questions/:questionId/answers/:answerId`
 - `PUT /api/courses/:courseId/questions/:questionId/answers/:answerId/comments/:commentId`

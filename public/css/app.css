@@ -429,3 +429,13 @@ fieldset.field { border: 0; padding: 0; min-width: 0; }
 
 /* DS-p43-question: the line under "Urmărește" takes its own row (D-030). */
 .actions > .follow-help { flex-basis: 100%; margin: 0; }
+
+/* DS-p43-course: the announcements (D-031). */
+.announcements { margin: 0 0 var(--space-8); }
+.announcements > .head { margin-bottom: var(--space-3); }
+.announce-list { list-style: none; margin: 0; padding: 0; }
+.announce-list .post:first-child { margin-top: 0; }
+.announce-list .actions { margin-top: var(--space-2); }
+.announce-list .note { margin-top: var(--space-3); background: var(--color-bg); }
+.announcements > .link-button { margin-top: var(--space-2); }
+.announcements > .inline-form { margin: 0 0 var(--space-4); }

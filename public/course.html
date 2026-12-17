@@ -39,6 +39,35 @@
         </div>
         <div class="actions"><a class="button-secondary" id="unanswered-link" hidden>Fără răspuns</a><a class="button-secondary" id="stats-link" hidden>Statistici</a><a class="button-secondary" id="queue-link">Consultații</a><a class="button ask-link" id="ask">Pune o întrebare</a></div>
       </div>
+      <!-- Announcements (D-031): hidden for a student when there is none. -->
+      <section class="announcements" id="announcements" aria-labelledby="announcements-title" hidden>
+        <div class="head">
+          <h2 id="announcements-title" tabindex="-1">Anunțuri</h2>
+          <button class="button-secondary" id="write-announcement" type="button" hidden>Scrie un anunț</button>
+        </div>
+        <form class="inline-form" id="announcement-form" novalidate hidden>
+          <div class="alert not-sent" role="alert" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+              <path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <p><strong id="announcement-not-sent">Anunțul nu s-a publicat.</strong> <span>Textul e păstrat. Verifică conexiunea la internet și încearcă din nou.</span></p>
+          </div>
+          <div class="field">
+            <label for="announcement-text">Anunțul</label>
+            <textarea class="short" id="announcement-text" aria-describedby="announcement-text-error announcement-help"></textarea>
+            <p class="field-error" id="announcement-text-error" hidden></p>
+            <p class="help" id="announcement-help">Îl văd toți membrii cursului, cu numele tău. Poți folosi markdown. Nu se trimite pe email.</p>
+          </div>
+          <div class="actions">
+            <button class="button" type="submit">Publică anunțul</button>
+            <button class="button-secondary" id="cancel-announcement" type="button">Renunță</button>
+          </div>
+        </form>
+        <p class="help" id="no-announcements" hidden>Niciun anunț încă. Ce scrii aici văd toți membrii cursului, pe pagina aceasta.</p>
+        <ul class="announce-list" id="announcement-list"></ul>
+        <button class="link-button" id="all-announcements" type="button" aria-expanded="false" hidden></button>
+      </section>
       <div id="list-head">
         <h2 class="head">Întrebări</h2>
         <form class="filters" id="filters" role="search" aria-label="Caută și filtrează întrebările">
@@ -92,6 +121,17 @@
       <span class="skeleton skeleton-row" aria-hidden="true"></span>
       <span class="skeleton skeleton-row" aria-hidden="true"></span>
     </div>
+
+    <!-- Asks before an announcement is deleted; announcements.js puts it in the announcement. -->
+    <template id="delete-template">
+      <div class="note" role="alert">
+        <p><strong>Ștergi anunțul?</strong> Nu se poate anula.</p>
+        <div class="actions">
+          <button class="button delete" type="button">Șterge anunțul</button>
+          <button class="button-secondary" type="button">Renunță</button>
+        </div>
+      </div>
+    </template>
   </main>
 </body>
 </html>

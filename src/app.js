@@ -17,6 +17,7 @@ import { answersRouter } from './routes/answers.js';
 import { commentsRouter } from './routes/comments.js';
 import { votesRouter } from './routes/votes.js';
 import { followsRouter } from './routes/follows.js';
+import { announcementsRouter } from './routes/announcements.js';
 import { similarRouter } from './routes/similar.js';
 import { mergeRouter } from './routes/merge.js';
 import { queueRouter } from './routes/queue.js';
@@ -78,6 +79,7 @@ export function createApp(config, deps = {}) {
   app.use(commentsRouter(pool));
   app.use(votesRouter(pool));
   app.use(followsRouter(pool));
+  app.use(announcementsRouter(pool));
   app.use(similarRouter(pool));
   app.use(mergeRouter(pool));
   app.use(queueRouter(pool, hub));

@@ -1,8 +1,10 @@
 // DS-p43-course: the questions of a course, from GET /api/courses/:id, its
-// /questions, /answer-counts and /vote-counts (C-001). The search, the folder and
+// /questions, /answer-counts and /vote-counts (C-001); its announcements are in
+// announcements.js. The search, the folder and
 // the state are applied by the server (D-025): a search is sent with „Caută” or
 // Enter, the folder and the state as soon as they change. Text is set with
 // textContent only.
+import { showAnnouncements } from './announcements.js';
 import { call } from './api.js';
 import { askUrl, idFromUrl, loadPage, questionUrl, queueUrl, statsUrl, unansweredUrl } from './page.js';
 import { ROLE, formatAnswers, formatWhen } from './format.js';
@@ -87,7 +89,7 @@ async function applyFilters() {
   byId('search-alert').hidden = false;
 }
 
-function showCourse({ course }, { questions: all }, { answerCounts }, { voteCounts }) {
+function showCourse({ course }, { questions: all }, { answerCounts }, { voteCounts }, announcements) {
   byId('course-name').textContent = course.name;
   byId('role').textContent = ROLE[course.role];
   for (const link of document.querySelectorAll('.ask-link')) link.href = askUrl(course.id);
@@ -96,6 +98,8 @@ function showCourse({ course }, { questions: all }, { answerCounts }, { voteCoun
   byId('unanswered-link').hidden = course.role === 'student'; // staff only (D-024)
   byId('stats-link').href = statsUrl(course.id);
   byId('stats-link').hidden = course.role !== 'professor'; // the professor only (D-026)
+
+  showAnnouncements(course.id, course.role, announcements);
 
   page = {
     folderNames: new Map(course.folders.map(({ id, name }) => [id, name])),
@@ -134,7 +138,7 @@ for (const button of document.querySelectorAll('.clear-search')) {
   });
 }
 
-const load = () => loadPage(['', '/questions', '/answer-counts', '/vote-counts'].map((path) => `/api/courses/${courseId}${path}`), showCourse);
+const load = () => loadPage(['', '/questions', '/answer-counts', '/vote-counts', '/announcements'].map((path) => `/api/courses/${courseId}${path}`), showCourse);
 load();
 
 // Back from a question, the browser may show this page as it was: without the new

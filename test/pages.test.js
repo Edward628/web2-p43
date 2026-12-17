@@ -82,6 +82,16 @@ test('the question page has the follow button, hidden until the page knows the v
   assert.match(html, /id="follow-help"[^>]*hidden[^>]*>Primești un email când cineva răspunde\. Nimeni nu vede cine urmărește\.</);
 });
 
+test('the course page has the announcements block, hidden until the page knows there is something to show (D-031)', async () => {
+  const html = await readFile(new URL('course.html', PUBLIC), 'utf8');
+  assert.match(html, /<section\b[^>]*id="announcements"[^>]*\bhidden\b/);
+  assert.match(html, /<button\b[^>]*id="write-announcement"[^>]*\bhidden\b[^>]*>Scrie un anunț</);
+  assert.match(html, /<label for="announcement-text">Anunțul<\/label>/);
+  assert.match(html, />Îl văd toți membrii cursului, cu numele tău\. Poți folosi markdown\. Nu se trimite pe email\.</);
+  assert.match(html, /<button class="button" type="submit">Publică anunțul<\/button>/);
+  assert.match(html, /<strong>Ștergi anunțul\?<\/strong> Nu se poate anula\./);
+});
+
 test('tokens.css has the code font of DESIGN.md', async () => {
   const css = await readFile(new URL('css/tokens.css', PUBLIC), 'utf8');
   assert.ok(hasToken(css, 'font-mono', 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'));

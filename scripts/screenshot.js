@@ -48,6 +48,32 @@ const own = (anonymity) => ({ mine: true, author: null, anonymity });
 const CLASSMATES = 'anonymous_to_classmates';
 
 const LONG_TITLE = 'De ce primesc „ECONNREFUSED 127.0.0.1:5432 dupa_docker_compose_up_fara_wait_pe_un_calculator_lent” când rulez testele?';
+// DS-p43-course: the announcements of the mock (D-031), newest first.
+const announcement = (id, author, authorRole, createdAt, body) => ({ id, createdAt, authorRole, ...author, body: renderMarkdown(body) });
+const ANNOUNCEMENTS = [
+  announcement(5, by('Dan Marinescu'), 'professor', '2026-12-12T13:30:00+02:00', '**Laboratorul 6 se mută joi, 18 decembrie, în sala E-204.** Veniți cu Docker instalat.'),
+  announcement(4, by('Dan Marinescu'), 'professor', '2026-12-11T18:10:00+02:00', 'Termenul pentru tema 3 este duminică, 21 decembrie, ora 23:59. Predarea se face pe Classroom.'),
+  announcement(3, by('Elena Pop'), 'assistant', '2026-12-10T09:30:00+02:00', 'Consultațiile de miercuri încep la `10:00`, nu la 9:00.'),
+  announcement(2, by('Dan Marinescu'), 'professor', '2026-12-08T12:00:00+02:00', 'Bine ați venit pe platformă! Puneți aici întrebările despre curs și laborator.'),
+  announcement(1, by('Elena Pop'), 'assistant', '2026-12-07T16:45:00+02:00', 'Enunțul proiectului e în folderul *Proiect*.'),
+];
+const LONG_ANNOUNCEMENT = announcement(6, by('Dan Marinescu'), 'professor', '2026-12-12T15:25:00+02:00', `**Examenul din sesiune: structura, ce intră și cum se notează, pe scurt, cu toate detaliile pe care le-ați cerut la ultimul curs**
+
+- Subiectele 1–3 din capitolele 1–7, fără capitolul 4.2
+- Proiectul contează 40%; prezentarea e obligatorie
+
+Tot regulamentul: https://example.test/ingineria-sistemelor-de-programare/examen/regulament-complet-2026-2027-varianta-finala.pdf`);
+const announcements = (list) => () => json(200, { announcements: list });
+// As the professor, who wrote the first two.
+const STAFF_ANNOUNCEMENTS = ANNOUNCEMENTS.map((a, i) => (i < 2 ? { ...a, ...own('public') } : a));
+const PROFESSOR = { course: () => course('professor'), questions: () => questions(by('Ioana Radu', CLASSMATES), by('Mihai Ionescu'), ANONYMOUS) };
+const ANNOUNCED = 'Laboratorul de vineri se ține online, pe Meet; linkul e în Classroom.';
+async function writeAnnouncement(page, send = false) {
+  await page.click('#write-announcement');
+  await page.fill('#announcement-text', ANNOUNCED);
+  if (send) await page.click('#announcement-form [type=submit]');
+}
+
 const QUESTIONS = [
   { id: 1, title: 'Cum pornim baza de date în Docker la laboratorul 5?', folderId: 1, createdAt: '2026-12-12T15:20:00+02:00' },
   { id: 2, title: 'Se poate prezenta proiectul și în altă săptămână?', folderId: 2, createdAt: '2026-12-11T18:42:00+02:00' },
@@ -370,6 +396,21 @@ const SCREENS = {
       loading: { questions: never },
       'load-error': { questions: serverError },
       'not-found': { course: notFound, questions: notFound },
+      'ann-one': { questions: studentList, announcements: announcements(ANNOUNCEMENTS.slice(0, 1)) },
+      'ann-many': { questions: studentList, announcements: announcements(ANNOUNCEMENTS) },
+      'ann-all': { questions: studentList, announcements: announcements(ANNOUNCEMENTS), act: (page) => page.click('#all-announcements') },
+      'ann-long': { questions: studentList, announcements: announcements([LONG_ANNOUNCEMENT, ...ANNOUNCEMENTS.slice(0, 2)]) },
+      'ann-staff': { ...PROFESSOR, announcements: announcements(STAFF_ANNOUNCEMENTS) },
+      'ann-staff-empty': { ...PROFESSOR, announcements: announcements([]) },
+      'ann-write': { ...PROFESSOR, announcements: announcements(STAFF_ANNOUNCEMENTS), act: (page) => writeAnnouncement(page) },
+      'ann-error': { ...PROFESSOR, announcements: announcements(STAFF_ANNOUNCEMENTS), postAnnouncement: 'abort', act: (page) => writeAnnouncement(page, true) },
+      'ann-edit': {
+        ...PROFESSOR,
+        announcements: announcements(STAFF_ANNOUNCEMENTS),
+        announcementSource: () => json(200, { source: 'Termenul pentru tema 3 este duminică, 21 decembrie, ora 23:59. Predarea se face pe Classroom.' }),
+        act: (page) => page.click('#announcement-4 button:has-text("Modifică")'),
+      },
+      'ann-delete': { ...PROFESSOR, announcements: announcements(STAFF_ANNOUNCEMENTS), act: (page) => page.click('#announcement-5 button:has-text("Șterge")') },
     },
   },
   'DS-p43-ask': {
@@ -580,6 +621,9 @@ async function shoot(browser, baseUrl, id, screen, state, theme, width, file) {
   }
   await stub(page, '/api/courses/1/questions/similar', s.similar ?? (() => json(200, { questions: [] })));
   await stub(page, '/api/courses/1/answer-counts', answerCounts);
+  await stub(page, '/api/courses/1/announcements', s.announcements ?? announcements([]));
+  await stub(page, '/api/courses/1/announcements', s.postAnnouncement, 'POST');
+  await stub(page, '/api/courses/1/announcements/*/source', s.announcementSource);
   await stub(page, '/api/courses/1/queue', s.queue);
   await stub(page, '/api/courses/1/unanswered', s.unanswered);
   await stub(page, '/api/courses/1/stats', s.stats);

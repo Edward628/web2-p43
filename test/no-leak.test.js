@@ -30,6 +30,9 @@ const SEES_NAME = { anonymous_to_professor: [], anonymous_to_classmates: STAFF, 
 // A student waiting in the office-hours queue: only staff see the name (Q-003).
 const QUEUER = { id: 637_548_296, displayName: 'Quirinus Asteptescu', email: 'qasteptescu@ascuns.test' };
 const sessions = {}; // open, closed → id
+// An assistant who is no viewer wrote the announcement, so no case is its author.
+let announcer;
+let announcementId;
 let queuerEntry;
 
 let pool;
@@ -63,8 +66,14 @@ before(async () => {
   const queuer = await createUser(pool, { ...QUEUER, role: 'user' });
   await pool.query('UPDATE users SET id = $1 WHERE id = $2', [QUEUER.id, queuer.id]);
   members[QUEUER.id] = 'student';
+  announcer = await createUser(pool, { email: 'announcer@example.test', role: 'user', displayName: 'Anuntescu' });
+  members[announcer.id] = 'assistant';
   course = await createCourse(pool, { name: 'Curs', members, folders: ['Teme'] });
   folderId = (await pool.query('SELECT id FROM folders')).rows[0].id;
+  announcementId = (await pool.query(
+    "INSERT INTO announcements (course_id, author_id, author_role, body) VALUES ($1, $2, 'assistant', 'Anunt') RETURNING id",
+    [course.id, announcer.id],
+  )).rows[0].id;
   // A closed session and an open one, where the queuer waits.
   for (const state of ['closed', 'open']) {
     const res = await request(app.baseUrl, `/api/courses/${course.id}/sessions`, {
@@ -196,6 +205,19 @@ const CASES = {
     ...BAD_IDS.map((id) => ({ path: inCourse(`/questions/${id}`) })),
   ],
   'GET /api/courses/:courseId/answer-counts': () => [{ path: inCourse('/answer-counts') }],
+  'GET /api/courses/:courseId/announcements': () => [{ path: inCourse('/announcements') }],
+  'POST /api/courses/:courseId/announcements': () => [
+    ...badBodies(inCourse('/announcements')), { path: inCourse('/announcements'), body: { body: 'Anunt nou', authorId: AUTHORS.public.id } },
+  ],
+  'GET /api/courses/:courseId/announcements/:announcementId/source': () => (
+    [announcementId, ...BAD_IDS].map((id) => ({ path: inCourse(`/announcements/${id}/source`) }))
+  ),
+  'PUT /api/courses/:courseId/announcements/:announcementId': () => [announcementId, ...BAD_IDS].flatMap((id) => [
+    ...badBodies(inCourse(`/announcements/${id}`)), { path: inCourse(`/announcements/${id}`), body: { body: 'Alt text' } },
+  ]),
+  'DELETE /api/courses/:courseId/announcements/:announcementId': () => (
+    [announcementId, ...BAD_IDS].map((id) => ({ path: inCourse(`/announcements/${id}`) }))
+  ),
   'GET /api/courses/:courseId/questions/:questionId/answers': () => (
     [...Object.values(questions), ...BAD_IDS].map((id) => ({ path: inCourse(`/questions/${id}/answers`) }))
   ),
