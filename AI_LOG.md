@@ -31,3 +31,6 @@ Agent: Claude Code, cu skill-ul Graffino (AGENTS.md, registrul din `docs/agents/
 
 ## 2026-12-17 · Verific înainte să am încredere
 **Încredere sau verificare:** De obicei verific ce face agentul inainte sa am incredere
+
+## 2026-12-18 · Cel mai greu: coada
+**Cel mai greu lucru:** Cel mai greu lucru in proiect a fost implementarea cozii si a modului in care trebuie sa functioneze
