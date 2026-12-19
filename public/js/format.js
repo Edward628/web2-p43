@@ -60,3 +60,13 @@ export const formatTime = (iso) => {
   const date = new Date(iso);
   return `${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`;
 };
+
+// A file's size: 340 KB, 4,1 MB, 2 MB.
+export function formatSize(bytes) {
+  const MB = 1024 * 1024;
+  if (bytes < MB) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / MB).toFixed(1).replace(/\.0$/, '').replace('.', ',')} MB`;
+}
+
+// What the question page says of an attachment that is not shown in it (D-029).
+export const attachmentFacts = ({ size }) => `PDF · ${formatSize(size)} · se descarcă`;

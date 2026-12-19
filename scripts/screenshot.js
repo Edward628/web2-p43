@@ -122,9 +122,36 @@ npm error code 1
 - <https://example.test/o-adresa-foarte-lunga-fara-spatii/care-trebuie-sa-treaca-pe-randul-urmator/fara-sa-iasa-din-ecran>
 
 <b>HTML-ul rămâne text</b>`;
-const question = (author, { title = QUESTIONS[0].title, body = BODY, following = false } = {}) => json(200, {
-  question: { ...QUESTIONS[0], title, ...author, body: renderMarkdown(body) }, following,
+const question = (author, { title = QUESTIONS[0].title, body = BODY, following = false, attachments = [] } = {}) => json(200, {
+  question: { ...QUESTIONS[0], title, ...author, body: renderMarkdown(body) }, following, attachments,
 });
+
+// Attachments (D-029): two images and a PDF, as in the mock; the images are the
+// mock's drawings (the real server sends only PNG, JPEG, GIF, WebP and PDF).
+const KB = 1024;
+const ATTACHMENTS = [
+  { number: 1, name: 'atasament-1.png', mime: 'image/png', size: 340 * KB },
+  { number: 2, name: 'atasament-2.png', mime: 'image/png', size: 210 * KB },
+  { number: 3, name: 'atasament-3.pdf', mime: 'application/pdf', size: 820 * KB },
+];
+const PICTURES = [
+  '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="200" viewBox="0 0 640 200"><rect width="640" height="200" fill="#1e1e1e"/><text x="16" y="18" font-family="sans-serif" font-size="12" fill="#aaa">Terminal</text><text x="16" y="40" font-family="monospace" font-size="14" fill="#9fe39f">$ docker compose up -d</text><text x="16" y="62" font-family="monospace" font-size="14" fill="#9fe39f">[+] Running 1/1  Container db  Started</text><text x="16" y="84" font-family="monospace" font-size="14" fill="#9fe39f">$ npm test</text><text x="16" y="106" font-family="monospace" font-size="14" fill="#9fe39f">Error: connect ECONNREFUSED 127.0.0.1:5432</text></svg>',
+  '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="200" viewBox="0 0 640 200"><rect width="640" height="200" fill="#1e1e1e"/><text x="16" y="18" font-family="sans-serif" font-size="12" fill="#aaa">docker ps</text><text x="16" y="40" font-family="monospace" font-size="14" fill="#9fe39f">CONTAINER ID   IMAGE         STATUS</text><text x="16" y="62" font-family="monospace" font-size="14" fill="#9fe39f">3f2a9c1d   postgres:17   Up 4 seconds (health: starting)</text></svg>',
+];
+const picture = (url) => ({ status: 200, contentType: 'image/svg+xml', body: PICTURES[Number(url.split('/').pop()) - 1] ?? PICTURES[0] });
+// Files chosen on the ask page: only their names, types and sizes matter.
+const chosen = (name, mimeType, size) => ({ name, mimeType, buffer: Buffer.alloc(Math.round(size)) });
+const SCREENSHOT = chosen('captura-docker.png', 'image/png', 340 * KB);
+const SHEET = chosen('tema3-enunt.pdf', 'application/pdf', 820 * KB);
+async function chooseFiles(page, files, { send = false } = {}) {
+  await page.setInputFiles('#files', files);
+  if (send) await submitQuestion(page);
+}
+// Answers to the uploads of one screenshot, in turn: the first goes, then `then`.
+const uploads = (then) => () => {
+  let count = 0;
+  return async () => (count++ === 0 ? json(201, { attachment: ATTACHMENTS[0] }) : then());
+};
 
 const ANSWERS = [
   { id: 1, createdAt: '2026-12-12T15:22:00+02:00', authorRole: 'student', validated: false, ...by('Mihai Ionescu') },
@@ -168,7 +195,7 @@ const EARLIER = () => duplicates({ id: 8, title: 'Docker: cum pornesc baza de da
 // A professor on a question that has earlier ones.
 const MERGE = {
   course: () => course('professor'),
-  question: () => json(200, { question: { ...QUESTIONS[0], id: 7, ...by('Ioana Radu', CLASSMATES), body: renderMarkdown(BODY) }, following: false }),
+  question: () => json(200, { question: { ...QUESTIONS[0], id: 7, ...by('Ioana Radu', CLASSMATES), body: renderMarkdown(BODY) }, following: false, attachments: [] }),
   votes: () => json(200, { voteCounts: [{ questionId: 7, count: 3, mine: false }] }),
   questions: () => json(200, { questions: [
     { ...QUESTIONS[0], id: 7, ...ANONYMOUS }, { ...QUESTIONS[1], id: 3, ...ANONYMOUS }, { ...QUESTIONS[2], id: 2, ...ANONYMOUS },
@@ -428,6 +455,40 @@ const SCREENS = {
       unreachable: { questions: 'abort', act: (page) => submitQuestion(page) },
       long: { course: () => course('student', LONG_COURSE), act: (page) => submitQuestion(page, { body: 'abcd '.repeat(2496) }) },
       edit: { query: '&question=1', question: () => question(own(CLASSMATES)), source: () => source(BODY) },
+      files: { act: (page) => chooseFiles(page, [SCREENSHOT, SHEET]) },
+      'file-errors': {
+        act: (page) => chooseFiles(page, [
+          SCREENSHOT, chosen('poza-tabla.jpg', 'image/jpeg', 4.1 * KB * KB),
+          chosen('notite.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 56 * KB),
+        ]),
+      },
+      'too-many': {
+        act: (page) => chooseFiles(page, [
+          SCREENSHOT, SHEET, chosen('captura-3.png', 'image/png', 230 * KB), chosen('captura-4.png', 'image/png', 180 * KB),
+        ]),
+      },
+      'file-errors-sent': {
+        act: async (page) => {
+          await chooseFiles(page, [chosen('notite.docx', 'application/msword', 56 * KB)]);
+          await submitQuestion(page);
+        },
+      },
+      uploading: {
+        questions: () => json(201, { question: { id: 1 } }), upload: uploads(never),
+        act: (page) => chooseFiles(page, [SCREENSHOT, SHEET], { send: true }),
+      },
+      'upload-failed': {
+        questions: () => json(201, { question: { id: 1 } }), upload: uploads(() => 'abort'),
+        act: (page) => chooseFiles(page, [SCREENSHOT, SHEET], { send: true }),
+      },
+      'pdf-refused': {
+        questions: () => json(201, { question: { id: 1 } }), upload: uploads(() => json(422, { error: 'pdf_author' })),
+        act: (page) => chooseFiles(page, [SCREENSHOT, SHEET], { send: true }),
+      },
+      'edit-files': {
+        query: '&question=1', question: () => question(own(CLASSMATES), { attachments: ATTACHMENTS.slice(0, 1).concat({ ...ATTACHMENTS[2], number: 2, name: 'atasament-2.pdf' }) }),
+        source: () => source(BODY),
+      },
       'edit-error': {
         query: '&question=1', question: () => question(own(CLASSMATES)), source: () => source(BODY), save: 'abort',
         act: (page) => page.click('#submit'),
@@ -549,6 +610,8 @@ const SCREENS = {
       voted: { question: () => question(ANONYMOUS), votes: () => voteCounts(4, true) },
       'not-voted': { question: () => question(ANONYMOUS), vote: 'abort', act: (page) => page.click('#vote') },
       following: { question: () => question(ANONYMOUS, { following: true }) },
+      attachments: { question: () => question(ANONYMOUS, { attachments: ATTACHMENTS }) },
+      'attachments-mine': { question: () => question(own(CLASSMATES), { attachments: ATTACHMENTS }) },
       'follow-error': { question: () => question(ANONYMOUS), follow: 'abort', act: (page) => page.click('#follow') },
       'mine-one-vote': { question: () => question(own('public')), votes: () => voteCounts(1) },
       comment: { question: () => question(ANONYMOUS), act: (page) => writeComment(page, { level: null, send: false }) },
@@ -594,8 +657,9 @@ async function stub(page, path, answer, method) {
   if (!answer) return;
   await page.route(`**${path}`, async (route) => {
     if (method && route.request().method() !== method) return route.fallback();
-    if (answer === 'abort') return route.abort('connectionrefused');
-    return route.fulfill(await answer());
+    const result = answer === 'abort' ? 'abort' : await answer(new URL(route.request().url()).pathname);
+    if (result === 'abort') return route.abort('connectionrefused');
+    return route.fulfill(result);
   });
 }
 
@@ -638,6 +702,8 @@ async function shoot(browser, baseUrl, id, screen, state, theme, width, file) {
   await stub(page, '/api/courses/1/questions/1/answers/*/source', s.source);
   await stub(page, '/api/courses/1/questions/1/vote', s.vote);
   await stub(page, '/api/courses/1/questions/1/follow', s.follow);
+  await stub(page, '/api/courses/1/questions/1/attachments', s.upload?.(), 'POST');
+  await stub(page, '/api/courses/1/questions/1/attachments/*', s.picture ?? picture, 'GET');
   await stub(page, '/api/courses/1/questions/1/duplicates', s.duplicates ?? (() => duplicates(null)));
   await stub(page, '/api/courses/1/questions/*/merge', s.merge);
   await stub(page, '/api/courses/1/questions/1/comments', s.comments ?? (() => comments()));

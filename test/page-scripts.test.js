@@ -234,3 +234,49 @@ test('settings-text: someone who is staff in every course of theirs gets no emai
   assert.equal(onlyStaff([{ role: 'professor' }]), true);
   assert.equal(onlyStaff([{ role: 'assistant' }, { role: 'professor' }]), true);
 });
+
+test('format: file sizes in KB below 1 MB, else in MB with a comma (D-029)', async () => {
+  const { formatSize } = await import('../public/js/format.js');
+  assert.equal(formatSize(200), '1 KB');
+  assert.equal(formatSize(340 * 1024), '340 KB');
+  assert.equal(formatSize(2 * 1024 * 1024), '2 MB');
+  assert.equal(formatSize(4.1 * 1024 * 1024), '4,1 MB');
+});
+
+test('ask-text: the attachments field, its errors and the alerts after sending (DS-p43-ask, D-029)', async () => {
+  const text = await import('../public/js/ask-text.js');
+  assert.equal(text.MAX_FILES, 3);
+  assert.equal(text.chosenText(0), 'Niciun fișier ales');
+  assert.equal(text.chosenText(1), '1 fișier ales');
+  assert.equal(text.chosenText(3), '3 fișiere alese');
+  const file = (name, type, size = 1000) => ({ name, type, size });
+  for (const ok of [file('a.png', 'image/png'), file('b.JPG', ''), file('c.jpeg', 'image/jpeg'), file('d.gif', 'image/gif'), file('e.webp', 'image/webp'), file('tema3-enunt.pdf', 'application/pdf')]) {
+    assert.equal(text.fileError(ok), null, ok.name);
+  }
+  assert.equal(text.fileError(file('notite.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')), 'Se pot atașa doar imagini (PNG, JPEG, GIF, WebP) sau PDF.');
+  assert.equal(text.fileError(file('desen.svg', 'image/svg+xml')), 'Se pot atașa doar imagini (PNG, JPEG, GIF, WebP) sau PDF.');
+  assert.equal(text.fileError(file('poza-tabla.jpg', 'image/jpeg', 4.1 * 1024 * 1024)), 'Are 4,1 MB; limita e 2 MB. Fă o captură de ecran sau micșorează poza.');
+  assert.equal(text.fileError(file('ok.png', 'image/png', 2 * 1024 * 1024)), null);
+  assert.equal(text.isPdf(file('x.PDF', '')), true);
+  assert.equal(text.isPdf(file('x.png', 'image/png')), false);
+  assert.equal(text.TOO_MANY, 'Poți atașa cel mult 3 fișiere. Scoate unul ca să adaugi altul.');
+  assert.equal(text.uploadingText(2, 2), 'Se trimite atașamentul 2 din 2…');
+  assert.deepEqual(text.failedAlert('tema3-enunt.pdf', true), [
+    'Întrebarea a fost trimisă, dar „tema3-enunt.pdf” nu s-a încărcat.',
+    'Verifică conexiunea și încearcă din nou, sau adaugă-l mai târziu, din „Modifică”.',
+  ]);
+  assert.equal(text.failedAlert('a.png', false)[0], 'Modificările au fost salvate, dar „a.png” nu s-a încărcat.');
+  assert.deepEqual(text.refusedAlert(['tema3-enunt.pdf'], true), [
+    '„tema3-enunt.pdf” nu a fost atașat: numele autorului e scris în fișier într-un loc pe care nu îl putem șterge.',
+    'Întrebarea a fost trimisă. Șterge autorul din proprietățile documentului și exportă-l din nou, sau atașează o captură de ecran.',
+  ]);
+  assert.deepEqual(text.refusedAlert(['a.pdf', 'b.pdf'], false), [
+    '„a.pdf” și „b.pdf” nu au fost atașate: numele autorului e scris în fișiere într-un loc pe care nu îl putem șterge.',
+    'Modificările au fost salvate. Șterge autorul din proprietățile documentelor și exportă-le din nou, sau atașează capturi de ecran.',
+  ]);
+});
+
+test('question page: an attachment row says its type, size and that it downloads (DS-p43-question, D-029)', async () => {
+  const { attachmentFacts } = await import('../public/js/format.js');
+  assert.equal(attachmentFacts({ mime: 'application/pdf', size: 820 * 1024 }), 'PDF · 820 KB · se descarcă');
+});

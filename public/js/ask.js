@@ -2,9 +2,11 @@
 // with ?question=<id> editing my own one, with PUT …/questions/:id. Nothing is
 // preselected for a new question's folder and anonymity level; staff have no
 // level (D-013). While the title of a new question is written, similar questions
-// are shown, from POST …/questions/similar (D-018). Once sent → the question's page; else the text stays here.
+// are shown, from POST …/questions/similar (D-018). Attachments: attach.js (D-029).
+// Once sent → the question's page; else the text stays here.
 // Text is set with textContent only.
 import { postJson } from './api.js';
+import { createAttachmentField } from './attach.js';
 import { courseUrl, idFromUrl, loadPage, questionUrl } from './page.js';
 import { bodyError, sendPost, showErrors } from './compose.js';
 import { ROLE, formatAnswers } from './format.js';
@@ -21,6 +23,7 @@ const title = byId('title');
 const folder = byId('folder');
 const body = byId('body');
 const anonymity = byId('anonymity');
+const files = createAttachmentField(form);
 
 const COPY = {
   missing: {
@@ -83,8 +86,9 @@ function showForm({ course }) {
   byId('staff-role').textContent = ROLE[course.role];
 }
 
-function showQuestion(answer, { question }, { source }) {
+function showQuestion(answer, { question, attachments }, { source }) {
   showForm(answer);
+  files.showKept(attachments);
   byId('cancel').href = questionUrl(courseId, questionId);
   title.value = question.title;
   folder.value = question.folderId;
@@ -104,7 +108,7 @@ form.addEventListener('submit', async (event) => {
     body: bodyError(body.value, COPY.missing.body),
     anonymity: level || anonymity.hidden ? null : COPY.missing.anonymity,
   });
-  if (!valid) return;
+  if (!valid || !files.check()) return;
 
   // An unchanged level is not sent: this page may be older than the question, and
   // must not bring back a name hidden since then.
@@ -114,8 +118,18 @@ form.addEventListener('submit', async (event) => {
   const sent = isNew
     ? await sendPost(form, `${coursePath}/questions`, post)
     : await sendPost(form, questionPath, post, 'PUT');
-  if (sent) location.replace(questionUrl(courseId, sent.question?.id ?? questionId)); // Back does not return to the sent form
+  if (!sent) return;
+  savedId = sent.question?.id ?? questionId;
+  await sendFiles();
 });
+
+// The attachments go once the question is saved (D-029); then its page.
+let savedId;
+async function sendFiles() {
+  const url = questionUrl(courseId, savedId);
+  if (await files.send(`${coursePath}/questions/${savedId}`, isNew, url)) location.replace(url); // Back does not return to the sent form
+}
+byId('files-retry').addEventListener('click', sendFiles);
 
 if (isNew) {
   loadPage([coursePath], showForm);

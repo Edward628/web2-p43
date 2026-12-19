@@ -46,6 +46,8 @@ _Avoid_: reply
 **Me-too vote** (noun) — a member's signal "I want to know too" on a question. [și eu vreau să știu]
 _Avoid_: like, upvote
 
+**Attachment** — an image or PDF the author of a question adds to it, at most 3; named `atasament-<n>`, never by its original name, with no author inside (D-029). [atașament]
+
 **Follow** (verb) — a student asks for the answer emails of someone else's question; nobody sees who follows. [urmărește]
 _Avoid_: subscribe, watch
 

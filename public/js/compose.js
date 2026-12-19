@@ -30,7 +30,7 @@ export function showErrors(errors) {
   return false;
 }
 
-function setBusy(form, submit, busy, label) {
+export function setBusy(form, submit, busy, label) {
   for (const control of form.elements) control.disabled = busy;
   if (busy) submit.setAttribute('aria-busy', 'true');
   else submit.removeAttribute('aria-busy');

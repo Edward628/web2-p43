@@ -5,6 +5,7 @@ const SVG = 'http://www.w3.org/2000/svg';
 const ICONS = {
   hidden: { d: 'M3 3l18 18M10 6.2A9 9 0 0 1 21 12a14 14 0 0 1-2.5 3.3M6.3 7.6A13 13 0 0 0 3 12a9.6 9.6 0 0 0 12.5 5', width: 2 },
   check: { d: 'M4 12.5l5 5L20 6.5', width: 3 },
+  file: { d: 'M6 2h8l4 4v16H6z M14 2v4h4', width: 2 },
   clock: { d: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l3 2', width: 2 },
   late: { d: 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20M12 7v6M12 16.5v.5', width: 2 },
 };
