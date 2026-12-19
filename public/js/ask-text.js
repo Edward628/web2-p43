@@ -34,7 +34,7 @@ export const failedAlert = (name, isNew) => [
 
 // A file the server refused for good (not a PDF's author): sending it again cannot work.
 export const rejectedAlert = (name, isNew) => [
-  `„${name}” nu a fost atașat: serverul nu l-a acceptat.`,
+  `Fișierul „${name}” nu a fost atașat: serverul nu l-a acceptat.`,
   `${done(isNew)}. Scoate-l ca să continui, sau atașează alt fișier mai târziu, din „Modifică”.`,
 ];
 
