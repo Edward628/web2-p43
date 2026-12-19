@@ -242,15 +242,16 @@ No answer says who follows or how many.
 ### POST /api/courses/:courseId/questions/:questionId/attachments
 The question's author attaches a file (D-029). The body is the file itself, at most 2 MB;
 its type is decided from its first bytes, never from `Content-Type` or a name. Images lose
-their metadata (a JPEG keeps its orientation only); in a PDF, Author, Creator and the XMP
-creator are blanked with spaces of the same length.
+their metadata (a JPEG keeps its orientation only); in a PDF, Author, Creator, the /Info
+Title, Subject and Keywords, annotation authors and their XMP copies are blanked with spaces
+of the same length (D-029).
 - `201 {"attachment":{"number","name","mime","size"}}`: the lowest free number.
 - `403 {"error":"not_author"}`: someone else's question.
 - `409 {"error":"merged"}`: a duplicate (D-019). `409 {"error":"too_many"}`: it has 3.
 - `413 {"error":"bad_request"}`: more than 2 MB.
 - `415 {"error":"unsupported_type"}`: not PNG, JPEG, GIF, WebP or PDF.
 - `422 {"error":"malformed"}`: an image that does not parse.
-- `422 {"error":"pdf_author"}`: a PDF whose author fields cannot be blanked for sure
+- `422 {"error":"pdf_author"}`: a PDF where one of those fields cannot be blanked for sure
   (inside a compressed object or XMP stream, a reference, encrypted, unreadable).
 - `404 {"error":"not_found"}`: no such question in this course.
 

@@ -8,7 +8,7 @@ import { setBusy } from './compose.js';
 import { formatSize } from './format.js';
 import { icon, textElement } from './posts.js';
 import {
-  MAX_FILES, TOO_MANY, chosenText, failedAlert, fileError, isPdf, refusedAlert, uploadingText,
+  MAX_FILES, TOO_MANY, chosenText, failedAlert, fileError, isPdf, refusedAlert, rejectedAlert, uploadingText,
 } from './ask-text.js';
 
 const byId = (id) => document.getElementById(id);
@@ -31,6 +31,7 @@ export function createAttachmentField(form) {
   let batch = []; // the files of this save, for "2 din 2"
   let tooMany = false;
   const refused = []; // names of PDFs the server refused
+  let rejected = null; // a file the server refused for good, until it is removed
 
   function row(name, size, action, remove, problem) {
     const button = textElement('button', action, 'link-button');
@@ -79,21 +80,31 @@ export function createAttachmentField(form) {
     show();
   });
 
-  function showAlert([title, text], questionHref, canRetry) {
+  // action: 'retry' (it may go next time), 'remove' (it never will) or null.
+  function showAlert([title, text], questionHref, action = null) {
     byId('files-alert-title').textContent = title;
     byId('files-alert-text').textContent = text;
     byId('files-alert').hidden = false;
     byId('files-actions').hidden = false;
-    byId('files-retry').hidden = !canRetry;
+    byId('files-retry').hidden = action !== 'retry';
+    byId('files-remove').hidden = action !== 'remove';
     byId('files-question').href = questionHref;
     byId('files-alert').scrollIntoView({ block: 'nearest' });
-    (canRetry ? byId('files-retry') : byId('files-question')).focus({ preventScroll: true });
+    const first = { retry: 'files-retry', remove: 'files-remove' }[action] ?? 'files-question';
+    byId(first).focus({ preventScroll: true });
   }
 
   return {
     // An edit: the question's attachments.
     showKept(attachments) {
       kept = attachments;
+      show();
+    },
+
+    // "Scoate" in the alert: the refused file leaves the list; send() goes on with the rest.
+    removeRejected() {
+      chosen = chosen.filter((item) => item !== rejected);
+      rejected = null;
       show();
     },
 
@@ -108,7 +119,7 @@ export function createAttachmentField(form) {
     // true when all went; else shows why, keeps the form busy and resolves to
     // false. Sending again continues with what did not go.
     async send(questionPath, isNew, questionHref) {
-      if (!deleted.length && !chosen.length) return !refused.length;
+      if (!deleted.length && !chosen.length && !refused.length) return true;
       byId('files-alert').hidden = true;
       byId('files-actions').hidden = true;
       if (!batch.length) batch = [...chosen];
@@ -133,7 +144,10 @@ export function createAttachmentField(form) {
         const answer = res ? await res.json().catch(() => null) : null;
         if (res?.status !== 201 && answer?.error !== 'pdf_author') {
           status.textContent = '';
-          showAlert(failedAlert(item.file.name, isNew), questionHref, true);
+          // A 4xx answer will be the same next time: only "Scoate" helps.
+          const forGood = res && res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429;
+          if (forGood) rejected = item;
+          showAlert((forGood ? rejectedAlert : failedAlert)(item.file.name, isNew), questionHref, forGood ? 'remove' : 'retry');
           return false;
         }
         if (res.status !== 201) refused.push(item.file.name);

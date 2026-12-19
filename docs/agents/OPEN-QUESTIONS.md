@@ -25,7 +25,7 @@
 - Q-014 · Who is staff on the pilot course besides the professor?
 - Q-015 · Should the login page send a logged-in user to home?
 - Q-016 · Does an answer stay validated after its author changes the text? · _answered_
-- Q-017 · What about names in a PDF outside its author fields?
+- Q-017 · What about names in a PDF outside its author fields? · _answered_
 
 ---
 
@@ -142,7 +142,9 @@
 - **Recorded as:** D-017
 
 ## Q-017 · What about names in a PDF outside its author fields?
-- **Status:** open
+- **Status:** answered 2026-12-19
 - **Blocks:** nothing built; D-029 blanks only Author, Creator and the XMP creator.
 - **Who answers:** user.
 - **Context (2026-12-19, from the attachments build):** a PDF can carry a name elsewhere: the title (Chromium copies the page title, e.g. „Tema 3 Popescu Ana”; LibreOffice the document title), the author of each comment (`/T` on comment annotations, when an editor exports its comments), and the text itself. Today these stay; the form warns only about the text. Options: blank the title and comment authors too, refuse PDFs that have comments, or keep the warning only.
+- **Answer:** blank the PDF Title, Subject and Keywords too, and the author (/T) of any annotation or comment, with the same rule: if any of them cannot be blanked for sure (e.g. inside a compressed stream), refuse the file. Keep the warning for the text itself.
+- **Recorded as:** D-029

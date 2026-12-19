@@ -32,6 +32,12 @@ export const failedAlert = (name, isNew) => [
   'Verifică conexiunea și încearcă din nou, sau adaugă-l mai târziu, din „Modifică”.',
 ];
 
+// A file the server refused for good (not a PDF's author): sending it again cannot work.
+export const rejectedAlert = (name, isNew) => [
+  `„${name}” nu a fost atașat: serverul nu l-a acceptat.`,
+  `${done(isNew)}. Scoate-l ca să continui, sau atașează alt fișier mai târziu, din „Modifică”.`,
+];
+
 // PDFs whose author the server could not blank (pdf_author).
 export function refusedAlert(names, isNew) {
   if (names.length === 1) {

@@ -130,6 +130,10 @@ async function sendFiles() {
   if (await files.send(`${coursePath}/questions/${savedId}`, isNew, url)) location.replace(url); // Back does not return to the sent form
 }
 byId('files-retry').addEventListener('click', sendFiles);
+byId('files-remove').addEventListener('click', () => {
+  files.removeRejected();
+  sendFiles();
+});
 
 if (isNew) {
   loadPage([coursePath], showForm);

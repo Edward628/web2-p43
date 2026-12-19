@@ -459,7 +459,8 @@ fieldset.field { border: 0; padding: 0; min-width: 0; }
 .files { margin-top: var(--space-4); }
 .files-title { font: var(--text-sm); color: var(--color-text-muted); margin: 0 0 var(--space-2); }
 .file-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-12) * 4), 1fr)); gap: var(--space-3); }
-.file-grid a { display: block; border: thin solid var(--color-border); border-radius: var(--radius-md); overflow: hidden; }
-.file-grid img { display: block; width: 100%; height: auto; }
+.file-grid a { display: inline-block; max-width: 100%; vertical-align: top; border: thin solid var(--color-border); border-radius: var(--radius-md); overflow: hidden; }
+/* A small image keeps its natural size; a large one fits the column. */
+.file-grid img { display: block; max-width: 100%; height: auto; }
 .file-rows { list-style: none; margin: var(--space-3) 0 0; padding: 0; }
 .file-rows li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-height: var(--hit-target); overflow-wrap: anywhere; }

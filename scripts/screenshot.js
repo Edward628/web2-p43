@@ -481,6 +481,10 @@ const SCREENS = {
         questions: () => json(201, { question: { id: 1 } }), upload: uploads(() => 'abort'),
         act: (page) => chooseFiles(page, [SCREENSHOT, SHEET], { send: true }),
       },
+      'upload-rejected': {
+        questions: () => json(201, { question: { id: 1 } }), upload: uploads(() => json(415, { error: 'unsupported_type' })),
+        act: (page) => chooseFiles(page, [SCREENSHOT, SHEET], { send: true }),
+      },
       'pdf-refused': {
         questions: () => json(201, { question: { id: 1 } }), upload: uploads(() => json(422, { error: 'pdf_author' })),
         act: (page) => chooseFiles(page, [SCREENSHOT, SHEET], { send: true }),

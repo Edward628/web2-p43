@@ -238,63 +238,115 @@ function cleanWebp(buffer) {
 // ---- PDF ----
 // The file is read object by object (not its cross-reference table, which an
 // incremental update can make lie): every dictionary outside a stream, and the
-// insides of object streams and metadata streams. Returns the blanked copy, or
-// null when an author field cannot be blanked for sure.
+// insides of object streams and metadata streams. Blanked: Author and Creator in
+// any dictionary; Title, Subject and Keywords in the document information
+// dictionary (/Info), not in bookmarks; the author (/T) of every annotation
+// except form fields, whose /T is the field's name; and the same fields in the
+// XMP. Returns the blanked copy, or null when one of them cannot be blanked for
+// sure (D-029).
 
-const AUTHOR_KEYS = new Set(['Author', 'Creator']);
+const ANYWHERE = ['Author', 'Creator'];
+const INFO = ['Author', 'Creator', 'Title', 'Subject', 'Keywords'];
+const ANNOTATIONS = new Set([
+  'Text', 'FreeText', 'Line', 'Square', 'Circle', 'Polygon', 'PolyLine', 'Highlight', 'Underline', 'Squiggly',
+  'StrikeOut', 'Stamp', 'Caret', 'Ink', 'Popup', 'FileAttachment', 'Sound', 'Movie', 'Screen', 'Redact',
+  'Watermark', 'Projection', 'RichMedia', '3D',
+]);
+
+function isAnnotation(dict) {
+  const subtype = nameOf(dict.entries.get('Subtype'));
+  return subtype !== 'Widget' && (nameOf(dict.entries.get('Type')) === 'Annot' || ANNOTATIONS.has(subtype));
+}
+
+// The values to blank in a dictionary; a key may be written twice (/Author, /Auth#6fr).
+function fieldsOf(dict, info) {
+  const keys = new Set([...ANYWHERE, ...(info.has(dict) ? INFO : []), ...(isAnnotation(dict) ? ['T'] : [])]);
+  return dict.pairs.filter(([key]) => keys.has(key)).map(([, value]) => value);
+}
+
+// A stream's data as stored, or inflated; undefined when the filter is not read here.
+function streamData(data, { dict, start, end }) {
+  const filter = dict.entries.get('Filter');
+  if (filter === undefined) return { inside: null };
+  if (!isFlate(filter) || dict.entries.has('DecodeParms')) return undefined;
+  try {
+    return { inside: inflateSync(data.subarray(start, end)) };
+  } catch {
+    return undefined;
+  }
+}
+
+const integerOf = (value) => (value?.kind === 'word' && /^\d+$/.test(value.word) ? Number(value.word) : null);
 
 function cleanPdf(buffer) {
   const data = Buffer.from(buffer);
-  const { dicts, streams } = parsePdf(data, { withStreams: true });
-  for (const dict of dicts) {
-    if (dict.entries.has('Encrypt')) return null; // the strings are not readable
-    for (const value of authorValues(dict)) {
+  const main = parsePdf(data, { withStreams: true });
+  // The object streams, with the number of each object in them.
+  const packs = [];
+  for (const stream of main.streams) {
+    if (nameOf(stream.dict.entries.get('Type')) !== 'ObjStm') continue;
+    const read = streamData(data, stream);
+    const count = integerOf(stream.dict.entries.get('N'));
+    const first = integerOf(stream.dict.entries.get('First'));
+    if (!read || count === null || first === null) return null;
+    const source = read.inside ?? data;
+    const base = read.inside ? 0 : stream.start;
+    const to = read.inside ? read.inside.length : stream.end;
+    const head = source.toString('latin1', base, base + first).trim().split(/\s+/).filter(Boolean).map(Number);
+    const parsed = parsePdf(source, { from: base + first, to });
+    if (head.length !== 2 * count || parsed.values.length !== count) return null;
+    const objects = parsed.values.map((value, i) => ({ number: head[2 * i], value }));
+    packs.push({ compressed: Boolean(read.inside), source, dicts: parsed.dicts, objects });
+  }
+  // The document information dictionaries: every /Info of every revision.
+  const info = new Set();
+  const allDicts = [...main.dicts, ...packs.flatMap((pack) => pack.dicts)];
+  const allObjects = [...main.objects, ...packs.flatMap((pack) => pack.objects)];
+  for (const dict of allDicts) {
+    const value = dict.entries.get('Info');
+    if (value === undefined) continue;
+    if (value.kind === 'dict') info.add(value);
+    else if (value.kind !== 'reference') return null;
+    else {
+      const found = allObjects.filter(({ number }) => number === value.number);
+      if (!found.length || found.some((object) => object.value.kind !== 'dict')) return null; // not found for sure
+      for (const object of found) info.add(object.value);
+    }
+  }
+  for (const dict of allDicts) if (dict.entries.has('Encrypt')) return null; // the strings are not readable
+  for (const dict of main.dicts) {
+    for (const value of fieldsOf(dict, info)) {
       if (value.kind !== 'string') return null; // e.g. a reference, maybe to a compressed object
       blankString(data, value);
     }
   }
-  for (const { dict, start, end } of streams) {
-    const type = nameOf(dict.entries.get('Type'));
-    const isMetadata = type === 'Metadata' || nameOf(dict.entries.get('Subtype')) === 'XML';
-    if (type !== 'ObjStm' && !isMetadata) continue;
-    const filter = dict.entries.get('Filter');
-    let inside;
-    if (filter === undefined) inside = null; // as it is in the file: blanked in place
-    else if (isFlate(filter) && !dict.entries.has('DecodeParms')) {
-      try {
-        inside = inflateSync(data.subarray(start, end));
-      } catch {
-        return null;
+  // Compressed: refused when a field is not blank; stored as it is: blanked like the rest.
+  for (const pack of packs) {
+    for (const dict of pack.dicts) {
+      for (const value of fieldsOf(dict, info)) {
+        if (value.kind !== 'string') return null;
+        if (pack.compressed && !isBlank(pack.source, value)) return null;
+        if (!pack.compressed) blankString(data, value);
       }
-    } else return null; // a filter not read here
-    if (type === 'ObjStm') {
-      // Objects, without streams. Compressed: refused when one names an author;
-      // not compressed: blanked like the rest.
-      const { dicts: packed } = parsePdf(inside ?? data, inside ? {} : { from: start, to: end });
-      for (const dict of packed) {
-        if (dict.entries.has('Encrypt')) return null;
-        for (const value of authorValues(dict)) {
-          if (value.kind !== 'string') return null;
-          if (inside && !isBlank(inside, value)) return null;
-          if (!inside) blankString(data, value);
-        }
-      }
+    }
+  }
+  for (const stream of main.streams) {
+    const isMetadata = nameOf(stream.dict.entries.get('Type')) === 'Metadata' || nameOf(stream.dict.entries.get('Subtype')) === 'XML';
+    if (!isMetadata) continue;
+    const read = streamData(data, stream);
+    if (!read) return null; // a filter not read here
+    const xml = read.inside ?? data.subarray(stream.start, stream.end);
+    const ranges = xmpAuthorRanges(xml);
+    if (!ranges) return null;
+    if (read.inside) {
+      if (ranges.some(([from, to]) => /\S/.test(xml.toString('latin1', from, to)))) return null;
     } else {
-      const xml = inside ?? data.subarray(start, end);
-      const ranges = xmpAuthorRanges(xml);
-      if (!ranges) return null;
-      if (inside) {
-        if (ranges.some(([from, to]) => /\S/.test(xml.toString('latin1', from, to)))) return null;
-      } else {
-        for (const [from, to] of ranges) blankText(data, start + from, start + to);
-      }
+      for (const [from, to] of ranges) blankText(data, stream.start + from, stream.start + to);
     }
   }
   return data;
 }
 
-// Every value of an author key; a key may be written twice (/Author, /Auth#6fr).
-const authorValues = (dict) => dict.pairs.filter(([key]) => AUTHOR_KEYS.has(key)).map(([, value]) => value);
 const nameOf = (value) => (value?.kind === 'name' ? value.name : null);
 const isFlate = (filter) => nameOf(filter) === 'FlateDecode'
   || (filter.kind === 'array' && filter.items.length === 1 && nameOf(filter.items[0]) === 'FlateDecode');
@@ -331,8 +383,9 @@ const DELIMITERS = new Set([...'()<>[]{}/%'].map((c) => c.charCodeAt(0)));
 const isRegular = (byte) => !isWhite(byte) && !DELIMITERS.has(byte);
 
 // A small reader of PDF syntax. Returns every dictionary found (with string
-// values located by their content's start and end) and, with withStreams, every
-// stream with its dictionary and data. from/to: a part of the buffer only.
+// values located by their content's start and end), the values at the top and
+// the numbered objects, and, with withStreams, every stream with its dictionary
+// and data. from/to: a part of the buffer only.
 function parsePdf(buffer, { withStreams = false, from = 0, to = buffer.length } = {}) {
   const dicts = [];
   const streams = [];
@@ -402,7 +455,7 @@ function parsePdf(buffer, { withStreams = false, from = 0, to = buffer.length } 
       const back = at;
       const generation = readValue();
       const r = generation?.kind === 'word' && /^\d+$/.test(generation.word) ? readValue() : null;
-      if (r?.kind === 'word' && r.word === 'R') return { kind: 'reference' };
+      if (r?.kind === 'word' && r.word === 'R') return { kind: 'reference', number: Number(value.word) };
       at = back;
     }
     return value;
@@ -440,10 +493,25 @@ function parsePdf(buffer, { withStreams = false, from = 0, to = buffer.length } 
     }
   }
 
+  // values: every value at the top, in order (an object stream's objects);
+  // objects: the value after each "<number> <generation> obj".
+  const values = [];
+  const objects = [];
   let last = null;
+  let before = null; // the value before last
+  let number = null; // of the object whose value comes next
   for (;;) {
     const value = readValue();
     if (value === null) break;
+    if (value.kind === 'word' && value.word === 'obj' && integerOf(before) !== null && integerOf(last) !== null) {
+      number = integerOf(before);
+      before = last;
+      last = value;
+      continue;
+    }
+    if (number !== null && !(value.kind === 'word' && ['endobj', 'stream'].includes(value.word))) objects.push({ number, value });
+    number = null;
+    values.push(value);
     if (withStreams && value.kind === 'word' && value.word === 'stream') {
       check(last?.kind === 'dict');
       if (buffer[at] === 0x0d) at++;
@@ -461,21 +529,25 @@ function parsePdf(buffer, { withStreams = false, from = 0, to = buffer.length } 
       }
       streams.push({ dict: last, start, end });
       at = buffer.indexOf(endstream, end) + endstream.length;
+      before = null;
       last = null;
       continue;
     }
+    before = last;
     last = value;
   }
-  return { dicts, streams };
+  return { dicts, streams, values, objects };
 }
 
 // ---- XMP: where the author fields' text is, as [from, to] ranges of the
 // packet, or null when the packet cannot be read for sure.
 
+// The XMP copies of the fields blanked in the PDF: creator, title, subject
+// (dc:description) and keywords (dc:subject, pdf:Keywords).
 const XMP_AUTHOR_FIELDS = {
-  'http://purl.org/dc/elements/1.1/': 'creator',
-  'http://ns.adobe.com/xap/1.0/': 'CreatorTool',
-  'http://ns.adobe.com/pdf/1.3/': 'Author',
+  'http://purl.org/dc/elements/1.1/': ['creator', 'title', 'description', 'subject'],
+  'http://ns.adobe.com/xap/1.0/': ['CreatorTool'],
+  'http://ns.adobe.com/pdf/1.3/': ['Author', 'Keywords'],
 };
 
 function xmpAuthorRanges(bytes) {
@@ -484,10 +556,10 @@ function xmpAuthorRanges(bytes) {
   const xml = bytes.toString('latin1');
   const names = [];
   for (const [, prefix, , uri] of xml.matchAll(/\sxmlns(?::([\w.-]+))?\s*=\s*(["'])(.*?)\2/g)) {
-    const local = XMP_AUTHOR_FIELDS[uri];
-    if (!local) continue;
+    const locals = XMP_AUTHOR_FIELDS[uri];
+    if (!locals) continue;
     if (prefix === undefined) return null; // a default namespace: names without a prefix
-    names.push(`${prefix}:${local}`);
+    names.push(...locals.map((local) => `${prefix}:${local}`));
   }
   const ranges = [];
   const escape = (text) => text.replace(/[.-]/g, '\\$&');
