@@ -23,6 +23,7 @@
 - **Consumers:** the pages in `public/` (`public/js/login.js`, `join.js`, `home.js`, `course.js`, `ask.js`, `question.js`, `unanswered.js`, `stats.js`, the export link in `stats.html`); `scripts/smoke.sh`.
 - **Evidence:** src/app.js, src/routes/, test/ (auth, register, roles, courses, questions, search, unanswered, stats, export, answers, comments, votes, edit, similar, merge, queue, queue-rule, queue-events, no-leak, rate-limit, health tests)
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-19
 
 ## Consumed
 None.
