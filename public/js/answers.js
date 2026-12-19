@@ -9,6 +9,7 @@ import { byline, textElement } from './posts.js';
 
 const COPY = {
   comment: 'Comentează',
+  quote: 'Citează',
   edit: 'Modifică',
   validate: 'Marchează ca validat',
   unvalidate: 'Retrage validarea',
@@ -22,20 +23,32 @@ function secondaryButton(text) {
   return button;
 }
 
-// path: the comment in the API.
-function createCommentItem(comment, { path, role, onComment }) {
+// „Citează”, named for a screen reader by what it quotes (D-032).
+function quoteButton(className, what) {
+  const button = textElement('button', COPY.quote, className);
+  button.type = 'button';
+  button.append(textElement('span', ` ${what}`, 'visually-hidden'));
+  return button;
+}
+
+// path: the comment in the API. onQuote(comment) quotes it.
+function createCommentItem(comment, { path, role, onComment, onQuote }) {
   const item = document.createElement('li');
   item.id = `comment-${comment.id}`;
   item.tabIndex = -1; // takes the focus after it is sent
   const text = textElement('p', '');
+  const body = textElement('span', '');
+  const quote = quoteButton('link-button', 'comentariul');
+  text.append(body, ' ', quote);
   item.append(byline(comment), text);
   let current;
   function update(latest) {
     current = latest;
     item.firstElementChild.replaceWith(byline(latest));
-    text.textContent = latest.body;
+    body.textContent = latest.body;
   }
   update(comment);
+  quote.addEventListener('click', () => onQuote(current, quote));
 
   if (comment.mine) {
     const editButton = secondaryButton(COPY.edit);
@@ -63,7 +76,8 @@ function createCommentItem(comment, { path, role, onComment }) {
 
 // path: the answer in the API. role: the viewer's, in the course. onAnswer(id)
 // runs after the answer is edited, onComment(id) after a comment is sent or edited.
-function createAnswerCard(answer, { path, role, onAnswer, onComment }) {
+// onQuote({ kind, post, answerId, card, button }) quotes the answer or a comment.
+function createAnswerCard(answer, { path, role, onAnswer, onComment, onQuote }) {
   const card = textElement('article', '', answer.authorRole === 'student' ? 'post' : 'post post-staff');
   card.id = `answer-${answer.id}`;
   card.tabIndex = -1; // takes the focus after it is sent
@@ -71,9 +85,10 @@ function createAnswerCard(answer, { path, role, onAnswer, onComment }) {
   const comments = textElement('ul', '', 'comments');
   const actions = textElement('div', '', 'actions');
   const commentButton = secondaryButton(COPY.comment);
+  const quoteAnswerButton = quoteButton('button-secondary', 'răspunsul');
   const editButton = answer.mine ? secondaryButton(COPY.edit) : null;
   const validateButton = role === 'professor' ? secondaryButton('') : null;
-  actions.append(...[commentButton, editButton, validateButton].filter(Boolean));
+  actions.append(...[commentButton, quoteAnswerButton, editButton, validateButton].filter(Boolean));
   card.append(byline(answer), body, comments, actions);
 
   let current;
@@ -85,12 +100,18 @@ function createAnswerCard(answer, { path, role, onAnswer, onComment }) {
   }
   update(answer);
 
+  const quote = (kind, post, button) => onQuote({ kind, post, answerId: answer.id, card, button });
+  quoteAnswerButton.addEventListener('click', () => quote('answer', current, quoteAnswerButton));
+
   const items = new Map(); // comment id → its item
   function setComments(list) {
     for (const comment of list) {
       const known = items.get(comment.id);
       if (known) known.update(comment);
-      else items.set(comment.id, createCommentItem(comment, { path: `${path}/comments/${comment.id}`, role, onComment }));
+      else {
+        const onQuoteComment = (latest, button) => quote('comment', latest, button);
+        items.set(comment.id, createCommentItem(comment, { path: `${path}/comments/${comment.id}`, role, onComment, onQuote: onQuoteComment }));
+      }
     }
     comments.replaceChildren(...list.map(({ id }) => items.get(id).item));
     comments.hidden = !list.length;
@@ -154,15 +175,15 @@ function createAnswerCard(answer, { path, role, onAnswer, onComment }) {
 
 // The answers of one question, kept up to date after each one sent or edited.
 // path: the question in the API. show({ byStaff, byStudents }) puts the cards on
-// the page.
-export function createAnswerList({ path, role, show }) {
+// the page. onQuote: as in createAnswerCard.
+export function createAnswerList({ path, role, show, onQuote }) {
   const cards = new Map(); // answer id → its card
 
   function showAnswers({ answers }) {
     for (const answer of answers) {
       const known = cards.get(answer.id);
       if (known) known.update(answer);
-      else cards.set(answer.id, createAnswerCard(answer, { path: `${path}/answers/${answer.id}`, role, onAnswer, onComment }));
+      else cards.set(answer.id, createAnswerCard(answer, { path: `${path}/answers/${answer.id}`, role, onAnswer, onComment, onQuote }));
     }
     const cardsOf = (list) => list.map(({ id }) => cards.get(id).card);
     show({

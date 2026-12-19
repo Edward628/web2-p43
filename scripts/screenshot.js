@@ -617,6 +617,14 @@ const SCREENS = {
       attachments: { question: () => question(ANONYMOUS, { attachments: ATTACHMENTS }) },
       'attachments-mine': { question: () => question(own(CLASSMATES), { attachments: ATTACHMENTS }) },
       'follow-error': { question: () => question(ANONYMOUS), follow: 'abort', act: (page) => page.click('#follow') },
+      // Quoting (D-032): the quote never has the name, also when the viewer sees it.
+      'quote-copied': { question: () => question(ANONYMOUS), act: (page) => page.click('#answer-2 button:has-text("Citează")') },
+      'quote-professor': {
+        course: () => course('professor'), question: () => question(by('Ioana Radu', CLASSMATES)),
+        act: (page) => page.click('#answer-1 button:has-text("Citează")'),
+      },
+      'quote-comment': { question: () => question(ANONYMOUS), act: (page) => page.click('#comment-1 button:has-text("Citează")') },
+      'quote-failed': { question: () => question(ANONYMOUS), clipboard: 'deny', act: (page) => page.click('#answer-2 button:has-text("Citează")') },
       'mine-one-vote': { question: () => question(own('public')), votes: () => voteCounts(1) },
       comment: { question: () => question(ANONYMOUS), act: (page) => writeComment(page, { level: null, send: false }) },
       'comment-missing': { question: () => question(ANONYMOUS), act: (page) => writeComment(page, { level: null }) },
@@ -670,9 +678,12 @@ async function stub(page, path, answer, method) {
 async function shoot(browser, baseUrl, id, screen, state, theme, width, file) {
   const page = await browser.newPage({
     viewport: { width, height: HEIGHT }, colorScheme: theme, reducedMotion: 'reduce', timezoneId: 'Europe/Bucharest',
+    permissions: ['clipboard-read', 'clipboard-write'],
   });
   await page.clock.setFixedTime(NOW);
   const s = screen.states[state];
+  // A browser that does not let the page copy.
+  if (s.clipboard === 'deny') await page.addInitScript({ content: "navigator.clipboard.writeText = () => Promise.reject(new Error('denied'));" });
   await stub(page, '/api/auth/login', s.login);
   await stub(page, '/api/me', s.me);
   await stub(page, '/api/me/notifications', s.settings ?? (() => settings()), 'GET');

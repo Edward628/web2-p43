@@ -14,6 +14,7 @@
 - PATTERN-006 · Page text that depends on data lives in a <screen>-text.js module without DOM, tested in node · approved
 - PATTERN-007 · A route that answers with counts is tested twice with only the anonymous author changed · approved
 - PATTERN-008 · Code that cleans uploaded files is tested on files from the real tools, kept as fixtures, and on files built in the test · approved
+- PATTERN-009 · Markdown that a page writes is tested by a round trip through the server's parser · candidate
 
 ---
 
@@ -80,3 +81,11 @@
 - **Example:** test/files.test.js; test/fixtures/attachments/README.md
 - **Source:** agent (attachments build, D-029) · confidence medium
 - **Confirmed:** 2026-12-19
+
+## PATTERN-009 · Markdown that a page writes is tested by a round trip through the server's parser
+- **Status:** candidate
+- **Date:** 2026-12-19
+- **How:** When a page script turns a post's tree (D-015) back into markdown, the test sends a list of sources through `renderMarkdown`, then through the page's writer, then through `renderMarkdown` again, and compares the two trees (adjacent texts joined). The sources include the tricky cases: punctuation markdown acts on, text lines that would start a block, code with backticks, lists one after the other, URLs with parentheses or entities. Each escaping rule is broken once on purpose, to confirm a source fails.
+- **Example:** test/page-scripts.test.js (quoting); public/js/question-text.js
+- **Source:** agent (W-04 quoting, D-032) · confidence medium
+
