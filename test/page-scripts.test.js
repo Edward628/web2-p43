@@ -266,7 +266,7 @@ test('ask-text: the attachments field, its errors and the alerts after sending (
     'Verifică conexiunea și încearcă din nou, sau adaugă-l mai târziu, din „Modifică”.',
   ]);
   assert.deepEqual(text.rejectedAlert('notite.pdf', true), [
-    '„notite.pdf” nu a fost atașat: serverul nu l-a acceptat.',
+    'Fișierul „notite.pdf” nu a fost atașat: serverul nu l-a acceptat.',
     'Întrebarea a fost trimisă. Scoate-l ca să continui, sau atașează alt fișier mai târziu, din „Modifică”.',
   ]);
   assert.equal(text.failedAlert('a.png', false)[0], 'Modificările au fost salvate, dar „a.png” nu s-a încărcat.');
