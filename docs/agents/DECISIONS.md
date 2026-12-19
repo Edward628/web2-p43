@@ -38,6 +38,8 @@
 - D-029 · Attachments: images and PDF on questions, 2 MB each, 3 at most, never with a name inside
 - D-030 · Following: students only, invisible to others, and it adds the follower to the answer emails
 - D-031 · Announcements: staff posts to the whole course, always named, on the course page, no email
+- D-032 · A quote never carries a name, at any level
+- D-033 · Export: the professor only, one JSON file, with the authors the professor may see
 
 ---
 
@@ -352,3 +354,24 @@
 - **Evidence:** README.md (Cerințe funcționale); CONTEXT.md (Announcement)
 - **Source:** user, M-02 plan, 2026-12-17 · confidence high
 - **Confirmed:** 2026-12-17
+
+## D-032 · A quote never carries a name, at any level
+- **Status:** approved
+- **Date:** 2026-12-19
+- **Rule:** „Citează” on an answer or a comment copies its text as a markdown quote with an absolute link to the answer, and never the author's name, whatever the level and whoever quotes: also for a public post, also when the person quoting sees the name. The quote is built in the page from the tree it already shows (D-015); nothing is stored and the server adds nothing. The question itself is not quoted.
+- **Why:** The twist (W-04): an anonymous post quoted in another thread must not reveal its author. The person quoting may see a name that the readers of the other thread may not (e.g. the professor quotes an answer anonymous to classmates in an announcement); the copy cannot know where it will be pasted. Students: „Mi-as simti intimitatea incalcata” (INTERVIEW.md, S.M. 7), „nu aș mai pune întrebări vreodată la acel curs” (P.F. 7).
+- **Rejected:** the name for public posts only (not chosen); a quote stored as a reference and rendered with the author for each reader (a new table and syntax, and a name out of its context).
+- **Evidence:** README.md (twist); INTERVIEW.md (S.M. 7, P.F. 7)
+- **Source:** user, W-04 plan, 2026-12-19 · confidence high
+- **Confirmed:** 2026-12-19
+
+## D-033 · Export: the professor only, one JSON file, with the authors the professor may see
+- **Status:** approved
+- **Date:** 2026-12-19
+- **Rule:** The professor of a course downloads it as one JSON file from the statistics page: its questions, answers and comments, with author fields only from `describeAuthors` with the professor as the viewer (PATTERN-003), so the export never shows more than the professor already sees in the app; attachments by their generic names, without the files. Assistants, students and admins cannot export. No other format.
+- **Why:** The twist (W-04) and the technical requirement (T-01): anonymity enforced on every path, export included (D-010). The statistics page is already the professor's alone (D-026).
+- **Rejected:** assistants exporting; CSV or a readable Markdown/HTML file (not chosen; answers and comments nest under questions); an export with the database's author ids (it would bypass D-010).
+- **Evidence:** README.md (twist, Cerințe tehnice); D-010; D-026
+- **Source:** user, W-04 plan, 2026-12-19 · confidence high
+- **Confirmed:** 2026-12-19
+
