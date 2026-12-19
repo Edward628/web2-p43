@@ -31,6 +31,8 @@ _Avoid_: category, tag
 **Announcement** (noun) — a post from staff to the whole course; not a question. [anunț]
 _Avoid_: news, notice
 
+**Quote** (noun) — an answer or a comment copied as markdown into another post, with a link back and never the author's name (D-032). [citat]
+
 **Question** (noun) — a post by a member asking something, written in markdown, with an anonymity level. [întrebare]
 _Avoid_: thread, topic, ticket
 

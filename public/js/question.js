@@ -2,15 +2,16 @@
 // GET /api/courses/:id (the folder's name) and its questions/:id, /answers,
 // /comments, /duplicates and vote-counts; a new answer with POST …/answers; my
 // vote with PUT and DELETE …/vote; following with PUT and DELETE …/follow; the attachments from …/attachments/:number (C-001). The answers are in answers.js, the merged
-// questions in merge.js. Text is set with textContent only.
+// questions in merge.js, the quotes in question-text.js (D-032). Text is set with textContent only.
 import { createAnswerList } from './answers.js';
 import { call } from './api.js';
 import { bodyError, sendPost, showErrors } from './compose.js';
 import { ROLE, attachmentFacts, formatCount } from './format.js';
 import { buildMarkdown } from './markdown.js';
 import { mergeOnClick, separateOnClick, showDuplicates, showMergedInto } from './merge.js';
-import { courseUrl, editUrl, hideAlert, idFromUrl, loadPage, showAlert } from './page.js';
+import { courseUrl, editUrl, hideAlert, idFromUrl, loadPage, questionUrl, showAlert } from './page.js';
 import { byline, icon, textElement } from './posts.js';
+import { quoteAnswer, quoteComment, quoteNote } from './question-text.js';
 
 const questionId = idFromUrl('question');
 const courseId = idFromUrl('course');
@@ -45,6 +46,29 @@ let isStudent;
 let isMine;
 let isDuplicate;
 let answeredElsewhere; // a question merged into this one has answers
+let questionTitle;
+
+// One note, moved to the answer last quoted. The quote has no author's name
+// (D-032); when the browser does not let the page copy, it is shown to copy by hand.
+const quoteNoteElement = textElement('div', '', 'note quote-note');
+quoteNoteElement.setAttribute('role', 'status');
+
+async function quote({ kind, post, answerId, card }) {
+  const url = new URL(`${questionUrl(courseId, questionId)}#answer-${answerId}`, location.origin).href;
+  const text = (kind === 'answer' ? quoteAnswer : quoteComment)(post, { title: questionTitle, url });
+  const copied = await (navigator.clipboard?.writeText(text).then(() => true, () => false) ?? false);
+  const [title, detail] = quoteNote(post, copied);
+  const line = document.createElement('p');
+  line.append(textElement('strong', title), ` ${detail}`);
+  const shown = copied ? textElement('pre', text) : document.createElement('textarea');
+  if (!copied) {
+    Object.assign(shown, { readOnly: true, value: text });
+    shown.setAttribute('aria-label', 'Citatul');
+  }
+  card.append(quoteNoteElement);
+  quoteNoteElement.replaceChildren(line, shown);
+  if (!copied) shown.select(); // selected, ready to copy; the focus stays on the button
+}
 
 function showVote({ count, mine }) {
   voted = mine;
@@ -152,6 +176,7 @@ function showQuestion({ course }, { question, following, attachments }, answers,
   byId('back').textContent = `← ${course.name}`;
   byId('back').href = courseUrl(course.id);
   byId('folder').textContent = course.folders.find(({ id }) => id === question.folderId)?.name;
+  questionTitle = question.title;
   byId('title').textContent = question.title;
   byId('byline').replaceChildren(byline(question));
   byId('body').replaceChildren(...buildMarkdown(question.body));
@@ -176,7 +201,7 @@ function showQuestion({ course }, { question, following, attachments }, answers,
   byId('anonymous-hint').hidden = !isStudent;
   byId('staff-note').hidden = isStudent;
   byId('staff-role').textContent = ROLE[role];
-  list = createAnswerList({ path: questionPath, role, show: showAnswers });
+  list = createAnswerList({ path: questionPath, role, show: showAnswers, onQuote: quote });
   list.showAnswers(answers);
   list.showComments(comments);
   showDuplicates(duplicates, { questionsPath, role });

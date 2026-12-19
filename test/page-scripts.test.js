@@ -284,3 +284,115 @@ test('question page: an attachment row says its type, size and that it downloads
   const { attachmentFacts } = await import('../public/js/format.js');
   assert.equal(attachmentFacts({ mime: 'application/pdf', size: 820 * 1024 }), 'PDF · 820 KB · se descarcă');
 });
+
+// Quoting (D-032): the quote is built in the page from the tree it shows, and
+// the server's parser must give back the same tree, inside a blockquote.
+const URL_OF_ANSWER = 'https://web2-p43.onrender.com/question.html?course=1&question=2#answer-3';
+const ATTRIBUTION = (label) => ({
+  type: 'paragraph',
+  children: [{ type: 'text', value: '— ' }, { type: 'link', url: URL_OF_ANSWER, children: [{ type: 'text', value: label }] }],
+});
+// Adjacent text nodes are one text on the page; the parser may split them differently.
+function joinTexts(nodes) {
+  const out = [];
+  for (const node of nodes) {
+    const copy = node.children ? { ...node, children: joinTexts(node.children) } : node;
+    const last = out.at(-1);
+    if (copy.type === 'text' && last?.type === 'text') out[out.length - 1] = { type: 'text', value: last.value + copy.value };
+    else out.push(copy);
+  }
+  return out;
+}
+
+const QUOTED_SOURCES = [
+  'Un singur rând.',
+  'Primul paragraf.\n\nAl doilea, cu *accent*, **îngroșat** și `cod`.',
+  'Un rând\nși încă unul în același paragraf.\\\nApoi o linie nouă.',
+  'Rulează:\n\n```\ndocker compose up -d --wait\n```\n\nApoi testele.',
+  'Cod cu ``` înăuntru:\n\n````\n```\nnu se închide aici\n```\n````',
+  'Inline cu backtick: `` a`b `` și `` `x` ``.',
+  '- unu\n- doi\n  - doi.unu\n\n3. trei\n4. patru',
+  '- listă\n\n* altă listă, lipită',
+  '1. a\n\n1) altă listă numerotată',
+  '# Titlu\n\n### Mai mic',
+  '> deja un citat\n>\n> > în citat',
+  '***\n\nDupă linie.',
+  'Link: [docs](https://example.test/a_(b)?x=1&y=2#z) și <https://example.test/auto>.',
+  'Imagine: ![schema](https://example.test/s.png) și [relativ](/nu-e-link).',
+  'Caractere: * _ [x] <b>nu</b> # & &amp; \\ ` 5 > 3 ~ | ! +',
+  'C# și 2*3*4 și snake_case_name și a\\*b',
+  'Rând\n1. nu e listă\n- nici asta\n+ nici asta\n# nici titlu\n> nici citat\n= nici\n--- nici\n~~~ nici cod\n    nici cod indentat',
+  'Text cu spații la final  \nși continuare',
+  '<div>\nHTML în bloc\n</div>',
+  '[ref]: https://example.test/ref\n\nO [referință][ref].',
+  'Email: <mailto:ana@example.test>',
+  // Text lines that would start a block if they were not escaped.
+  'Rând\n\\- nu e listă\n\\+ nici\n\\* nici\n2026\\. an\n3\\) nici\n\\=\n\\---',
+  // A URL that only an escaped destination keeps whole.
+  '[link](<https://example.test/a)b&amp;copy;\\\\c>)',
+];
+
+test('quoting: an answer becomes a quote that renders back as the same post, then a link to it (D-032)', async () => {
+  const { renderMarkdown } = await import('../src/markdown.js');
+  const { quoteAnswer } = await import('../public/js/question-text.js');
+  for (const source of QUOTED_SOURCES) {
+    const body = renderMarkdown(source);
+    const quote = quoteAnswer({ body }, { title: 'Cum pornim *baza* [de date]?', url: URL_OF_ANSWER });
+    assert.deepEqual(joinTexts(renderMarkdown(quote)), joinTexts([
+      { type: 'blockquote', children: [...body, ATTRIBUTION('Răspuns la „Cum pornim *baza* [de date]?”')] },
+    ]), `${source}\n---\n${quote}`);
+  }
+});
+
+test('quoting: a comment, plain text with its line breaks, becomes a quote linked to its answer (D-032)', async () => {
+  const { renderMarkdown } = await import('../src/markdown.js');
+  const { quoteComment } = await import('../public/js/question-text.js');
+  const body = 'Acum merge, *mulțumesc*!\n  1. rândul doi\n\n# al doilea paragraf\\';
+  const quote = quoteComment({ body }, { title: 'Docker', url: URL_OF_ANSWER });
+  assert.deepEqual(joinTexts(renderMarkdown(quote)), [{
+    type: 'blockquote',
+    children: [
+      { type: 'paragraph', children: [{ type: 'text', value: 'Acum merge, *mulțumesc*!' }, { type: 'break' }, { type: 'text', value: '1. rândul doi' }] },
+      { type: 'paragraph', children: [{ type: 'text', value: '# al doilea paragraf\\' }] },
+      ATTRIBUTION('Comentariu la „Docker”'),
+    ],
+  }]);
+});
+
+test('quoting: the quote never has the author, at any level, whoever quotes (D-032)', async () => {
+  const { renderMarkdown } = await import('../src/markdown.js');
+  const { quoteAnswer, quoteComment } = await import('../public/js/question-text.js');
+  const name = 'Popescu Ana';
+  // What the page has for a post: the author fields as describeAuthors gives them.
+  const seen = [
+    { mine: false, author: { displayName: name }, anonymity: 'public' },
+    { mine: false, author: { displayName: name }, anonymity: 'anonymous_to_classmates' },
+    { mine: false, author: null, anonymity: null },
+    { mine: true, author: null, anonymity: 'anonymous_to_professor' },
+    { mine: false, author: { displayName: name }, anonymity: null, authorRole: 'professor' },
+  ];
+  for (const fields of seen) {
+    const answer = quoteAnswer({ ...fields, id: 3, body: renderMarkdown('Text.') }, { title: 'T', url: URL_OF_ANSWER });
+    const comment = quoteComment({ ...fields, id: 4, body: 'Text.' }, { title: 'T', url: URL_OF_ANSWER });
+    for (const quote of [answer, comment]) {
+      assert.ok(!quote.includes('Popescu') && !quote.includes('Ana'), quote);
+      assert.ok(!/anonim|public|profesor/i.test(quote), quote);
+    }
+  }
+});
+
+test('quoting: the note says the quote has no name, also to whoever sees it, and what to do when copying fails', async () => {
+  const { quoteNote } = await import('../public/js/question-text.js');
+  assert.deepEqual(quoteNote({ author: null }, true), [
+    'Citatul a fost copiat.',
+    'Lipește-l într-o altă întrebare, într-un răspuns sau într-un anunț. Nu conține numele autorului: nu-l adăuga tu.',
+  ]);
+  assert.deepEqual(quoteNote({ author: { displayName: 'Mihai Ionescu' } }, true), [
+    'Citatul a fost copiat.',
+    'Lipește-l într-o altă întrebare, într-un răspuns sau într-un anunț. Nu conține numele autorului, nici când tu îl vezi: nu-l adăuga tu.',
+  ]);
+  assert.deepEqual(quoteNote({ author: null }, false), [
+    'Nu am putut copia automat.',
+    'Selectează textul de mai jos și copiază-l. Nu conține numele autorului: nu-l adăuga tu.',
+  ]);
+});

@@ -31,7 +31,7 @@ export default [
     languageOptions: {
       globals: {
         document: 'readonly', location: 'readonly', fetch: 'readonly', URLSearchParams: 'readonly',
-        EventSource: 'readonly', Notification: 'readonly', AudioContext: 'readonly',
+        EventSource: 'readonly', Notification: 'readonly', AudioContext: 'readonly', navigator: 'readonly',
       },
     },
   },
