@@ -5,6 +5,11 @@ import { isBody, readAnonymity, readEditedAnonymity, viewerOf } from '../posts.j
 
 const MAX_COMMENT = 1000;
 
+// One comment as every route gives it; the author fields come only from describeAuthors.
+export function toComment(row, author) {
+  return { id: row.id, answerId: row.answer_id, createdAt: row.created_at, ...author, body: row.body };
+}
+
 // The comments of all the answers of a question, oldest first.
 export async function listComments(pool, viewer, questionId) {
   const { rows } = await pool.query(
@@ -14,9 +19,7 @@ export async function listComments(pool, viewer, questionId) {
     [questionId],
   );
   const authors = await describeAuthors(pool, viewer, rows);
-  return rows.map((row, i) => ({
-    id: row.id, answerId: row.answer_id, createdAt: row.created_at, ...authors[i], body: row.body,
-  }));
+  return rows.map((row, i) => toComment(row, authors[i]));
 }
 
 // Comments on answers, as plain text. All routes here run after requireMember

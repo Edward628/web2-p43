@@ -80,5 +80,8 @@ _Avoid_: ETA
 **Digest** (noun) — a daily or weekly email that groups new activity, sent by a job. [digest]
 _Avoid_: newsletter, summary
 
+**Export** (noun) — the course's questions, answers and comments in one JSON file, downloaded by the professor, with the authors as the professor sees them in the app (D-033). [export]
+_Avoid_: backup, dump (the owner's `pg_dump` of the database is a different thing)
+
 **Pilot** (noun) — the real run of the platform on one course, at least 2 weeks, with at least 15 classmates. [pilot]
 _Avoid_: test run, beta

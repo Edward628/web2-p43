@@ -12,22 +12,28 @@ import { queueAnswerEmail } from '../notify.js';
 const ANSWERS = '/api/courses/:courseId/questions/:questionId/answers';
 const notFound = (res) => res.status(404).json({ error: 'not_found' });
 
-// The answers of a question, oldest first.
-export async function listAnswers(pool, viewer, questionId) {
-  const { rows } = await pool.query(
-    `SELECT id, author_id, author_role, anonymity, body, created_at, validated_at
-     FROM answers WHERE question_id = $1 ORDER BY created_at, id`,
-    [questionId],
-  );
-  const authors = await describeAuthors(pool, viewer, rows);
-  return rows.map((row, i) => ({
+export const ANSWER_COLUMNS = 'id, author_id, author_role, anonymity, body, created_at, validated_at';
+
+// One answer as every route gives it; the author fields come only from describeAuthors.
+export function toAnswer(row, author) {
+  return {
     id: row.id,
     createdAt: row.created_at,
     authorRole: row.author_role,
     validated: row.validated_at !== null,
-    ...authors[i],
+    ...author,
     body: renderMarkdown(row.body),
-  }));
+  };
+}
+
+// The answers of a question, oldest first.
+export async function listAnswers(pool, viewer, questionId) {
+  const { rows } = await pool.query(
+    `SELECT ${ANSWER_COLUMNS} FROM answers WHERE question_id = $1 ORDER BY created_at, id`,
+    [questionId],
+  );
+  const authors = await describeAuthors(pool, viewer, rows);
+  return rows.map((row, i) => toAnswer(row, authors[i]));
 }
 
 export function answersRouter(pool, mailer) {

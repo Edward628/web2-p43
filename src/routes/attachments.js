@@ -16,7 +16,7 @@ const ERRORS = { unsupported_type: 415, malformed: 422, pdf_author: 422 };
 const fileName = (number, mime) => `atasament-${number}.${EXTENSIONS[mime]}`;
 
 // What every member may know about an attachment: nothing about who sent it.
-const toAttachment = ({ number, mime, size }) => ({ number, name: fileName(number, mime), mime, size });
+export const toAttachment = ({ number, mime, size }) => ({ number, name: fileName(number, mime), mime, size });
 
 // A question's attachments, for its page.
 export async function listAttachments(db, questionId) {
