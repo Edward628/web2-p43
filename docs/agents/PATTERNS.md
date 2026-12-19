@@ -47,7 +47,7 @@
 - **How:** A page script calls `loadPage(paths, show)` (public/js/page.js), which handles the skeleton, 401 → login, 404 → `#not-found`, and the alert with retry; `show` only fills in the elements. A form checks its fields with `showErrors` and sends with `sendPost` (public/js/compose.js), which keeps the text when sending fails. Code that can be tested without a browser (format.js, markdown.js, compose.js) touches no element when it is imported.
 - **Example:** public/js/question.js; public/js/ask.js; test/page-scripts.test.js
 - **Source:** agent (pilot Q&A, PR 6 and 7) · confidence medium
-- **Confirmed:** 2026-12-15
+- **Confirmed:** 2026-12-19
 
 ## PATTERN-005 · A mock whose content follows a rule is generated from the rule's code
 - **Status:** approved
@@ -71,7 +71,7 @@
 - **How:** The no-leak test looks for names and emails, so it cannot see a number that gives an author away. A route that answers with counts or other aggregates gets a test that builds the same posts twice, changing only who wrote the anonymous ones (one of them also with a public post, so a distinct count would point to them), and asserts that the two full answers are equal. Before relying on it, make the route count distinct authors and see the test fail.
 - **Example:** test/stats.test.js ("the numbers are the same whoever wrote the anonymous posts"); src/routes/stats.js
 - **Source:** agent (M-08 S1), approved by the user · confidence medium
-- **Confirmed:** 2026-12-15
+- **Confirmed:** 2026-12-19
 
 ## PATTERN-008 · Code that cleans uploaded files is tested on files from the real tools, kept as fixtures, and on files built in the test
 - **Status:** approved

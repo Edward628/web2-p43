@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DS-p43-stats · Statistici · machetă</title>
 <!--
+  W-04 (2026-12-19, approved): the „Export” section at the end — one JSON file of the course's questions, answers and
+  comments, the authors as the professor sees them in the app (D-033).
   Mock for DS-p43-stats (status: approved 2026-12-15 and built, M-08, D-026). Tokens: docs/design/DESIGN.md.
   For the professor only; an assistant or a student gets „Pagina e doar pentru profesor” (403).
   Whole course, from the start; computed when the page opens, never sent (D-009). Aggregate numbers only,
@@ -430,6 +432,12 @@
           <div><dt>„Și eu vreau să știu”</dt><dd>25.003</dd></div>
         </dl>
         <p class="muted after">Postările profesorului și ale asistenților nu sunt numărate. Nu arătăm câți studenți diferiți au scris: împreună cu numele de pe postările publice, numărul ar putea spune cine a scris una anonimă.</p>
+      </section>
+
+      <section class="section" aria-labelledby="export-title">
+        <h2 id="export-title">Export</h2>
+        <p class="muted">Un fișier JSON cu întrebările, răspunsurile și comentariile cursului. Autorii apar ca pentru tine în aplicație: o postare anonimă și pentru profesor rămâne „Anonim”. Atașamentele apar doar cu numele (atasament-1.png), fără fișiere.</p>
+        <p class="after"><a class="button-secondary" href="#" download="curs-export.json">Descarcă exportul (JSON)</a></p>
       </section>
     </div>
     <div role="status" aria-label="Se încarcă statisticile" data-in="loading"><span class="skeleton sk-title"></span><span class="skeleton sk-row"></span><span class="skeleton sk-row"></span><span class="skeleton sk-row"></span></div>
