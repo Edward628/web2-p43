@@ -29,7 +29,7 @@ Pilotul de 2 săptămâni trebuie să pornească cel târziu pe 26 decembrie.
 - [ ] O sesiune reală de consultații, opțională (fișa: „dacă a existat”): 6 sau 7 ianuarie (D-009), 16–17 decembrie doar dacă e totul pe live la timp; dacă nu are loc, PILOT.md o spune
 - [ ] Notificări și digest ([Q-010](docs/agents/OPEN-QUESTIONS.md), [Q-013](docs/agents/OPEN-QUESTIONS.md)); de ales un serviciu de email
 - [ ] Statistici pentru profesor: pe live din 2026-12-15 (M-08); validarea lui (DoD-5) se mută la susținerea din ianuarie, fără demo pe 17 decembrie; dacă nu are loc, PILOT.md o spune
-- [ ] Urmărirea întrebărilor (D-030), anunțuri (D-031), atașamente (D-029, 2 MB, cel mult 3): planul aprobat pe 2026-12-17, întâi machetele
+- [x] Urmărirea întrebărilor (D-030), anunțuri (D-031), atașamente (D-029, 2 MB, cel mult 3): pe live din 2026-12-19 (PR #44, #45, #47)
 - [ ] Pagina de administrare
 
 ## Livrare (10 ianuarie)
