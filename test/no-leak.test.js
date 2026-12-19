@@ -38,6 +38,7 @@ let queuerEntry;
 let pool;
 let app;
 let course;
+let png; // test/fixtures/attachments/tiny.png
 let folderId;
 const cookies = {};
 const passwords = {};
@@ -46,6 +47,7 @@ const answers = {}; // level → id of that author's answer to their own questio
 const comments = {}; // level → id of that author's comment on their own answer
 
 before(async () => {
+  png = await readFile(new URL('fixtures/attachments/tiny.png', import.meta.url));
   await migrate('up');
   pool = createPool();
   await resetDb(pool);
@@ -94,6 +96,8 @@ before(async () => {
       method: 'POST', cookie, body: { title: `Titlu ${anonymity}`, body: 'Text', folderId, anonymity },
     });
     if (res.status === 201) questions[anonymity] = (await res.json()).question.id;
+    // An attachment, which must not name its author either (D-029).
+    await request(app.baseUrl, `/api/courses/${course.id}/questions/${questions[anonymity]}/attachments`, { method: 'POST', cookie, file: png });
     const answer = await request(app.baseUrl, `/api/courses/${course.id}/questions/${questions[anonymity]}/answers`, {
       method: 'POST', cookie, body: { body: `Raspuns ${anonymity}`, anonymity },
     });
@@ -144,6 +148,9 @@ const entryCases = (suffix, bodies = [undefined]) => () => [sessions.open, sessi
 ));
 
 const voteCases = () => [...Object.values(questions), ...BAD_IDS].map((id) => ({ path: inCourse(`/questions/${id}/vote`) }));
+const attachmentCases = () => [...Object.values(questions), ...BAD_IDS].flatMap((id) => (
+  ['1', '2', 'x', ...BAD_IDS].map((number) => ({ path: inCourse(`/questions/${id}/attachments/${number}`) }))
+));
 const followCases = () => [...Object.values(questions), ...BAD_IDS].map((id) => ({ path: inCourse(`/questions/${id}/follow`) }));
 
 // Edits of other people's posts, good and malformed, at each level.
@@ -265,18 +272,24 @@ const CASES = {
   'GET /api/courses/:courseId/vote-counts': () => [{ path: inCourse('/vote-counts') }],
   'PUT /api/courses/:courseId/questions/:questionId/vote': voteCases,
   'DELETE /api/courses/:courseId/questions/:questionId/vote': voteCases,
+  'POST /api/courses/:courseId/questions/:questionId/attachments': () => [...Object.values(questions), ...BAD_IDS].flatMap((id) => [
+    { path: inCourse(`/questions/${id}/attachments`), file: png },
+    { path: inCourse(`/questions/${id}/attachments`), file: Buffer.from('<svg></svg>') },
+  ]),
+  'GET /api/courses/:courseId/questions/:questionId/attachments/:number': attachmentCases,
+  'DELETE /api/courses/:courseId/questions/:questionId/attachments/:number': attachmentCases,
   'PUT /api/courses/:courseId/questions/:questionId/follow': followCases,
   'DELETE /api/courses/:courseId/questions/:questionId/follow': followCases,
   'PUT /api/courses/:courseId/questions/:questionId/answers/:answerId/validation': validationCases,
   'DELETE /api/courses/:courseId/questions/:questionId/answers/:answerId/validation': validationCases,
 };
 
-async function call(route, who, { path, body, rawBody, freshLogin, invite }) {
+async function call(route, who, { path, body, rawBody, file, freshLogin, invite }) {
   let cookie = cookies[who];
   if (freshLogin && cookie) ({ cookie } = await login(app.baseUrl, `${who}@example.test`, passwords[who]));
   const sent = invite ? { ...body, token: await newInvite() } : body;
   const ip = `198.51.100.${VIEWERS.indexOf(who) + 1}`;
-  return request(app.baseUrl, path, { method: route.split(' ')[0], cookie, body: sent, rawBody, ip });
+  return request(app.baseUrl, path, { method: route.split(' ')[0], cookie, body: sent, rawBody, file, ip });
 }
 
 // A stream does not end: what it sends while staff change the queue (closing

@@ -13,6 +13,7 @@
 - PATTERN-005 · A mock whose content follows a rule is generated from the rule's code · approved
 - PATTERN-006 · Page text that depends on data lives in a <screen>-text.js module without DOM, tested in node · approved
 - PATTERN-007 · A route that answers with counts is tested twice with only the anonymous author changed · approved
+- PATTERN-008 · Code that cleans uploaded files is tested on files from the real tools, kept as fixtures, and on files built in the test · approved
 
 ---
 
@@ -71,3 +72,11 @@
 - **Example:** test/stats.test.js ("the numbers are the same whoever wrote the anonymous posts"); src/routes/stats.js
 - **Source:** agent (M-08 S1), approved by the user · confidence medium
 - **Confirmed:** 2026-12-15
+
+## PATTERN-008 · Code that cleans uploaded files is tested on files from the real tools, kept as fixtures, and on files built in the test
+- **Status:** approved
+- **Date:** 2026-12-19
+- **How:** Files made once with the real tools (LibreOffice, Chromium) go in `test/fixtures/<feature>/` with a README that says how each was made, and the names in them are made up. The cases the tools do not produce (a compressed object stream, a hostile string, a broken file) are built byte by byte in the test. An image test compares the cleaned file with the original real file, byte for byte; a PDF test checks that only blanked bytes changed.
+- **Example:** test/files.test.js; test/fixtures/attachments/README.md
+- **Source:** agent (attachments build, D-029) · confidence medium
+- **Confirmed:** 2026-12-19

@@ -10,9 +10,9 @@ One Node 24 + Express 5 app (D-001) serves the JSON API (C-001, docs/API.md) and
 static pages in `public/` (D-002) on Render Free; all data lives in Postgres (Neon
 Free in production, D-003). Today the app has the deploy skeleton: health check,
 login by email + password, sessions, sign-up from an invite link, courses with members
-and folders, questions, answers, comments, votes, a login rate limit, the pages for all of these, and emails about answers from an outbox (D-027, D-028). A
-scheduled GitHub Actions workflow triggers the digest route (D-004). Planned: attachments in
-Postgres (D-005).
+and folders, questions, answers, comments, votes, a login rate limit, the pages for all of these, and emails about answers from an outbox (D-027, D-028), and attachments on questions,
+stored in Postgres with their metadata removed (D-005, D-029; `src/files.js`). A
+scheduled GitHub Actions workflow triggers the digest route (D-004).
 
 ```text
 browser ──HTTPS──▶ Render proxy ──▶ Express app (src/app.js) ──▶ Postgres (Neon Free)

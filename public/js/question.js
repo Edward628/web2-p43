@@ -1,16 +1,16 @@
 // DS-p43-question: one question with its answers, comments and votes, from
 // GET /api/courses/:id (the folder's name) and its questions/:id, /answers,
 // /comments, /duplicates and vote-counts; a new answer with POST …/answers; my
-// vote with PUT and DELETE …/vote; following with PUT and DELETE …/follow (C-001). The answers are in answers.js, the merged
+// vote with PUT and DELETE …/vote; following with PUT and DELETE …/follow; the attachments from …/attachments/:number (C-001). The answers are in answers.js, the merged
 // questions in merge.js. Text is set with textContent only.
 import { createAnswerList } from './answers.js';
 import { call } from './api.js';
 import { bodyError, sendPost, showErrors } from './compose.js';
-import { ROLE, formatCount } from './format.js';
+import { ROLE, attachmentFacts, formatCount } from './format.js';
 import { buildMarkdown } from './markdown.js';
 import { mergeOnClick, separateOnClick, showDuplicates, showMergedInto } from './merge.js';
 import { courseUrl, editUrl, hideAlert, idFromUrl, loadPage, showAlert } from './page.js';
-import { byline, icon } from './posts.js';
+import { byline, icon, textElement } from './posts.js';
 
 const questionId = idFromUrl('question');
 const courseId = idFromUrl('course');
@@ -35,6 +35,7 @@ const COPY = {
   follow: 'Urmărește',
   following: 'Urmărești',
   notFollowed: ['Nu am putut schimba urmărirea.', 'Verifică conexiunea la internet și încearcă din nou.'],
+  image: (number) => `Atașamentul ${number}, imagine`,
 };
 
 let list; // the answers (answers.js)
@@ -103,6 +104,35 @@ function showAnswers({ byStaff, byStudents }) {
 
 // Someone merged this question after the page was loaded: shows the link to the
 // earlier one, if the server gives it. The text being written stays.
+// Images in a grid, each a link to itself; PDFs as rows, downloaded (D-029).
+function showAttachments(attachments) {
+  const images = [];
+  const rows = [];
+  for (const { number, name, mime, size } of attachments) {
+    const url = `${questionPath}/attachments/${number}`;
+    const link = document.createElement('a');
+    link.href = url;
+    const item = document.createElement('li');
+    if (mime === 'application/pdf') {
+      link.textContent = name;
+      item.append(icon('file'), link, textElement('span', attachmentFacts({ size }), 'help'));
+      rows.push(item);
+    } else {
+      const image = document.createElement('img');
+      image.src = url;
+      image.alt = COPY.image(number);
+      link.append(image);
+      item.append(link);
+      images.push(item);
+    }
+  }
+  byId('file-grid').replaceChildren(...images);
+  byId('file-grid').hidden = !images.length;
+  byId('file-rows').replaceChildren(...rows);
+  byId('file-rows').hidden = !rows.length;
+  byId('files').hidden = !attachments.length;
+}
+
 async function showMergedNow() {
   const res = await call(duplicatesPath);
   const found = res?.ok ? await res.json().catch(() => null) : null;
@@ -112,7 +142,7 @@ async function showMergedNow() {
   return true;
 }
 
-function showQuestion({ course }, { question, following }, answers, comments, { voteCounts }, { mergedInto, duplicates }) {
+function showQuestion({ course }, { question, following, attachments }, answers, comments, { voteCounts }, { mergedInto, duplicates }) {
   const { role } = course;
   isMine = question.mine;
   isStudent = role === 'student';
@@ -125,6 +155,7 @@ function showQuestion({ course }, { question, following }, answers, comments, { 
   byId('title').textContent = question.title;
   byId('byline').replaceChildren(byline(question));
   byId('body').replaceChildren(...buildMarkdown(question.body));
+  showAttachments(attachments);
 
   const vote = voteCounts.find((counts) => counts.questionId === question.id) ?? { count: 0, mine: false };
   showVote(vote);

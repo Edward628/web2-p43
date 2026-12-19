@@ -33,6 +33,19 @@
     <div id="ready" hidden>
       <a class="back" id="back"></a>
       <div class="head"><h1 id="heading">Pune o întrebare</h1></div>
+      <!-- After the question is saved, when an attachment did not go (D-029). -->
+      <div class="alert" id="files-alert" role="alert" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <p><strong id="files-alert-title"></strong> <span id="files-alert-text"></span></p>
+      </div>
+      <div class="actions" id="files-actions" hidden>
+        <button class="button" id="files-retry" type="button">Încearcă din nou</button>
+        <button class="button" id="files-remove" type="button" hidden>Scoate</button>
+        <a class="button-secondary" id="files-question">Mergi la întrebare</a>
+      </div>
       <!-- novalidate: the script shows every missing field at once. -->
       <form id="form" novalidate>
         <div class="alert not-sent" role="alert" hidden>
@@ -66,6 +79,22 @@
           <textarea id="body" aria-describedby="body-error body-help" required></textarea>
           <p class="field-error" id="body-error" hidden></p>
           <p class="help" id="body-help">Poți folosi markdown: **îngroșat**, `cod`, liste. Pentru mai multe linii de cod, pune ``` pe linia dinainte și pe cea de după.</p>
+        </div>
+        <!-- Attachments (D-029): sent one by one once the question is saved. The
+             browser's own button is replaced; the real input stays for keyboards. -->
+        <div class="field" id="files-field">
+          <p class="field-label" id="files-label">Atașamente (opțional)</p>
+          <div class="file-pick">
+            <input id="files" class="visually-hidden" type="file" multiple aria-labelledby="files-label files-button files-chosen" accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,image/png,image/jpeg,image/gif,image/webp,application/pdf">
+            <label class="button-secondary" id="files-button" for="files">Alege fișiere</label>
+            <span class="help" id="files-chosen">Niciun fișier ales</span>
+          </div>
+          <p class="help">Imagini (PNG, JPEG, GIF, WebP) sau PDF: cel mult 3, fiecare de cel mult 2 MB. Numele fișierelor nu se păstrează, iar datele ascunse din imagini (autor, locație) se șterg.</p>
+          <ul class="file-list" id="file-list" hidden></ul>
+          <p class="field-error" id="files-error" hidden></p>
+          <p class="help" id="files-deleted" hidden>Atașamentele șterse dispar când salvezi.</p>
+          <p class="note" id="pdf-note" hidden>Textul unui PDF poate conține numele tău, de exemplu pe prima pagină sau în antet: verifică-l înainte, mai ales la o întrebare anonimă. Din proprietățile fișierului ștergem noi autorul.</p>
+          <p class="help" id="uploading" role="status"></p>
         </div>
         <!-- Students only; staff posts always have a name (D-013). -->
         <fieldset class="field" id="anonymity" role="radiogroup" aria-describedby="anonymity-error anonymity-help">

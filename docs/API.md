@@ -153,8 +153,9 @@ question is given (D-019).
 - `400 {"error":"bad_request"}`: no valid title, or `before` is not an id.
 
 ### GET /api/courses/:courseId/questions/:questionId
-- `200 {"question":{...as in the list, "body":[node]},"following":boolean}`; `following`:
-  I follow the question (D-030); nobody learns who else does.
+- `200 {"question":{...as in the list, "body":[node]},"following":boolean,"attachments":[{"number","name","mime","size"}]}`;
+  `following`: I follow the question (D-030); nobody learns who else does. `attachments`:
+  its files, by number (1–3), named `atasament-<number>.<ext>`, `size` in bytes (D-029).
 - `404 {"error":"not_found"}`: no such question in this course.
 
 ### GET /api/courses/:courseId/questions/:questionId/answers
@@ -237,6 +238,31 @@ No answer says who follows or how many.
 - `403 {"error":"own_question"}`: the author already gets the emails.
 - `409 {"error":"merged"}`: PUT on a duplicate; follow the earlier question. DELETE works.
 - `404 {"error":"not_found"}`: no such question in this course.
+
+### POST /api/courses/:courseId/questions/:questionId/attachments
+The question's author attaches a file (D-029). The body is the file itself, at most 2 MB;
+its type is decided from its first bytes, never from `Content-Type` or a name. Images lose
+their metadata (a JPEG keeps its orientation only); in a PDF, Author, Creator, the /Info
+Title, Subject and Keywords, annotation authors and their XMP copies are blanked with spaces
+of the same length (D-029).
+- `201 {"attachment":{"number","name","mime","size"}}`: the lowest free number.
+- `403 {"error":"not_author"}`: someone else's question.
+- `409 {"error":"merged"}`: a duplicate (D-019). `409 {"error":"too_many"}`: it has 3.
+- `413 {"error":"bad_request"}`: more than 2 MB.
+- `415 {"error":"unsupported_type"}`: not PNG, JPEG, GIF, WebP or PDF.
+- `422 {"error":"malformed"}`: an image that does not parse.
+- `422 {"error":"pdf_author"}`: a PDF where one of those fields cannot be blanked for sure
+  (inside a compressed object or XMP stream, a reference, encrypted, unreadable).
+- `404 {"error":"not_found"}`: no such question in this course.
+
+### GET /api/courses/:courseId/questions/:questionId/attachments/:number
+The file, for every member: its stored type, `nosniff`, `Cache-Control: private, no-cache`,
+`Content-Disposition: inline` for an image and `attachment` for a PDF, with the generic name.
+- `404 {"error":"not_found"}`: no such file, question or course.
+
+### DELETE /api/courses/:courseId/questions/:questionId/attachments/:number
+The question's author deletes a file; its number is free again.
+- `204`. `403 {"error":"not_author"}`. `404 {"error":"not_found"}`.
 
 ### GET /api/courses/:courseId/vote-counts
 The questions of the course that have votes. No answer says who voted. An earlier question

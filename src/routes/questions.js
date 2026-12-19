@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { listAttachments } from './attachments.js';
 import { isFollowing } from './follows.js';
 import { parseId } from '../auth/require-member.js';
 import { describeAuthors } from '../authorship.js';
@@ -170,7 +171,7 @@ export function questionsRouter(pool) {
       const [author] = await describeAuthors(pool, viewerOf(req), rows);
       // Only whether the viewer follows (D-030).
       const following = await isFollowing(pool, id, req.user.id);
-      res.json({ question: toQuestion(rows[0], author), following });
+      res.json({ question: toQuestion(rows[0], author), following, attachments: await listAttachments(pool, id) });
     } catch (err) {
       next(err);
     }

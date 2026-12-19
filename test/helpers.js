@@ -103,12 +103,18 @@ export async function startApp(configOverrides = {}, deps = {}) {
 }
 
 // https: false sends a plain-http request (no X-Forwarded-Proto), like a local browser.
-export async function request(baseUrl, path, { method = 'GET', body, cookie, ip = DEFAULT_IP, rawBody, https = true, signal } = {}) {
+// file: a Buffer sent as it is, with fileType as its Content-Type (an upload).
+export async function request(baseUrl, path, {
+  method = 'GET', body, cookie, ip = DEFAULT_IP, rawBody, https = true, signal, file, fileType = 'application/octet-stream',
+} = {}) {
   const headers = { 'X-Forwarded-For': ip };
   if (https) headers['X-Forwarded-Proto'] = 'https';
   if (cookie) headers.Cookie = cookie;
   let payload;
-  if (rawBody !== undefined) {
+  if (file !== undefined) {
+    headers['Content-Type'] = fileType;
+    payload = file;
+  } else if (rawBody !== undefined) {
     headers['Content-Type'] = 'application/json';
     payload = rawBody;
   } else if (body !== undefined) {
