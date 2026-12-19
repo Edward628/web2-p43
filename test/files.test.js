@@ -235,16 +235,31 @@ test('a LibreOffice PDF, plain and PDF/A: Author, Creator and the XMP creator ar
     assert.match(data.toString('latin1'), /\/Author<(20)+>/);
     assert.match(data.toString('latin1'), /\/Creator<(20)+>/);
     assert.match(data.toString('latin1'), /<xmp:CreatorTool> +<\/xmp:CreatorTool>/);
+    assert.match(data.toString('latin1'), /\/Title<(20)+>/);
+    assert.match(data.toString('latin1'), /<rdf:li xml:lang="x-default"> +<\/rdf:li>/, 'the XMP title');
     assert.ok(has(data, '<pdf:Producer>LibreOffice'), 'the producer is no author field');
   }
 });
 
-test('a Chromium PDF: the Creator is blanked; the title stays as written', async () => {
+test('a Chromium PDF: the Creator and the title (the page title) are blanked', async () => {
   const original = await fixture('chromium.pdf');
+  assert.ok(has(original, `/Title (Tema 3 ${NAME})`));
   const { data } = cleanFile(original);
   assertOnlyBlanked(original, data);
   assert.ok(has(data, '/Creator (        )'));
-  assert.ok(has(data, `/Title (Tema 3 ${NAME})`), 'the title is the page title, not an author field');
+  assert.ok(has(data, `/Title (${' '.repeat(`Tema 3 ${NAME}`.length)})`));
+  assert.ok(has(data, '/Producer (Skia/PDF'), 'the producer is no author field');
+});
+
+test('a LibreOffice PDF with a comment: the comment author, Title, Subject and Keywords are blanked', async () => {
+  const original = await fixture('libreoffice-comment.pdf');
+  assert.ok(has(original, '/T <FEFF0050006F00700065'), 'the comment names its author');
+  const { data } = cleanFile(original);
+  assertOnlyBlanked(original, data);
+  const text = data.toString('latin1');
+  assert.ok(!text.includes('0050006F0070006500730063007500200041006E0061') && !text.includes(NAME));
+  for (const key of ['T ', 'Title', 'Subject', 'Keywords', 'Author', 'Creator']) assert.match(text, new RegExp(`/${key}<?\\s*<?(20)+>`), key);
+  assert.ok(has(data, '/Contents <FEFF004400650020'), 'the comment text stays (the form warns about text)');
 });
 
 // A PDF built here. objects: { <number>: body }; packed: objects that go into a
@@ -345,12 +360,12 @@ test('a compressed XMP that names the author is refused; one that does not is ke
 test('XMP author fields are blanked under any prefix, as elements or attributes', () => {
   const inside = '<rdf:Description rdf:about="" xmlns:d="http://purl.org/dc/elements/1.1/" xmlns:x2="http://ns.adobe.com/xap/1.0/" xmlns:p="http://ns.adobe.com/pdf/1.3/"'
     + ` x2:CreatorTool="${NAME}" p:Author='${NAME}'><d:creator><rdf:Seq><rdf:li xml:lang="x-default">${NAME}</rdf:li></rdf:Seq></d:creator>`
-    + `<d:title>Tema 3</d:title></rdf:Description>`;
+    + `<d:title><rdf:Alt><rdf:li xml:lang="x-default">Tema 3 ${NAME}</rdf:li></rdf:Alt></d:title><d:format>application/pdf</d:format></rdf:Description>`;
   const file = pdf({ objects: { 4: metadata(xmp(inside)) } });
   const { data } = cleanFile(file);
   assertOnlyBlanked(file, data);
   assert.ok(!has(data, NAME));
-  assert.ok(has(data, '<d:title>Tema 3</d:title>'));
+  assert.ok(has(data, '<d:format>application/pdf</d:format>'), 'other fields stay');
   assert.ok(has(data, '<rdf:li xml:lang="x-default">'), 'the markup stays');
 });
 
@@ -379,7 +394,7 @@ test('"/Author" inside a string or a stream is not a key, and is left alone', ()
   const content = '/Author (x) Tj';
   const file = pdf({
     objects: {
-      4: '<< /Title (see /Author \\(here\\)) /Subject <2F417574686F72> >>',
+      4: '<< /Producer (see /Author \\(here\\)) /Custom <2F417574686F72> >>',
       5: `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
     },
     trailer: '/Info 4 0 R',
@@ -392,4 +407,68 @@ test('an author the server cannot blank for sure is refused: a reference, an enc
   assert.deepEqual(cleanFile(pdf({ objects: { 4: '<< /Filter /Standard /V 1 >>' }, trailer: '/Encrypt 4 0 R' })), PDF_REFUSED);
   assert.deepEqual(cleanFile(pdf({ objects: { 4: `<< /Author (${NAME} >>` }, trailer: '/Info 4 0 R' })), PDF_REFUSED);
   assert.deepEqual(cleanFile(Buffer.from(`%PDF-1.4\n1 0 obj\n<< /Author (${NAME}`)), PDF_REFUSED);
+});
+
+test('Title, Subject and Keywords are blanked in the document information only, not in bookmarks', () => {
+  const file = pdf({
+    objects: {
+      4: `<< /Title (Tema 3 ${NAME}) /Subject <${utf16Hex(NAME)}> /Keywords (${NAME}) /Producer (test) >>`,
+      5: '<< /Title (Capitolul 1) /Parent 6 0 R /Dest [3 0 R /Fit] >>',
+      6: '<< /Type /Outlines /First 5 0 R /Last 5 0 R /Count 1 >>',
+    },
+    trailer: '/Info 4 0 R',
+  });
+  const { data } = cleanFile(file);
+  assertOnlyBlanked(file, data);
+  assert.ok(!has(data, NAME) && !has(data, utf16Hex(NAME)));
+  assert.ok(has(data, '/Producer (test)') && has(data, '/Title (Capitolul 1)'), 'the bookmark keeps its title');
+});
+
+test('every revision\'s /Info is blanked, also one written in the trailer itself', () => {
+  const file = Buffer.concat([
+    pdf({ objects: { 4: `<< /Title (${NAME}) >>` }, trailer: '/Info 4 0 R' }),
+    Buffer.from(`4 0 obj\n<< /Title (Alt ${NAME}) >>\nendobj\ntrailer\n<< /Info << /Subject (${NAME}) >> >>\n%%EOF\n`, 'latin1'),
+  ]);
+  const { data } = cleanFile(file);
+  assertOnlyBlanked(file, data);
+  assert.ok(!has(data, NAME));
+});
+
+test('a title in a compressed object stream: refused for /Info, kept for a bookmark', () => {
+  assert.deepEqual(cleanFile(pdf({ packed: { 4: `<< /Title (Tema 3 ${NAME}) >>` }, trailer: '/Info 4 0 R' })), PDF_REFUSED);
+  assert.deepEqual(cleanFile(pdf({ packed: { 4: `<< /Keywords <${utf16Hex(NAME)}> >>` }, trailer: '/Info 4 0 R' })), PDF_REFUSED);
+  const bookmark = pdf({ packed: { 4: '<< /Producer (test) >>', 5: '<< /Title (Capitolul 1) /Parent 6 0 R >>' }, trailer: '/Info 4 0 R' });
+  assert.deepEqual(cleanFile(bookmark).data, bookmark);
+});
+
+test('an /Info that cannot be found for sure is refused', () => {
+  assert.deepEqual(cleanFile(pdf({ objects: {}, trailer: '/Info 9 0 R' })), PDF_REFUSED);
+  assert.deepEqual(cleanFile(pdf({ objects: { 4: '(not a dictionary)' }, trailer: '/Info 4 0 R' })), PDF_REFUSED);
+});
+
+test('annotation authors (/T) are blanked; a form field keeps its name', () => {
+  const file = pdf({
+    objects: {
+      4: `<< /Type /Annot /Subtype /Text /Rect [0 0 10 10] /T (${NAME}) /Contents (De verificat) >>`,
+      5: `<< /Subtype /Highlight /Rect [0 0 10 10] /T <${utf16Hex(NAME)}> >>`,
+      6: '<< /Type /Annot /Subtype /Widget /FT /Tx /Rect [0 0 10 10] /T (nume_student) >>',
+    },
+  });
+  const { data } = cleanFile(file);
+  assertOnlyBlanked(file, data);
+  assert.ok(!has(data, NAME) && !has(data, utf16Hex(NAME)));
+  assert.ok(has(data, '/T (nume_student)') && has(data, '/Contents (De verificat)'));
+});
+
+test('an annotation author in a compressed object stream is refused; a blank one is kept', () => {
+  assert.deepEqual(cleanFile(pdf({ packed: { 4: `<< /Type /Annot /Subtype /Text /T (${NAME}) >>` } })), PDF_REFUSED);
+  assert.deepEqual(cleanFile(pdf({ packed: { 4: '<< /Type /Annot /Subtype /Text /T 7 0 R >>' } })), PDF_REFUSED);
+  const blank = pdf({ packed: { 4: '<< /Type /Annot /Subtype /Text /T () >>' } });
+  assert.deepEqual(cleanFile(blank).data, blank);
+});
+
+test('an object stream whose objects cannot be counted for sure is refused', () => {
+  const file = pdf({ packed: { 4: '<< /Producer (test) >>' }, trailer: '/Info 4 0 R' });
+  const broken = Buffer.from(file.toString('latin1').replace('/N 1', '/N 2'), 'latin1');
+  assert.deepEqual(cleanFile(broken), PDF_REFUSED);
 });

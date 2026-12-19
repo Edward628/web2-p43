@@ -265,6 +265,10 @@ test('ask-text: the attachments field, its errors and the alerts after sending (
     'Întrebarea a fost trimisă, dar „tema3-enunt.pdf” nu s-a încărcat.',
     'Verifică conexiunea și încearcă din nou, sau adaugă-l mai târziu, din „Modifică”.',
   ]);
+  assert.deepEqual(text.rejectedAlert('notite.pdf', true), [
+    '„notite.pdf” nu a fost atașat: serverul nu l-a acceptat.',
+    'Întrebarea a fost trimisă. Scoate-l ca să continui, sau atașează alt fișier mai târziu, din „Modifică”.',
+  ]);
   assert.equal(text.failedAlert('a.png', false)[0], 'Modificările au fost salvate, dar „a.png” nu s-a încărcat.');
   assert.deepEqual(text.refusedAlert(['tema3-enunt.pdf'], true), [
     '„tema3-enunt.pdf” nu a fost atașat: numele autorului e scris în fișier într-un loc pe care nu îl putem șterge.',
