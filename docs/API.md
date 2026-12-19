@@ -310,6 +310,21 @@ count of distinct authors of posts, so they never tell who wrote an anonymous po
   student, me-too votes by students.
 - `403 {"error":"forbidden"}`: the viewer is an assistant or a student of the course.
 
+### GET /api/courses/:courseId/export
+The course export (W-04, D-033), for the professor of the course only: one JSON file,
+downloaded (`Content-Disposition: attachment; filename="curs-<id>-export-<YYYY-MM-DD>.json"`,
+`Cache-Control: private, no-store`). Every question, answer and comment is exactly what the
+routes above give the professor: the author fields come only from `describeAuthors` with the
+professor as the viewer, so a post anonymous to the professor has `"author":null` and
+`"anonymity":null` (D-010). Post bodies are the trees of allowed elements (D-015), never the
+markdown source, which only the author reads. Attachments by their generic names, never the files.
+- `200 {"exportedAt","course":{"id","name","folders":[{"id","name"}]},"questions":[...]}`.
+  `questions`: oldest first, duplicates included; each is the question of
+  `GET …/questions/:questionId` plus `"mergedInto"` (the earlier question's id, or `null`),
+  `"attachments"` as on that route, and `"answers"`: those of `GET …/answers`, oldest first,
+  each with `"comments"`: its comments as in `GET …/comments`, oldest first.
+- `403 {"error":"forbidden"}`: the viewer is an assistant or a student of the course.
+
 ### The office-hours queue (D-021)
 One open session per course. Staff are the assistants and the professor; the order
 and its values are in `src/queue-rule.js` (Q-003); the estimated wait in `src/eta.js` (D-023).

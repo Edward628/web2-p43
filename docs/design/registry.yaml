@@ -58,7 +58,7 @@ designs:
     code: public/stats.html, public/js/stats.js, public/js/stats-text.js, public/js/page.js, public/css/app.css
     screens: docs/design/screens/DS-p43-stats.{light,dark}.png, .{light,dark}.360.png
     states: [default, no-answers, empty, long, loading, load-error, forbidden, not-found]
-    note: M-08 (D-026), mock approved 2026-12-15 and built; W-04 (D-033, mock approved 2026-12-19): an „Export” section at the end, one JSON download; reached from the professor's link „Statistici” on DS-p43-course (in that mock's professor state, built with it)
+    note: M-08 (D-026), mock approved 2026-12-15 and built; W-04 (D-033, mock approved and built 2026-12-19): an „Export” section at the end, one JSON download from GET …/export; reached from the professor's link „Statistici” on DS-p43-course (in that mock's professor state, built with it)
   - id: DS-p43-settings
     kind: screen
     name: Notificări prin email (the account's email settings)

@@ -30,7 +30,7 @@ GitHub Actions schedule ──────────────────�
 | App factory | src/app.js | helmet, static files, JSON body, sessions, routes, error handler | everything below |
 | Database pool | src/db.js | One `pg` pool per app, 5 s connection timeout | Postgres |
 | Auth | src/auth/ | argon2id hashing, login rate limit, loading the user, and the one membership check for every path under `/api/courses/:courseId` (`require-member.js`) | Postgres |
-| Routes | src/routes/ | `/health`, `/api/auth/*`, `/api/register`, `/api/me`, `/api/me/notifications`, `/api/jobs/digest`, `/api/courses`, `/api/courses/:courseId`, questions, similar and merged questions, answers, comments, votes and the office-hours queue under it | src/auth/, Postgres |
+| Routes | src/routes/ | `/health`, `/api/auth/*`, `/api/register`, `/api/me`, `/api/me/notifications`, `/api/jobs/digest`, `/api/courses`, `/api/courses/:courseId`, questions, similar and merged questions, answers, comments, votes, attachments, announcements, the professor's statistics and export (D-033: every post through the same serializers and one `describeAuthors` call) and the office-hours queue under it | src/auth/, Postgres |
 | Authorship | src/authorship.js | The one place that decides who sees the author of a post; reads only the names that may be shown (D-010, D-013) | Postgres |
 | Posts | src/posts.js | What the routes for questions, answers and comments share: the title and body limits and the anonymity level a role may choose, for a new post and for an edit (D-013) | src/authorship.js |
 | Merged questions | src/merged.js | Answer and vote counts over a question and its duplicates (D-019) | Postgres |
