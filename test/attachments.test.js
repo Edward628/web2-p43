@@ -93,7 +93,7 @@ test('the author attaches each accepted type; the type comes from the bytes, the
   await remove(1);
   await remove(2);
   assert.equal((await upload(await fixture('tiny.webp'))).body.attachment.name, 'atasament-1.webp');
-  const gif = Buffer.from('474946383961010001008000000000ffffff21f90400000000002c00000000010001000002024401003b', 'hex');
+  const gif = Buffer.from('47494638396101000100800000000000ffffff21f90400000000002c00000000010001000002024401003b', 'hex');
   assert.equal((await upload(gif)).body.attachment.name, 'atasament-2.gif');
 });
 
